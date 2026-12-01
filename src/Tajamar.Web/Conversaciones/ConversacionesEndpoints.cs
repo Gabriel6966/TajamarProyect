@@ -28,33 +28,33 @@ internal static class ConversacionesEndpoints
         return conversacion is null ? Results.NotFound() : Results.Ok(conversacion);
     }
 
-    internal static async Task<IResult> EnviarPrivadoAsync(
+    internal static async Task<IResult> EnviarAsync(
         int conversacionId, NuevoMensaje mensaje, ClaimsPrincipal usuario, ReservasDbContext db,
-        CancellationToken cancellationToken)
+        ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
-        var privados = DelParticipante(db, conversacionId, usuarioId).Where(c => c.SolicitudId != null);
-        var trayectoId = await privados.Select(c => (int?)c.Solicitud!.TrayectoId)
+        var autorizadas = DelParticipante(db, conversacionId, usuarioId);
+        var trayectoId = await autorizadas.Select(c => c.TrayectoId ?? (int?)c.Solicitud!.TrayectoId)
             .SingleOrDefaultAsync(cancellationToken);
         if (trayectoId is null)
         {
             return Results.NotFound();
         }
 
-        // El rechazo toma el mismo bloqueo. Consultar el permiso después de obtenerlo evita envíos tardíos.
+        // El cierre y los cambios de ocupantes toman el mismo bloqueo que los envíos.
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
         if (await db.BloquearTrayectoAsync(trayectoId.Value, cancellationToken) is null)
         {
             return Results.NotFound();
         }
 
-        var privado = await privados.SingleOrDefaultAsync(cancellationToken);
-        if (privado is null)
+        var conversacion = await autorizadas.SingleOrDefaultAsync(cancellationToken);
+        if (conversacion is null)
         {
             return Results.NotFound();
         }
 
-        if (privado.EscrituraCerrada)
+        if (conversacion.EscrituraCerrada)
         {
             return Results.Conflict(new { Mensaje = "La conversación está en modo de solo lectura." });
         }
@@ -68,6 +68,7 @@ internal static class ConversacionesEndpoints
         db.Mensajes.Add(nuevo);
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
+        await actualizaciones.PublicarMensajeAsync(nuevo);
 
         return Results.Created($"/api/conversaciones/{conversacionId}", new
         {

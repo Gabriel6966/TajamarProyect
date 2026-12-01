@@ -234,9 +234,9 @@ public sealed partial class SolicitudesSqlServerTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, solicitud.StatusCode);
     }
 
-    private AplicacionPruebas CrearAplicacion(BarreraDeTransacciones? barrera = null, string entorno = "Development")
+    private AplicacionPruebas CrearAplicacion(IInterceptor? interceptor = null, string entorno = "Development")
     {
-        var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, entorno, barrera);
+        var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, entorno, interceptor);
         aplicacion.UseKestrel(0);
         return aplicacion;
     }
@@ -259,19 +259,19 @@ public sealed partial class SolicitudesSqlServerTests : IAsyncLifetime
 
     private sealed record RespuestaSesion(string AccessToken);
     private sealed record RespuestaSolicitud(int SolicitudId, int ConversacionId, string Estado);
-    private sealed record RespuestaPrivado(int SolicitudId, bool EscrituraCerrada, IReadOnlyList<RespuestaMensaje> Mensajes);
+    private sealed record RespuestaPrivado(int? SolicitudId, bool EscrituraCerrada, IReadOnlyList<RespuestaMensaje> Mensajes);
     private sealed record RespuestaMensaje(string Texto);
 
     private sealed class AplicacionPruebas(
-        string cadenaConexion, string entorno, BarreraDeTransacciones? barrera) : WebApplicationFactory<Program>
+        string cadenaConexion, string entorno, IInterceptor? interceptor) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment(entorno).UseSetting("ConnectionStrings:Tajamar", cadenaConexion);
-            if (barrera is not null)
+            if (interceptor is not null)
             {
                 builder.ConfigureServices(servicios => servicios
-                    .ConfigureDbContext<ReservasDbContext>(opciones => opciones.AddInterceptors(barrera)));
+                    .ConfigureDbContext<ReservasDbContext>(opciones => opciones.AddInterceptors(interceptor)));
             }
         }
     }

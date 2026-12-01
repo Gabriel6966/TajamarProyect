@@ -65,21 +65,46 @@ internal static class SolicitudesEndpoints
         });
     }
 
+    internal static async Task<IResult> ConsultarAsync(
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken)
+    {
+        var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
+        var solicitud = await (
+            from peticion in db.Solicitudes
+            join trayecto in db.Trayectos on peticion.TrayectoId equals trayecto.Id
+            where trayecto.Id == trayectoId && peticion.Id == solicitudId &&
+                (trayecto.ConductorId == usuarioId || peticion.ViajeroId == usuarioId)
+            select new
+            {
+                peticion.Estado,
+                GrupoId = peticion.Estado == EstadoSolicitud.Aceptada
+                    ? db.Conversaciones.Where(c => c.TrayectoId == trayectoId).Select(c => (int?)c.Id).SingleOrDefault()
+                    : null
+            }).SingleOrDefaultAsync(cancellationToken);
+
+        return solicitud is null
+            ? Results.NotFound()
+            : Results.Ok(new Resolucion(solicitudId, solicitud.Estado.ToString(), solicitud.GrupoId));
+    }
+
     internal static Task<IResult> AceptarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken) =>
-        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Aceptada, usuario, db, cancellationToken);
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db,
+        ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
+        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Aceptada, usuario, db, actualizaciones, cancellationToken);
 
     internal static Task<IResult> RechazarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken) =>
-        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Rechazada, usuario, db, cancellationToken);
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db,
+        ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
+        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Rechazada, usuario, db, actualizaciones, cancellationToken);
 
     internal static Task<IResult> RetirarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken) =>
-        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Retirada, usuario, db, cancellationToken);
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db,
+        ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
+        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Retirada, usuario, db, actualizaciones, cancellationToken);
 
     private static async Task<IResult> ResolverAsync(
         int trayectoId, int solicitudId, EstadoSolicitud decision, ClaimsPrincipal usuario,
-        ReservasDbContext db, CancellationToken cancellationToken)
+        ReservasDbContext db, ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -112,6 +137,7 @@ internal static class SolicitudesEndpoints
         }
 
         Conversacion? grupo = null;
+        IReadOnlyList<AvisoCierre> cierres = [];
         if (decision == EstadoSolicitud.Aceptada)
         {
             if (!AdmiteReservas(trayecto))
@@ -134,6 +160,10 @@ internal static class SolicitudesEndpoints
             }
 
             grupo.Miembros.Add(new MiembroConversacion { UsuarioId = solicitud.ViajeroId });
+            if (plazasOcupadas + 1 == trayecto.Capacidad)
+            {
+                cierres = await CerrarPendientesAsync(db, solicitud, cancellationToken);
+            }
         }
         else if (decision == EstadoSolicitud.Rechazada)
         {
@@ -145,7 +175,37 @@ internal static class SolicitudesEndpoints
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
 
+        if (grupo is not null)
+        {
+            await actualizaciones.PublicarAceptacionAsync(solicitud, grupo.Id, cierres);
+        }
+
         return Results.Ok(new Resolucion(solicitudId, solicitud.Estado.ToString(), grupo?.Id));
+    }
+
+    private static async Task<IReadOnlyList<AvisoCierre>> CerrarPendientesAsync(
+        ReservasDbContext db, Solicitud aceptada, CancellationToken cancellationToken)
+    {
+        var pendientes = await db.Solicitudes.Where(s => s.TrayectoId == aceptada.TrayectoId &&
+                s.Estado == EstadoSolicitud.Pendiente && s.Id != aceptada.Id)
+            .ToListAsync(cancellationToken);
+        if (pendientes.Count == 0)
+        {
+            return [];
+        }
+
+        var avisos = new List<AvisoCierre>(pendientes.Count);
+        foreach (var pendiente in pendientes)
+        {
+            pendiente.Estado = EstadoSolicitud.Cerrada;
+            avisos.Add(new AvisoCierre { SolicitudId = pendiente.Id, DestinatarioId = pendiente.ViajeroId });
+        }
+
+        var ids = avisos.Select(aviso => aviso.SolicitudId).ToArray();
+        await db.Conversaciones.Where(c => c.SolicitudId.HasValue && ids.Contains(c.SolicitudId.Value))
+            .ExecuteUpdateAsync(cambios => cambios.SetProperty(c => c.EscrituraCerrada, true), cancellationToken);
+        db.AvisosCierre.AddRange(avisos);
+        return avisos;
     }
 
     private static bool AdmiteReservas(Trayecto trayecto) =>

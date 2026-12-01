@@ -17,7 +17,7 @@ La prueba usa LocalDB por defecto en Windows. Para usar otra instancia de prueba
 $env:TAJAMAR_TEST_SQLSERVER = 'Server=.\DEVELOPER;Database=master;Integrated Security=true;TrustServerCertificate=true'
 ```
 
-El usuario de prueba necesita poder crear y eliminar su propia base en esa instancia. Cada prueba crea una base vacía llamada `TajamarTests_<identificador aleatorio>` y aplica la migración `InicialReservas`. Las pruebas de solicitudes arrancan la web en un puerto local y usan usuarios ficticios y un trayecto de esa base. El doble envío y la aceptación simultánea con una retirada se prueban con dos conexiones SQL distintas. Cada prueba elimina su base al terminar.
+El usuario de prueba necesita poder crear y eliminar su propia base en esa instancia. Cada prueba crea una base vacía llamada `TajamarTests_<identificador aleatorio>` y aplica la migración `InicialReservas`. Las pruebas de solicitudes arrancan la web en un puerto local y usan usuarios ficticios y un trayecto de esa base. Dos conexiones SQL distintas reproducen el doble envío, la aceptación simultánea con una retirada y la disputa por la última plaza. Cada prueba elimina su base al terminar.
 
 ## Arrancar la web en desarrollo
 
@@ -76,6 +76,31 @@ Las tres acciones reciben una petición `POST` sin cuerpo. Usa el token del acto
 Una decisión válida devuelve `200` con el estado guardado. La aceptación devuelve también `grupoId`. El conductor y los ocupantes pueden consultar el grupo en `GET /api/conversaciones/{grupoId}`. Si la solicitud ya se resolvió, la respuesta `409` incluye el estado vigente.
 
 Para comprobar el cierre del chat privado, envía primero un mensaje mediante `POST /api/conversaciones/{conversacionId}/mensajes` con el cuerpo `{"texto":"Mensaje de prueba"}` y el token de uno de los dos participantes. Tras el rechazo, un nuevo envío devuelve `409`. Ambos participantes pueden consultar el historial con `GET /api/conversaciones/{conversacionId}`.
+
+## Comprobar la última plaza, la búsqueda y los avisos
+
+La prueba AC-06 arranca con una plaza y tres solicitudes pendientes. Acepta dos a la vez con conexiones independientes y comprueba el estado persistido, los privados en solo lectura y los avisos. Ejecútala desde la raíz con SQL Server de pruebas disponible.
+
+```powershell
+dotnet test Tajamar.slnx --no-build --filter 'FullyQualifiedName~UltimaPlazaCierraLasDemasSolicitudesYAvisaUnaVezACadaViajero'
+```
+
+| Consulta | Resultado |
+|---|---|
+| `GET /api/trayectos` | Trayectos futuros y publicados con plazas libres. |
+| `GET /api/trayectos/{trayectoId}` | Si está lleno, el conductor y los ocupantes pueden ver el trayecto y el identificador de su grupo. |
+| `GET /api/trayectos/{trayectoId}/solicitudes/{solicitudId}` | Estado de la solicitud para el conductor o su solicitante. |
+| `GET /api/avisos/cierres` | Avisos guardados para el usuario autenticado, también tras desconectarse. |
+
+El conductor y los ocupantes pueden leer y escribir en el grupo con las mismas rutas de conversación y mensajes. Para escuchar actualizaciones, conecta a `/hubs/reservas` con el token de desarrollo en la cabecera `Authorization`. Las pruebas usan el transporte `LongPolling`.
+
+| Evento SignalR | Destinatario y datos |
+|---|---|
+| `SolicitudAceptada` | El viajero aceptado recibe `solicitudId`, `trayectoId` y `grupoId`. |
+| `SolicitudCerrada` | Cada viajero afectado recibe su aviso con `id`, `solicitudId`, `trayectoId` y `creadoEn`. |
+| `MensajePublicado` | Los miembros activos reciben `conversacionId` y `mensajeId`. El cliente recupera el contenido por HTTP con sus permisos vigentes. |
+
+Las actualizaciones salen después del commit. Al reconectar, el cliente puede recuperar el estado, los avisos y el historial mediante las consultas HTTP. [Autenticación de SignalR](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz?view=aspnetcore-10.0).
 
 ## Retomar el piloto
 

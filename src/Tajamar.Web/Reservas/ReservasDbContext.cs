@@ -25,9 +25,11 @@ public sealed class ReservasDbContext(DbContextOptions<ReservasDbContext> option
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    internal IQueryable<Solicitud> ReservasConfirmadas =>
+        Solicitudes.Where(s => s.Estado == EstadoSolicitud.Aceptada);
+
     internal Task<int> ContarPlazasOcupadasAsync(int trayectoId, CancellationToken cancellationToken) =>
-        Solicitudes.CountAsync(s => s.TrayectoId == trayectoId && s.Estado == EstadoSolicitud.Aceptada,
-            cancellationToken);
+        ReservasConfirmadas.CountAsync(s => s.TrayectoId == trayectoId, cancellationToken);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
