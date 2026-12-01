@@ -102,6 +102,33 @@ El conductor y los ocupantes pueden leer y escribir en el grupo con las mismas r
 
 Las actualizaciones salen después del commit. Al reconectar, el cliente puede recuperar el estado, los avisos y el historial mediante las consultas HTTP. [Autenticación de SignalR](https://learn.microsoft.com/aspnet/core/signalr/authn-and-authz?view=aspnetcore-10.0).
 
+## Cancelar una reserva (AC-08)
+
+El titular de una solicitud `Aceptada` puede darse de baja con `POST /api/trayectos/{trayectoId}/solicitudes/{solicitudId}/cancelar`, sin cuerpo. Con las variables del ejemplo de solicitud, usa el token del viajero después de que el conductor le haya aceptado.
+
+```powershell
+$urlBaja = "$api/trayectos/$trayectoId/solicitudes/$($solicitud.solicitudId)/cancelar"
+Invoke-RestMethod -Method Post -Uri $urlBaja -Headers $headers
+```
+
+La respuesta es `200` con `estado` igual a `Cancelada`. Se libera una plaza y el viajero sale del grupo en la misma transacción. Si el titular repite el POST, recibe `409` con el estado vigente `Cancelada` y la cifra de plazas libres sigue igual.
+
+Si el trayecto estaba lleno, `GET /api/trayectos` vuelve a mostrarlo con una plaza libre siempre que siga publicado y su salida sea futura. Los trayectos pasados y los que aún no se han publicado siguen fuera de la búsqueda. El antiguo ocupante pierde el acceso de lectura y escritura al grupo. Para comprobar los permisos en SignalR, la prueba mantiene abierta su conexión durante la baja. Al publicar otro mensaje, el servidor vuelve a comprobar quién pertenece al grupo y solo envía `MensajePublicado` a los miembros actuales.
+
+La consulta de miembros y el envío del evento del grupo toman el mismo bloqueo que la baja, después de guardar el mensaje. La publicación tiene un plazo de cinco segundos. Los miembros del grupo pueden recuperar el mensaje guardado por HTTP.
+
+## Volver a solicitar plaza después de un cierre (AC-09)
+
+1. Antes de llenar el trayecto, intercambia un mensaje en el privado de una segunda viajera y guarda sus identificadores `solicitudId` y `conversacionId`. Al aceptar al ocupante de la última plaza, la solicitud de esa viajera pasa a `Cerrada`.
+2. Tras la baja del ocupante, usa el token de esa segunda viajera y repite `POST /api/trayectos/{trayectoId}/solicitudes`. La respuesta `201` contiene una solicitud `Pendiente` y un privado nuevo. Compara los dos identificadores con los que guardaste. Ambos cambian y la solicitud anterior sigue `Cerrada`.
+3. Envía un mensaje a `POST /api/conversaciones/{conversacionId}/mensajes` con el identificador nuevo. Consulta ambos historiales con `GET /api/conversaciones/{conversacionId}`. El mensaje nuevo aparece solo en el privado nuevo. El privado anterior conserva el primer mensaje, legible únicamente por el conductor y la viajera. Los dos reciben `409` si intentan escribir en ese privado cerrado.
+
+Después de compilar la solución, ejecuta los dos casos de AC-08 y AC-09 en SQL Server con este filtro.
+
+```powershell
+dotnet test Tajamar.slnx --no-build --filter 'FullyQualifiedName~Baja'
+```
+
 ## Retomar el piloto
 
 La rama del piloto es `feat/001-reserva-plaza` y su PR apunta a `dev`. Sigue las [tareas del piloto](../specs/001-reserva-plaza/tasks.md) y registra ahí la evidencia al terminar cada tarea.

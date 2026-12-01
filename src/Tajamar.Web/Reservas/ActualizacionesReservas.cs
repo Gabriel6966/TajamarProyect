@@ -38,22 +38,38 @@ internal sealed class ActualizacionesReservas(
             await Task.WhenAll(envios);
         });
 
-    internal Task PublicarMensajeAsync(Mensaje mensaje) =>
+    internal Task PublicarMensajeAsync(Mensaje mensaje, int? trayectoGrupoId) =>
         PublicarAsync(async () =>
         {
-            // Se vuelven a consultar los miembros tras confirmar la escritura.
-            var activos = await (
-                from miembro in db.MiembrosConversacion
-                join usuario in db.UsuariosPrueba on miembro.UsuarioId equals usuario.Id
-                where miembro.ConversacionId == mensaje.ConversacionId && usuario.Activo
-                select miembro.UsuarioId).ToListAsync();
-
-            await hub.Clients.Users(activos.Select(Identificador)).SendAsync("MensajePublicado", new
+            using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            if (trayectoGrupoId is null)
             {
-                mensaje.ConversacionId,
-                MensajeId = mensaje.Id
-            });
+                await EnviarAMiembrosAsync(mensaje, plazo.Token);
+                return;
+            }
+
+            // Una baja se confirma antes de consultar los miembros o después de encolar el evento.
+            await using var transaccion = await db.Database.BeginTransactionAsync(plazo.Token);
+            if (await db.BloquearTrayectoAsync(trayectoGrupoId.Value, plazo.Token) is not null)
+            {
+                await EnviarAMiembrosAsync(mensaje, plazo.Token);
+            }
         });
+
+    private async Task EnviarAMiembrosAsync(Mensaje mensaje, CancellationToken cancellationToken)
+    {
+        var activos = await (
+            from miembro in db.MiembrosConversacion
+            join usuario in db.UsuariosPrueba on miembro.UsuarioId equals usuario.Id
+            where miembro.ConversacionId == mensaje.ConversacionId && usuario.Activo
+            select miembro.UsuarioId).ToListAsync(cancellationToken);
+
+        await hub.Clients.Users(activos.Select(Identificador)).SendAsync("MensajePublicado", new
+        {
+            mensaje.ConversacionId,
+            MensajeId = mensaje.Id
+        }, cancellationToken);
+    }
 
     private async Task PublicarAsync(Func<Task> publicar)
     {

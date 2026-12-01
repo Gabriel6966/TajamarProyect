@@ -102,6 +102,11 @@ internal static class SolicitudesEndpoints
         ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
         ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Retirada, usuario, db, actualizaciones, cancellationToken);
 
+    internal static Task<IResult> CancelarAsync(
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db,
+        ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
+        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Cancelada, usuario, db, actualizaciones, cancellationToken);
+
     private static async Task<IResult> ResolverAsync(
         int trayectoId, int solicitudId, EstadoSolicitud decision, ClaimsPrincipal usuario,
         ReservasDbContext db, ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
@@ -121,14 +126,17 @@ internal static class SolicitudesEndpoints
             return Results.NotFound();
         }
 
-        var actorAutorizado = decision == EstadoSolicitud.Retirada ? solicitud.ViajeroId : trayecto.ConductorId;
+        var actorAutorizado = decision is EstadoSolicitud.Retirada or EstadoSolicitud.Cancelada
+            ? solicitud.ViajeroId
+            : trayecto.ConductorId;
         if (usuarioId != actorAutorizado)
         {
             return Results.Forbid();
         }
 
         var grupos = db.Conversaciones.Where(c => c.TrayectoId == trayectoId);
-        if (solicitud.Estado != EstadoSolicitud.Pendiente)
+        var estadoRequerido = decision == EstadoSolicitud.Cancelada ? EstadoSolicitud.Aceptada : EstadoSolicitud.Pendiente;
+        if (solicitud.Estado != estadoRequerido)
         {
             var grupoId = solicitud.Estado == EstadoSolicitud.Aceptada
                 ? await grupos.Select(c => (int?)c.Id).SingleOrDefaultAsync(cancellationToken)
@@ -169,6 +177,12 @@ internal static class SolicitudesEndpoints
         {
             await db.Conversaciones.Where(c => c.SolicitudId == solicitudId).ExecuteUpdateAsync(
                 cambios => cambios.SetProperty(c => c.EscrituraCerrada, true), cancellationToken);
+        }
+        else if (decision == EstadoSolicitud.Cancelada)
+        {
+            await db.MiembrosConversacion
+                .Where(m => m.UsuarioId == solicitud.ViajeroId && grupos.Any(g => g.Id == m.ConversacionId))
+                .ExecuteDeleteAsync(cancellationToken);
         }
 
         solicitud.Estado = decision;

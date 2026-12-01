@@ -36,6 +36,7 @@ if (app.Environment.IsDevelopment())
     solicitud.MapPost("/aceptar", SolicitudesEndpoints.AceptarAsync);
     solicitud.MapPost("/rechazar", SolicitudesEndpoints.RechazarAsync);
     solicitud.MapPost("/retirar", SolicitudesEndpoints.RetirarAsync);
+    solicitud.MapPost("/cancelar", SolicitudesEndpoints.CancelarAsync);
 
     var conversacion = piloto.MapGroup("/conversaciones/{conversacionId:int}");
     conversacion.MapGet("", ConversacionesEndpoints.ConsultarAsync);

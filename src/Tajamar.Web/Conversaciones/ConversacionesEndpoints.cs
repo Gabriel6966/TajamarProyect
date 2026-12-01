@@ -68,7 +68,7 @@ internal static class ConversacionesEndpoints
         db.Mensajes.Add(nuevo);
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
-        await actualizaciones.PublicarMensajeAsync(nuevo);
+        await actualizaciones.PublicarMensajeAsync(nuevo, conversacion.TrayectoId);
 
         return Results.Created($"/api/conversaciones/{conversacionId}", new
         {
