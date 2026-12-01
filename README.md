@@ -25,6 +25,8 @@ Cerrada	Se cierran las solicitudes pendientes al llenarse el trayecto, al comple
 
 Si un trayecto se llena, desaparece de las búsquedas y sigue visible para el conductor y los ocupantes. Si se libera una plaza con el trayecto aún publicado, vuelve a aparecer. Los trayectos pasados quedan fuera del mapa y de las búsquedas.
 
+Al llenarse el trayecto se cierran también los chats privados de las solicitudes que quedan cerradas. El conductor y cada viajero pueden consultar el historial de su conversación en modo de solo lectura. El grupo del viaje sigue activo. Si vuelve a haber plaza, las solicitudes cerradas conservan su estado. Quien vuelva a solicitarla tendrá una nueva solicitud pendiente y un chat privado independiente.
+
 Si un evento cambia de hora o se cancela, se avisa a los asistentes y a los conductores con trayectos vinculados. Cada conductor confirma si actualiza o cancela su viaje y se comunica la decisión a los ocupantes. Si vence el plazo sin respuesta, se les avisa y el trayecto queda Pendiente de revisión.
 
 También se han definido alertas para búsquedas guardadas, valoraciones después del viaje, puntos de encuentro sugeridos, avisos de llegada o retraso, coste compartido orientativo por kilómetros y un contador de ahorro de CO₂.
@@ -54,3 +56,7 @@ Pendientes
 - Revisar las fechas del curso 3597, cuya fecha de fin es anterior a la de inicio.
 - Concretar el plazo para que los conductores respondan ante cambios o cancelaciones de eventos.
 - Completar el modelo de datos en SQL, preparar el plan de implementación y recoger nuevas propuestas del equipo.
+
+## Trabajo en equipo
+
+Para retomar una funcionalidad, empieza por la [guía del equipo y de los asistentes de IA](AGENTS.md). El primer ejercicio es [Solicitar y aceptar una plaza](specs/001-reserva-plaza/spec.md). Su diseño y su implementación se revisan en dos PR sucesivos hacia `main`.
