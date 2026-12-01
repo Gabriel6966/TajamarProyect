@@ -1,6 +1,6 @@
 # Principios de trabajo del proyecto Tajamar
 
-Versión propuesta 1.0.0 para el primer PR de diseño. La aprobación queda registrada en GitHub.
+La versión inicial 1.0.0 de estos acuerdos se incorporó con el PR de diseño #1. Las revisiones quedan registradas en GitHub.
 
 ## I. Reglas de negocio revisables
 
@@ -8,7 +8,9 @@ Cada funcionalidad describe quién puede actuar, qué cambia y qué puede observ
 
 ## II. Ramas y revisión humana
 
-La rama principal es `main`. Cada cambio se prepara en una rama propia y entra mediante un PR aprobado por un compañero distinto del autor. Para el piloto hay dos PR sucesivos. El primero fija la especificación, el diseño, las tareas y los criterios de aceptación. Después de su fusión, otro integrante crea la rama de implementación desde la nueva `main` y presenta las pruebas en el segundo PR.
+`dev` es la rama predeterminada. Cada rama de trabajo parte de `dev` y se fusiona en ella mediante un PR aprobado por un compañero distinto del autor. Al terminar el proyecto, el equipo presenta el PR final de `dev` a `main`.
+
+El diseño del piloto entró en `main` con el PR #1, antes de crear `dev`. La implementación se entrega en un segundo PR, de `feat/001-reserva-plaza` a `dev`. Quien inicia el piloto toma T001 y documenta sus resultados para que el resto del equipo pueda continuar en la misma rama y el mismo PR.
 
 ## III. Relevo entre personas y asistentes
 

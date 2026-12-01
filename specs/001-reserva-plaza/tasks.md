@@ -1,6 +1,6 @@
 # Tareas de implementación de la reserva de plaza
 
-Estas tareas corresponden al segundo PR. Su punto de partida es `main` con el PR de diseño aprobado y fusionado. El compañero que implemente abrirá una rama nueva desde ese punto y leerá la [especificación](./spec.md) y el [plan técnico](./plan.md). Podrá marcar las tareas a medida que aporte la evidencia indicada.
+Estas tareas corresponden al PR de `feat/001-reserva-plaza` hacia `dev`. El diseño entró en `main` con el PR #1. Quien inicia el piloto toma T001. Al retomar el trabajo, continúa en la misma rama y el mismo PR a partir de la primera tarea pendiente. Consulta la [especificación](./spec.md) y el [plan técnico](./plan.md) y marca cada tarea cuando puedas aportar la evidencia indicada.
 
 | Tarea | Criterios | Depende de |
 |---|---|---|
@@ -11,7 +11,9 @@ Estas tareas corresponden al segundo PR. Su punto de partida es `main` con el PR
 | T005. Liberar y volver a solicitar | AC-08, AC-09 | T004 |
 | T006. Verificar y entregar | AC-01 a AC-09 | T005 |
 
-- [ ] T001 **Preparar una ejecución repetible.** Crear la solución .NET 10 en la raíz y los proyectos web y de integración descritos en el plan. Preparar una base SQL Server desechable y las migraciones de EF Core para trayectos, solicitudes, conversaciones, miembros, mensajes y avisos. Usar cuentas activas e inactivas ficticias y trayectos de prueba. Documentar la puesta en marcha con una cadena de conexión local de ejemplo sin secretos. Verificar que las migraciones se aplican a una base vacía y que una prueba puede crear y consultar un trayecto.
+- [x] T001 **Preparar una ejecución repetible.** Crear la solución .NET 10 en la raíz y los proyectos web y de integración descritos en el plan. Preparar una base SQL Server desechable y las migraciones de EF Core para trayectos, solicitudes, conversaciones, miembros, mensajes y avisos. Usar cuentas activas e inactivas ficticias y trayectos de prueba. Documentar la puesta en marcha con una cadena de conexión local de ejemplo sin secretos. Verificar que las migraciones se aplican a una base vacía y que una prueba puede crear y consultar un trayecto. [Guía de desarrollo local](../../docs/desarrollo-local.md).
+
+  **Evidencia del relevo.** La solución compiló con cero errores y advertencias. `dotnet test Tajamar.slnx --no-build` pasó en SQL Server LocalDB (1 de 1). La prueba aplicó `InicialReservas` sobre una base vacía, guardó tres usuarios ficticios y un trayecto, y los recuperó desde otro contexto. EF confirmó que el modelo coincide con la migración. La web respondió `200 Healthy` en `/health`. La siguiente tarea es T002, en esta misma rama.
 
 - [ ] T002 **Crear la solicitud y el privado en una sola operación.** Implementar el acceso de desarrollo, la autorización en el servidor y la creación con unicidad activa. Probar una petición normal, un usuario inactivo, el conductor que solicita su propio viaje y un viajero que repite la petición, incluso con dos conexiones concurrentes. En el caso válido deben quedar una pendiente, un privado accesible a sus dos participantes y las mismas plazas disponibles. Los intentos denegados y duplicados carecen de efectos adicionales.
 

@@ -1,6 +1,6 @@
 # Reserva de una plaza en coche compartido
 
-**Revisión del diseño.** La aprobación y la fusión se consultan en el primer PR del piloto, con destino a `main`.
+**Revisión del diseño.** El PR #1 incorporó este diseño a `main`. La implementación se revisa en el PR de `feat/001-reserva-plaza` hacia `dev`.
 
 Como viajero activo, quiero solicitar una plaza y saber si el conductor me la ha reservado. Como conductor, quiero decidir sobre las solicitudes y que el número de ocupantes nunca supere las plazas que he ofrecido.
 
@@ -8,7 +8,7 @@ Como viajero activo, quiero solicitar una plaza y saber si el conductor me la ha
 
 El piloto parte de un trayecto ya publicado, de un conductor identificado y de usuarios de prueba. Abarca la solicitud, la decisión del conductor, la última plaza, la baja de un ocupante y la posibilidad de volver a solicitar plaza. Se observarán los estados de las solicitudes, los permisos de los chats, los avisos de cierre y el resultado de buscar el trayecto. Se puede verificar el aviso sin elegir todavía el canal de entrega.
 
-La primera PR reúne la especificación, el plan, las tareas y la revisión del equipo. La segunda PR implementará el comportamiento que se acuerde en la primera y aportará pruebas. El mapa, las paradas, los cambios de evento y la autenticación real quedan para otras funcionalidades.
+El PR de diseño reunió la especificación, el plan, las tareas y la revisión del equipo. El PR de implementación aportará el código y las pruebas de este comportamiento. El mapa, las paradas, los cambios de evento y la autenticación real quedan para otras funcionalidades.
 
 ## Criterios de aceptación
 

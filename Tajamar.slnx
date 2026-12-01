@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Tajamar.Web/Tajamar.Web.csproj" />
+  <Project Path="tests/Tajamar.IntegrationTests/Tajamar.IntegrationTests.csproj" />
+</Solution>
