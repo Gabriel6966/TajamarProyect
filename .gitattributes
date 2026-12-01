@@ -1,0 +1,2 @@
+# Spec Kit comprueba las huellas de sus archivos al abrir una copia nueva.
+.specify/** text eol=lf
