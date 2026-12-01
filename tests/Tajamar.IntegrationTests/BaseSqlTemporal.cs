@@ -15,10 +15,13 @@ internal sealed class BaseSqlTemporal : IAsyncDisposable
         conexionMaster = conexion.ConnectionString;
         nombreBase = $"TajamarTests_{Guid.NewGuid():N}";
         conexion.InitialCatalog = nombreBase;
+        CadenaConexion = conexion.ConnectionString;
         opciones = new DbContextOptionsBuilder<ReservasDbContext>()
-            .UseSqlServer(conexion.ConnectionString)
+            .UseSqlServer(CadenaConexion)
             .Options;
     }
+
+    public string CadenaConexion { get; }
 
     public static async Task<BaseSqlTemporal> CrearAsync()
     {

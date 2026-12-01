@@ -12,6 +12,19 @@ public sealed class ReservasDbContext(DbContextOptions<ReservasDbContext> option
     public DbSet<Mensaje> Mensajes => Set<Mensaje>();
     public DbSet<AvisoCierre> AvisosCierre => Set<AvisoCierre>();
 
+    // Las operaciones que cambian solicitudes o plazas toman este bloqueo antes de leerlas.
+    internal Task<Trayecto?> BloquearTrayectoAsync(int trayectoId, CancellationToken cancellationToken)
+    {
+        if (Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("El bloqueo del trayecto requiere una transacción.");
+        }
+
+        return Trayectos
+            .FromSql($"SELECT * FROM [Trayectos] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {trayectoId}")
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.UseIdentityColumns();
@@ -37,14 +50,14 @@ public sealed class ReservasDbContext(DbContextOptions<ReservasDbContext> option
             tabla.HasCheckConstraint("CK_Conversaciones_Origen",
                 "([SolicitudId] IS NOT NULL AND [TrayectoId] IS NULL) OR " +
                 "([SolicitudId] IS NULL AND [TrayectoId] IS NOT NULL)"));
-        conversaciones.HasOne<Solicitud>().WithOne().HasForeignKey<Conversacion>(c => c.SolicitudId)
+        conversaciones.HasOne(c => c.Solicitud).WithOne().HasForeignKey<Conversacion>(c => c.SolicitudId)
             .OnDelete(DeleteBehavior.NoAction);
         conversaciones.HasOne<Trayecto>().WithOne().HasForeignKey<Conversacion>(c => c.TrayectoId)
             .OnDelete(DeleteBehavior.NoAction);
 
         var miembros = modelBuilder.Entity<MiembroConversacion>();
         miembros.HasIndex(m => new { m.ConversacionId, m.UsuarioId }).IsUnique();
-        miembros.HasOne<Conversacion>().WithMany().HasForeignKey(m => m.ConversacionId)
+        miembros.HasOne<Conversacion>().WithMany(c => c.Miembros).HasForeignKey(m => m.ConversacionId)
             .OnDelete(DeleteBehavior.NoAction);
         miembros.HasOne<UsuarioPrueba>().WithMany().HasForeignKey(m => m.UsuarioId)
             .OnDelete(DeleteBehavior.NoAction);

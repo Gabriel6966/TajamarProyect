@@ -5,8 +5,10 @@ public sealed class Conversacion
     public int Id { get; set; }
     // Un privado pertenece a una solicitud. Un grupo pertenece directamente al trayecto.
     public int? SolicitudId { get; set; }
+    public Solicitud? Solicitud { get; set; }
     public int? TrayectoId { get; set; }
     public bool EscrituraCerrada { get; set; }
+    public ICollection<MiembroConversacion> Miembros { get; } = new List<MiembroConversacion>();
 }
 
 public sealed class MiembroConversacion
