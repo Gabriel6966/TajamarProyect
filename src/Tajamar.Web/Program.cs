@@ -25,7 +25,15 @@ if (app.Environment.IsDevelopment())
 
     var piloto = api.MapGroup("").RequireAuthorization(AccesoDesarrollo.PoliticaUsuarioActivo);
     piloto.MapPost("/trayectos/{trayectoId:int}/solicitudes", SolicitudesEndpoints.CrearAsync);
-    piloto.MapGet("/conversaciones/{conversacionId:int}", ConversacionesEndpoints.ConsultarPrivadaAsync);
+
+    var solicitud = piloto.MapGroup("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}");
+    solicitud.MapPost("/aceptar", SolicitudesEndpoints.AceptarAsync);
+    solicitud.MapPost("/rechazar", SolicitudesEndpoints.RechazarAsync);
+    solicitud.MapPost("/retirar", SolicitudesEndpoints.RetirarAsync);
+
+    var conversacion = piloto.MapGroup("/conversaciones/{conversacionId:int}");
+    conversacion.MapGet("", ConversacionesEndpoints.ConsultarAsync);
+    conversacion.MapPost("/mensajes", ConversacionesEndpoints.EnviarPrivadoAsync);
 }
 
 app.Run();

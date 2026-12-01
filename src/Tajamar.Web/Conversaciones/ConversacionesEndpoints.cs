@@ -7,17 +7,16 @@ namespace Tajamar.Web.Conversaciones;
 
 internal static class ConversacionesEndpoints
 {
-    internal static async Task<IResult> ConsultarPrivadaAsync(
+    internal static async Task<IResult> ConsultarAsync(
         int conversacionId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
-        var privado = await db.Conversaciones
-            .Where(c => c.Id == conversacionId && c.SolicitudId != null &&
-                c.Miembros.Any(m => m.UsuarioId == usuarioId))
+        var conversacion = await DelParticipante(db, conversacionId, usuarioId)
             .Select(c => new
             {
                 c.Id,
                 c.SolicitudId,
+                c.TrayectoId,
                 c.EscrituraCerrada,
                 Mensajes = db.Mensajes.Where(m => m.ConversacionId == c.Id)
                     .OrderBy(m => m.Id)
@@ -26,6 +25,61 @@ internal static class ConversacionesEndpoints
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-        return privado is null ? Results.NotFound() : Results.Ok(privado);
+        return conversacion is null ? Results.NotFound() : Results.Ok(conversacion);
     }
+
+    internal static async Task<IResult> EnviarPrivadoAsync(
+        int conversacionId, NuevoMensaje mensaje, ClaimsPrincipal usuario, ReservasDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
+        var privados = DelParticipante(db, conversacionId, usuarioId).Where(c => c.SolicitudId != null);
+        var trayectoId = await privados.Select(c => (int?)c.Solicitud!.TrayectoId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (trayectoId is null)
+        {
+            return Results.NotFound();
+        }
+
+        // El rechazo toma el mismo bloqueo. Consultar el permiso después de obtenerlo evita envíos tardíos.
+        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (await db.BloquearTrayectoAsync(trayectoId.Value, cancellationToken) is null)
+        {
+            return Results.NotFound();
+        }
+
+        var privado = await privados.SingleOrDefaultAsync(cancellationToken);
+        if (privado is null)
+        {
+            return Results.NotFound();
+        }
+
+        if (privado.EscrituraCerrada)
+        {
+            return Results.Conflict(new { Mensaje = "La conversación está en modo de solo lectura." });
+        }
+
+        if (string.IsNullOrWhiteSpace(mensaje.Texto))
+        {
+            return Results.BadRequest(new { Mensaje = "Escribe un mensaje." });
+        }
+
+        var nuevo = new Mensaje { ConversacionId = conversacionId, AutorId = usuarioId, Texto = mensaje.Texto };
+        db.Mensajes.Add(nuevo);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
+
+        return Results.Created($"/api/conversaciones/{conversacionId}", new
+        {
+            nuevo.Id,
+            nuevo.AutorId,
+            nuevo.Texto,
+            nuevo.EnviadoEn
+        });
+    }
+
+    private static IQueryable<Conversacion> DelParticipante(ReservasDbContext db, int conversacionId, int usuarioId) =>
+        db.Conversaciones.Where(c => c.Id == conversacionId && c.Miembros.Any(m => m.UsuarioId == usuarioId));
+
+    internal sealed record NuevoMensaje(string? Texto);
 }

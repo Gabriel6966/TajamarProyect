@@ -17,7 +17,7 @@ La prueba usa LocalDB por defecto en Windows. Para usar otra instancia de prueba
 $env:TAJAMAR_TEST_SQLSERVER = 'Server=.\DEVELOPER;Database=master;Integrated Security=true;TrustServerCertificate=true'
 ```
 
-El usuario de prueba necesita poder crear y eliminar su propia base en esa instancia. Cada prueba crea una base vacía llamada `TajamarTests_<identificador aleatorio>` y aplica la migración `InicialReservas`. Las pruebas de solicitudes arrancan la web en un puerto local y usan usuarios ficticios y un trayecto de esa base. El caso del doble envío sincroniza dos peticiones con conexiones SQL distintas. Cada prueba elimina su base al terminar.
+El usuario de prueba necesita poder crear y eliminar su propia base en esa instancia. Cada prueba crea una base vacía llamada `TajamarTests_<identificador aleatorio>` y aplica la migración `InicialReservas`. Las pruebas de solicitudes arrancan la web en un puerto local y usan usuarios ficticios y un trayecto de esa base. El doble envío y la aceptación simultánea con una retirada se prueban con dos conexiones SQL distintas. Cada prueba elimina su base al terminar.
 
 ## Arrancar la web en desarrollo
 
@@ -44,10 +44,10 @@ DECLARE @viajeroId int = CONVERT(int, SCOPE_IDENTITY());
 
 INSERT INTO Trayectos (ConductorId, Capacidad, Salida, Publicado)
 VALUES (@conductorId, 1, DATEADD(day, 1, SYSDATETIMEOFFSET()), 1);
-SELECT @viajeroId AS ViajeroId, CONVERT(int, SCOPE_IDENTITY()) AS TrayectoId;
+SELECT @conductorId AS ConductorId, @viajeroId AS ViajeroId, CONVERT(int, SCOPE_IDENTITY()) AS TrayectoId;
 ```
 
-Con la web arrancada, introduce los dos identificadores que devuelve el SQL.
+Con la web arrancada, introduce los identificadores del viajero y del trayecto.
 
 ```powershell
 $api = 'http://localhost:5080/api'
@@ -62,6 +62,20 @@ Invoke-RestMethod -Uri "$api/conversaciones/$($solicitud.conversacionId)" -Heade
 ```
 
 La creación devuelve `201` con los identificadores de la solicitud y el chat. Al repetir la petición con la misma identidad devuelve `409` y persiste una sola solicitud activa.
+
+## Aceptar, rechazar o retirar una solicitud
+
+Las tres acciones reciben una petición `POST` sin cuerpo. Usa el token del actor correspondiente y una solicitud en estado `Pendiente`.
+
+| Ruta | Actor |
+|---|---|
+| `/api/trayectos/{trayectoId}/solicitudes/{solicitudId}/aceptar` | Conductor |
+| `/api/trayectos/{trayectoId}/solicitudes/{solicitudId}/rechazar` | Conductor |
+| `/api/trayectos/{trayectoId}/solicitudes/{solicitudId}/retirar` | Solicitante |
+
+Una decisión válida devuelve `200` con el estado guardado. La aceptación devuelve también `grupoId`. El conductor y los ocupantes pueden consultar el grupo en `GET /api/conversaciones/{grupoId}`. Si la solicitud ya se resolvió, la respuesta `409` incluye el estado vigente.
+
+Para comprobar el cierre del chat privado, envía primero un mensaje mediante `POST /api/conversaciones/{conversacionId}/mensajes` con el cuerpo `{"texto":"Mensaje de prueba"}` y el token de uno de los dos participantes. Tras el rechazo, un nuevo envío devuelve `409`. Ambos participantes pueden consultar el historial con `GET /api/conversaciones/{conversacionId}`.
 
 ## Retomar el piloto
 

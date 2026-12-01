@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Tajamar.IntegrationTests;
 
-public sealed class SolicitudesSqlServerTests : IAsyncLifetime
+public sealed partial class SolicitudesSqlServerTests : IAsyncLifetime
 {
     private BaseSqlTemporal baseTemporal = null!;
     private int conductorId;
@@ -259,7 +259,7 @@ public sealed class SolicitudesSqlServerTests : IAsyncLifetime
 
     private sealed record RespuestaSesion(string AccessToken);
     private sealed record RespuestaSolicitud(int SolicitudId, int ConversacionId, string Estado);
-    private sealed record RespuestaPrivado(int SolicitudId, IReadOnlyList<RespuestaMensaje> Mensajes);
+    private sealed record RespuestaPrivado(int SolicitudId, bool EscrituraCerrada, IReadOnlyList<RespuestaMensaje> Mensajes);
     private sealed record RespuestaMensaje(string Texto);
 
     private sealed class AplicacionPruebas(
