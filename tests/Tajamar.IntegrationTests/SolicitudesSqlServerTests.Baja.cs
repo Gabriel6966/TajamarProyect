@@ -158,6 +158,13 @@ public sealed partial class SolicitudesSqlServerTests
             .ToDictionaryAsync(m => m.ConversacionId, m => m.Texto);
         Assert.Equal(anterior.TextoInicial, mensajes[anterior.ConversacionId]);
         Assert.Equal(textoNuevo, mensajes[nueva.ConversacionId]);
+
+        salida.WriteLine(
+            $"AC-09 Anterior. Solicitud {anterior.SolicitudId} {estados[anterior.SolicitudId]}. " +
+            $"Privado {anterior.ConversacionId} en solo lectura. Historial: {mensajes[anterior.ConversacionId]}.");
+        salida.WriteLine(
+            $"AC-09 Nueva. Solicitud {nueva.SolicitudId} {estados[nueva.SolicitudId]}. " +
+            $"Privado {nueva.ConversacionId} abierto. Historial: {mensajes[nueva.ConversacionId]}.");
     }
 
     private static async Task<DetalleTrayecto[]> BuscarTrayectosAsync(HttpClient cliente) =>

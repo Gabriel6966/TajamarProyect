@@ -52,7 +52,7 @@ public sealed partial class SolicitudesSqlServerTests
         Assert.Equal(new AceptacionRecibida(ganador.SolicitudId, trayectoId, resultado.GrupoId), confirmacion);
         Assert.Equal(perdedor.SolicitudId, avisoEnDirecto.SolicitudId);
         Assert.Equal(trayectoId, avisoEnDirecto.TrayectoId);
-        await ComprobarCierreEnSqlAsync(pendientes, ganador, resultado.GrupoId);
+        await ComprobarCierreEnSqlAsync(pendientes, ganador, resultado.GrupoId, "Tras las dos aceptaciones");
 
         using var ganadorHttp = await ClienteConSesionAsync(aplicacion, ganador.UsuarioId);
         foreach (var cerrada in pendientes.Where(p => p.UsuarioId != ganador.UsuarioId))
@@ -104,7 +104,7 @@ public sealed partial class SolicitudesSqlServerTests
             Assert.Equal(estado.ToString(), (await LeerResolucionAsync(reintento)).Estado);
         }
 
-        await ComprobarCierreEnSqlAsync(pendientes, ganador, resultado.GrupoId);
+        await ComprobarCierreEnSqlAsync(pendientes, ganador, resultado.GrupoId, "Tras repetir ambas aceptaciones");
         await ComprobarSinMasEventosAsync(primerSignalR, segundoSignalR, observadorSignalR);
     }
 
@@ -228,7 +228,7 @@ public sealed partial class SolicitudesSqlServerTests
     }
 
     private async Task ComprobarCierreEnSqlAsync(
-        IReadOnlyList<PendienteConHistorial> pendientes, PendienteConHistorial ganador, int? grupoId)
+        IReadOnlyList<PendienteConHistorial> pendientes, PendienteConHistorial ganador, int? grupoId, string momento)
     {
         Assert.Equal(grupoId, await ComprobarGrupoAsync(plazasLibres: 0, ganador.UsuarioId));
         await using var db = baseTemporal.AbrirContexto();
@@ -249,6 +249,11 @@ public sealed partial class SolicitudesSqlServerTests
             Assert.True(await db.Conversaciones.Where(c => c.Id == pendiente.ConversacionId)
                 .Select(c => c.EscrituraCerrada).SingleAsync());
         }
+
+        var detalleSolicitudes = string.Join(", ", estados.OrderBy(s => s.Key).Select(s => $"{s.Key}={s.Value}"));
+        var detalleAvisos = string.Join(", ", avisos.OrderBy(a => a.SolicitudId)
+            .Select(a => $"{a.Id} (solicitud {a.SolicitudId}, destinatario {a.DestinatarioId})"));
+        salida.WriteLine($"AC-06 {momento}. Solicitudes: {detalleSolicitudes}. Plazas libres: 0. Grupo: {grupoId}. Avisos: {detalleAvisos}.");
     }
 
     private async Task<int> CrearViajeroActivoAsync(string nombre)

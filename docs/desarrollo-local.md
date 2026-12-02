@@ -31,6 +31,8 @@ dotnet run --no-build --project src/Tajamar.Web -- --urls http://localhost:5080
 
 Abre `http://localhost:5080/health` para comprobar que la web responde. La prueba de integración verifica por separado la conexión, la migración y la persistencia en SQL Server.
 
+Mantén la consola del servidor abierta y usa otra consola PowerShell para las peticiones del ejemplo. Ejecuta el SQL de preparación en `TajamarDesarrollo` o en la base dedicada que configuraste.
+
 ## Solicitar plaza y consultar el privado
 
 En `Development` puedes abrir sesión con un usuario ficticio activo desde el mismo equipo. Para preparar datos de prueba, ejecuta este SQL en la base de desarrollo del piloto.
@@ -66,6 +68,8 @@ La creación devuelve `201` con los identificadores de la solicitud y el chat. A
 ## Aceptar, rechazar o retirar una solicitud
 
 Las tres acciones reciben una petición `POST` sin cuerpo. Usa el token del actor correspondiente y una solicitud en estado `Pendiente`.
+
+Para aceptar o rechazar, abre una sesión mediante `POST /api/desarrollo/sesion` con el `ConductorId` que devolvió el SQL de preparación. Para retirar, usa la sesión del viajero que creó la solicitud.
 
 | Ruta | Actor |
 |---|---|
@@ -119,7 +123,7 @@ La consulta de miembros y el envío del evento del grupo toman el mismo bloqueo 
 
 ## Volver a solicitar plaza después de un cierre (AC-09)
 
-1. Antes de llenar el trayecto, intercambia un mensaje en el privado de una segunda viajera y guarda sus identificadores `solicitudId` y `conversacionId`. Al aceptar al ocupante de la última plaza, la solicitud de esa viajera pasa a `Cerrada`.
+1. Añade un segundo usuario activo en `UsuariosPrueba` y solicita plaza en el mismo trayecto con su token. Antes de llenar el trayecto, envía un mensaje a su privado y guarda sus identificadores `solicitudId` y `conversacionId`. Al aceptar la primera solicitud, la segunda pasa a `Cerrada`.
 2. Tras la baja del ocupante, usa el token de esa segunda viajera y repite `POST /api/trayectos/{trayectoId}/solicitudes`. La respuesta `201` contiene una solicitud `Pendiente` y un privado nuevo. Compara los dos identificadores con los que guardaste. Ambos cambian y la solicitud anterior sigue `Cerrada`.
 3. Envía un mensaje a `POST /api/conversaciones/{conversacionId}/mensajes` con el identificador nuevo. Consulta ambos historiales con `GET /api/conversaciones/{conversacionId}`. El mensaje nuevo aparece solo en el privado nuevo. El privado anterior conserva el primer mensaje, legible únicamente por el conductor y la viajera. Los dos reciben `409` si intentan escribir en ese privado cerrado.
 
@@ -131,4 +135,4 @@ dotnet test Tajamar.slnx --no-build --filter 'FullyQualifiedName~Baja'
 
 ## Retomar el piloto
 
-La rama del piloto es `feat/001-reserva-plaza` y su PR apunta a `dev`. Sigue las [tareas del piloto](../specs/001-reserva-plaza/tasks.md) y registra ahí la evidencia al terminar cada tarea.
+La rama del piloto es `feat/001-reserva-plaza` y su PR apunta a `dev`. Consulta las [tareas del piloto](../specs/001-reserva-plaza/tasks.md) y la [evidencia de AC-01 a AC-09](../specs/001-reserva-plaza/verificacion.md).

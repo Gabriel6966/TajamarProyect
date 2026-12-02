@@ -11,11 +11,13 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Tajamar.Web.Reservas;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Tajamar.IntegrationTests;
 
-public sealed partial class SolicitudesSqlServerTests : IAsyncLifetime
+public sealed partial class SolicitudesSqlServerTests(ITestOutputHelper salidaPrueba) : IAsyncLifetime
 {
+    private readonly ITestOutputHelper salida = salidaPrueba;
     private BaseSqlTemporal baseTemporal = null!;
     private int conductorId;
     private int viajeroId;
