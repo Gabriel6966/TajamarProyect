@@ -127,13 +127,13 @@ TajamarProyect/
 | `Acceso/AccesoDesarrollo.cs` | Sesión ficticia, solo en desarrollo |
 | `Reservas/Trayecto.cs` | Usuario de prueba, trayecto, solicitud y estados |
 | `Reservas/Conversacion.cs` | Conversación, miembros, mensajes y avisos |
-| `Reservas/ReservasDbContext.cs` | Tablas, restricciones y bloqueo del trayecto |
+| `Datos/TajamarDbContext.cs` y `Datos/Configuraciones/` | Tablas, restricciones y bloqueo del trayecto |
 | `Reservas/TrayectosEndpoints.cs` | Buscar y consultar trayectos |
 | `Reservas/SolicitudesEndpoints.cs` | Solicitar, aceptar, rechazar, retirar y cancelar |
 | `Reservas/AvisosEndpoints.cs` | Consultar avisos de cierre |
 | `Reservas/ActualizacionesReservas.cs` | Avisos en tiempo real |
 | `Conversaciones/ConversacionesEndpoints.cs` | Leer y enviar mensajes |
-| `Reservas/Migrations/` | Cambios de la base de datos |
+| `Datos/Migrations/` | Cambios de la base de datos |
 
 ### Lo que proponemos 🆕
 

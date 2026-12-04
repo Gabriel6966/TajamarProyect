@@ -1,1 +1,37 @@
-/* Colores y estilos comunes. */
+/* Estilos comunes. Responsable: P3. Ver docs/marca/guia-de-estilo.md */
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Nunito+Sans:wght@400;700&display=swap");
+
+:root {
+  --azul: #314b78; --azul-hover: #41619a; --azul-oscuro: #20324e;
+  --verde: #527c58; --verde-oscuro: #40685c; --verde-hover: #578e73;
+  --verde-medio: #749d78; --verde-cabecera: #7ca982; --verde-claro: #a9ceae;
+  --secundario: #577478; --morado: #4651c5;
+  --fondo: #fdfafa; --crema: #f9f5ec; --crema-cabecera: #f5ecd5; --texto: #212529;
+}
+
+body { min-height: 100vh; margin: 0; color: var(--texto); font-family: "Nunito Sans", sans-serif;
+  background: linear-gradient(0deg, rgba(122,168,128,.5) 0, var(--fondo) 60%) fixed; }
+h1, h2, h3, h4, .menu { font-family: Montserrat, sans-serif; }
+
+.boton { border: 0; border-radius: 8px; padding: .5rem 1rem; color: #fff; background: var(--azul); cursor: pointer; font: inherit; }
+.boton:hover { background: var(--azul-hover); }
+.boton-verde { background: var(--verde); }
+.boton-verde:hover { background: var(--verde-oscuro); }
+.boton-secundario { background: var(--secundario); }
+
+.campo { width: 100%; box-sizing: border-box; padding: .5rem .75rem; font: inherit; border: 1px solid #ccc;
+  border-radius: 6px; box-shadow: inset 0 2px 4px rgba(0,0,0,.1); }
+.campo:focus { outline: 2px solid var(--verde-oscuro); outline-offset: 1px; }
+
+.menu a { border-radius: 20px; padding: .4rem 1rem; color: #212529; text-decoration: none; }
+.menu a:hover { background: var(--verde-claro); }
+.menu a[aria-current="page"] { background: var(--verde); color: #fff; }
+
+.tarjeta { background: var(--crema); border-radius: 15px; padding: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,.15); transition: transform .3s, box-shadow .3s; }
+.tarjeta:hover { transform: translateY(-3px); box-shadow: 0 8px 12px rgba(0,0,0,.2); }
+.tarjeta-acceso { background: var(--verde-claro); border-radius: 10px; padding: 1rem; }
+.modal-cabecera { background: var(--verde-cabecera); color: var(--texto); border-radius: 10px 10px 0 0; padding: 1rem; }
+.insignia { background: var(--morado); color: #fff; border-radius: 20px; padding: 0 .5rem; }
+
+:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .tarjeta { transition: none; } .tarjeta:hover { transform: none; } }
