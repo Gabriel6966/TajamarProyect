@@ -1,6 +1,6 @@
 # Plan técnico de reserva de plaza
 
-Este plan traduce los [criterios de aceptación](./spec.md) del piloto a una operación comprobable en SQL Server. La primera entrega es el PR de diseño. Tras su aprobación y fusión en `main`, el compañero que implemente abrirá una rama nueva desde ese `main` y entregará código y pruebas en un segundo PR. Las [tareas](./tasks.md) están pensadas para ejecutarse con cualquiera de las IA del equipo.
+Este plan traduce los [criterios de aceptación](./spec.md) del piloto a una operación comprobable en SQL Server. El PR de diseño #1 se fusionó en `main` y dio origen a `dev`. La implementación empieza por T001 en `feat/001-reserva-plaza`, rama creada desde `dev`. En el relevo, el equipo continúa las [tareas](./tasks.md) en esa misma rama y entrega el código y las pruebas en el mismo PR hacia `dev`.
 
 ## Alcance y estructura
 
