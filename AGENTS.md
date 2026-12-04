@@ -6,10 +6,12 @@ Empieza por el [README](README.md) para entender el producto. Lee los [acuerdos 
 
 El piloto es [Solicitar y aceptar una plaza](specs/001-reserva-plaza/spec.md). El [plan](specs/001-reserva-plaza/plan.md) describe la solución propuesta y las [tareas](specs/001-reserva-plaza/tasks.md) indican por dónde continuar.
 
-- **PR de diseño.** La rama `spec/001-reserva-plaza` parte de `main`. El equipo contrasta los criterios AC-01 a AC-09 con la [lista de revisión](specs/001-reserva-plaza/checklists/revision-humana.md). Un compañero distinto del autor aprueba el diseño en GitHub.
-- **PR de implementación.** Tras la aprobación y la fusión del diseño, otro compañero parte de la nueva `main` en una rama propia, por ejemplo `feat/001-reserva-plaza`. Toma la primera tarea pendiente, enlaza el PR de diseño y registra las pruebas que ejecuta. La aprobación de este segundo PR también corresponde a otra persona.
+- **Diseño del piloto.** El PR #1 de `spec/001-reserva-plaza` se fusionó en `main`. El equipo creó `dev` desde esa fusión. La [lista de revisión](specs/001-reserva-plaza/checklists/revision-humana.md) recoge los criterios AC-01 a AC-09.
+- **Implementación y relevo.** Quien inicia el piloto se encarga de T001 en `feat/001-reserva-plaza`, que parte de `dev`. Cuando retomes el piloto, continúa en esa misma rama y en su PR hacia `dev`. Consulta la primera tarea pendiente y las pruebas registradas en `tasks.md`. El PR enlaza el diseño (#1) y lo revisa otra persona antes de fusionarlo.
 - **Al dejar trabajo a medias.** En la rama de la funcionalidad, anota en `tasks.md` la última tarea terminada, el resultado real de las pruebas, el siguiente paso y cualquier bloqueo. Un resultado previsto y una prueba ejecutada deben poder distinguirse.
 - **Si surge una duda de producto.** Cita el escenario afectado, presenta al equipo las opciones y recomienda una con su motivo. Continúa por las tareas independientes. Incorpora la respuesta en la especificación y sométela a revisión si modifica el diseño aprobado.
+
+Las siguientes ramas de trabajo parten de `dev`, la rama predeterminada. Se revisan y se fusionan mediante un PR hacia `dev`. Al terminar el proyecto, el equipo abre el PR final de `dev` a `main`.
 
 ## Usar otra IA
 

@@ -59,4 +59,6 @@ Pendientes
 
 ## Trabajo en equipo
 
-Para retomar una funcionalidad, empieza por la [guía del equipo y de los asistentes de IA](AGENTS.md). El primer ejercicio es [Solicitar y aceptar una plaza](specs/001-reserva-plaza/spec.md). Su diseño y su implementación se revisan en dos PR sucesivos hacia `main`.
+El primer ejercicio es [Solicitar y aceptar una plaza](specs/001-reserva-plaza/spec.md). El diseño se fusionó en `main` en el PR #1. De esa fusión nació `dev`, la rama predeterminada. Cada nueva rama de trabajo parte de `dev` y vuelve a ella mediante un PR revisado. Al terminar el proyecto se abre el PR final de `dev` a `main`.
+
+La implementación del piloto empieza con T001 en `feat/001-reserva-plaza`. El resto del equipo continuará en esa misma rama y en el mismo PR hacia `dev`. Para retomarlo, consulta la [guía del equipo y de los asistentes de IA](AGENTS.md) y la [guía de desarrollo local](docs/desarrollo-local.md).
