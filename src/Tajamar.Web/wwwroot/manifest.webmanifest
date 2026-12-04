@@ -1,0 +1,10 @@
+{
+  "name": "Tajamar",
+  "short_name": "Tajamar",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1F2A44",
+  "icons": []
+}

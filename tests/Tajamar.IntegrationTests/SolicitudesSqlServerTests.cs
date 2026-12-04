@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Tajamar.Web.Reservas;
 using Xunit;
 using Xunit.Abstractions;
+using Tajamar.Web.Datos;
 
 namespace Tajamar.IntegrationTests;
 
@@ -273,7 +274,7 @@ public sealed partial class SolicitudesSqlServerTests(ITestOutputHelper salidaPr
             if (interceptor is not null)
             {
                 builder.ConfigureServices(servicios => servicios
-                    .ConfigureDbContext<ReservasDbContext>(opciones => opciones.AddInterceptors(interceptor)));
+                    .ConfigureDbContext<TajamarDbContext>(opciones => opciones.AddInterceptors(interceptor)));
             }
         }
     }

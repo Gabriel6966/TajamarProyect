@@ -1,6 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Reservas;
+using Tajamar.Web.Datos;
 
 namespace Tajamar.IntegrationTests;
 
@@ -8,7 +9,7 @@ internal sealed class BaseSqlTemporal : IAsyncDisposable
 {
     private readonly string conexionMaster;
     private readonly string nombreBase;
-    private readonly DbContextOptions<ReservasDbContext> opciones;
+    private readonly DbContextOptions<TajamarDbContext> opciones;
 
     private BaseSqlTemporal(SqlConnectionStringBuilder conexion)
     {
@@ -16,7 +17,7 @@ internal sealed class BaseSqlTemporal : IAsyncDisposable
         nombreBase = $"TajamarTests_{Guid.NewGuid():N}";
         conexion.InitialCatalog = nombreBase;
         CadenaConexion = conexion.ConnectionString;
-        opciones = new DbContextOptionsBuilder<ReservasDbContext>()
+        opciones = new DbContextOptionsBuilder<TajamarDbContext>()
             .UseSqlServer(CadenaConexion)
             .Options;
     }
@@ -50,7 +51,7 @@ internal sealed class BaseSqlTemporal : IAsyncDisposable
         return baseTemporal;
     }
 
-    public ReservasDbContext AbrirContexto() => new(opciones);
+    public TajamarDbContext AbrirContexto() => new(opciones);
 
     public async ValueTask DisposeAsync()
     {

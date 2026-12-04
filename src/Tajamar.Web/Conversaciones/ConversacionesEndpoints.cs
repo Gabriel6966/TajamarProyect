@@ -2,13 +2,14 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Reservas;
+using Tajamar.Web.Datos;
 
 namespace Tajamar.Web.Conversaciones;
 
 internal static class ConversacionesEndpoints
 {
     internal static async Task<IResult> ConsultarAsync(
-        int conversacionId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken)
+        int conversacionId, ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         var conversacion = await DelParticipante(db, conversacionId, usuarioId)
@@ -29,7 +30,7 @@ internal static class ConversacionesEndpoints
     }
 
     internal static async Task<IResult> EnviarAsync(
-        int conversacionId, NuevoMensaje mensaje, ClaimsPrincipal usuario, ReservasDbContext db,
+        int conversacionId, NuevoMensaje mensaje, ClaimsPrincipal usuario, TajamarDbContext db,
         ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
@@ -79,7 +80,7 @@ internal static class ConversacionesEndpoints
         });
     }
 
-    private static IQueryable<Conversacion> DelParticipante(ReservasDbContext db, int conversacionId, int usuarioId) =>
+    private static IQueryable<Conversacion> DelParticipante(TajamarDbContext db, int conversacionId, int usuarioId) =>
         db.Conversaciones.Where(c => c.Id == conversacionId && c.Miembros.Any(m => m.UsuarioId == usuarioId));
 
     internal sealed record NuevoMensaje(string? Texto);

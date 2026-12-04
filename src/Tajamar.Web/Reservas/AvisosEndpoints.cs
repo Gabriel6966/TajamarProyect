@@ -1,13 +1,14 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
+using Tajamar.Web.Datos;
 
 namespace Tajamar.Web.Reservas;
 
 internal static class AvisosEndpoints
 {
     internal static async Task<IResult> ConsultarCierresAsync(
-        ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken)
+        ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         var avisos = await (

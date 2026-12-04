@@ -1,12 +1,13 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
+using Tajamar.Web.Datos;
 
 namespace Tajamar.Web.Reservas;
 
 internal static class TrayectosEndpoints
 {
-    internal static async Task<IResult> BuscarAsync(ReservasDbContext db, CancellationToken cancellationToken)
+    internal static async Task<IResult> BuscarAsync(TajamarDbContext db, CancellationToken cancellationToken)
     {
         var ahora = DateTimeOffset.UtcNow;
         var confirmadas = db.ReservasConfirmadas;
@@ -28,7 +29,7 @@ internal static class TrayectosEndpoints
     }
 
     internal static async Task<IResult> ConsultarAsync(
-        int trayectoId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken)
+        int trayectoId, ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         var confirmadas = db.ReservasConfirmadas.Where(s => s.TrayectoId == trayectoId);

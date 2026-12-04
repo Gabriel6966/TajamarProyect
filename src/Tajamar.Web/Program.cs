@@ -2,12 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Conversaciones;
 using Tajamar.Web.Reservas;
+using Tajamar.Web.Datos;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Tajamar")
     ?? throw new InvalidOperationException("Configura la conexión SQL Server en ConnectionStrings__Tajamar.");
 
-builder.Services.AddDbContext<ReservasDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<TajamarDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddHealthChecks();
 
 if (builder.Environment.IsDevelopment())

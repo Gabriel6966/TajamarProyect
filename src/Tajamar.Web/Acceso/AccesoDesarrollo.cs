@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Reservas;
+using Tajamar.Web.Datos;
 
 namespace Tajamar.Web.Acceso;
 
@@ -21,7 +22,7 @@ internal static class AccesoDesarrollo
     }
 
     internal static async Task<IResult> IniciarSesionAsync(
-        SesionPrueba sesion, HttpContext http, ReservasDbContext db, CancellationToken cancellationToken)
+        SesionPrueba sesion, HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
     {
         if (http.Connection.RemoteIpAddress is not { } direccion || !IPAddress.IsLoopback(direccion))
         {
@@ -49,12 +50,12 @@ internal static class AccesoDesarrollo
             return false;
         }
 
-        var db = http.RequestServices.GetRequiredService<ReservasDbContext>();
+        var db = http.RequestServices.GetRequiredService<TajamarDbContext>();
         return await EstaActivoAsync(db, usuarioId, http.RequestAborted);
     }
 
     private static Task<bool> EstaActivoAsync(
-        ReservasDbContext db, int usuarioId, CancellationToken cancellationToken) =>
+        TajamarDbContext db, int usuarioId, CancellationToken cancellationToken) =>
         db.UsuariosPrueba.AnyAsync(usuario => usuario.Id == usuarioId && usuario.Activo, cancellationToken);
 
     internal sealed record SesionPrueba(int UsuarioId);

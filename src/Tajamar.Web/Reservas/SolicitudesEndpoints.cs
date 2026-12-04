@@ -1,13 +1,14 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
+using Tajamar.Web.Datos;
 
 namespace Tajamar.Web.Reservas;
 
 internal static class SolicitudesEndpoints
 {
     internal static async Task<IResult> CrearAsync(
-        int trayectoId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken)
+        int trayectoId, ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
     {
         var viajeroId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -66,7 +67,7 @@ internal static class SolicitudesEndpoints
     }
 
     internal static async Task<IResult> ConsultarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db, CancellationToken cancellationToken)
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         var solicitud = await (
@@ -88,28 +89,28 @@ internal static class SolicitudesEndpoints
     }
 
     internal static Task<IResult> AceptarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db,
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, TajamarDbContext db,
         ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
         ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Aceptada, usuario, db, actualizaciones, cancellationToken);
 
     internal static Task<IResult> RechazarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db,
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, TajamarDbContext db,
         ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
         ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Rechazada, usuario, db, actualizaciones, cancellationToken);
 
     internal static Task<IResult> RetirarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db,
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, TajamarDbContext db,
         ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
         ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Retirada, usuario, db, actualizaciones, cancellationToken);
 
     internal static Task<IResult> CancelarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, ReservasDbContext db,
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, TajamarDbContext db,
         ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
         ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Cancelada, usuario, db, actualizaciones, cancellationToken);
 
     private static async Task<IResult> ResolverAsync(
         int trayectoId, int solicitudId, EstadoSolicitud decision, ClaimsPrincipal usuario,
-        ReservasDbContext db, ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
+        TajamarDbContext db, ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -198,7 +199,7 @@ internal static class SolicitudesEndpoints
     }
 
     private static async Task<IReadOnlyList<AvisoCierre>> CerrarPendientesAsync(
-        ReservasDbContext db, Solicitud aceptada, CancellationToken cancellationToken)
+        TajamarDbContext db, Solicitud aceptada, CancellationToken cancellationToken)
     {
         var pendientes = await db.Solicitudes.Where(s => s.TrayectoId == aceptada.TrayectoId &&
                 s.Estado == EstadoSolicitud.Pendiente && s.Id != aceptada.Id)

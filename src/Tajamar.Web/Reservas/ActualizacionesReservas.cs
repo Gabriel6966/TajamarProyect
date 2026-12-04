@@ -1,13 +1,14 @@
 using System.Globalization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Tajamar.Web.Datos;
 
 namespace Tajamar.Web.Reservas;
 
 public sealed class ReservasHub : Hub { }
 
 internal sealed class ActualizacionesReservas(
-    IHubContext<ReservasHub> hub, ReservasDbContext db, ILogger<ActualizacionesReservas> logger)
+    IHubContext<ReservasHub> hub, TajamarDbContext db, ILogger<ActualizacionesReservas> logger)
 {
     internal Task PublicarAceptacionAsync(Solicitud solicitud, int grupoId, IReadOnlyList<AvisoCierre> cierres) =>
         PublicarAsync(async () =>
