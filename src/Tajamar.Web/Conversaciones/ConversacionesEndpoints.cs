@@ -8,9 +8,27 @@ namespace Tajamar.Web.Conversaciones;
 
 internal static class ConversacionesEndpoints
 {
+    internal const int LongitudMaximaMensaje = 1000;
+    internal const int LimiteMensajesPorDefecto = 50;
+    internal const int LimiteMensajesMaximo = 100;
+
     internal static async Task<IResult> ConsultarAsync(
-        int conversacionId, ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
+        int conversacionId, int? antesDeId, int? limite, ClaimsPrincipal usuario, TajamarDbContext db,
+        CancellationToken cancellationToken)
     {
+        if (antesDeId is <= 0)
+        {
+            return Results.BadRequest(new { Mensaje = "El cursor de paginación debe ser mayor que cero." });
+        }
+
+        if (limite is <= 0 or > LimiteMensajesMaximo)
+        {
+            return Results.BadRequest(new
+            {
+                Mensaje = $"El límite debe estar entre 1 y {LimiteMensajesMaximo} mensajes."
+            });
+        }
+
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         var conversacion = await DelParticipante(db, conversacionId, usuarioId)
             .Select(c => new
@@ -18,15 +36,47 @@ internal static class ConversacionesEndpoints
                 c.Id,
                 c.SolicitudId,
                 c.TrayectoId,
-                c.EscrituraCerrada,
-                Mensajes = db.Mensajes.Where(m => m.ConversacionId == c.Id)
-                    .OrderBy(m => m.Id)
-                    .Select(m => new { m.Id, m.AutorId, m.Texto, m.EnviadoEn })
-                    .ToList()
+                c.EscrituraCerrada
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-        return conversacion is null ? Results.NotFound() : Results.Ok(conversacion);
+        if (conversacion is null)
+        {
+            return Results.NotFound();
+        }
+
+        var tamanoPagina = limite ?? LimiteMensajesPorDefecto;
+        var consultaMensajes = db.Mensajes.Where(m => m.ConversacionId == conversacion.Id);
+        if (antesDeId.HasValue)
+        {
+            consultaMensajes = consultaMensajes.Where(m => m.Id < antesDeId.Value);
+        }
+
+        var pagina = await consultaMensajes
+            .OrderByDescending(m => m.Id)
+            .Take(tamanoPagina + 1)
+            .Select(m => new MensajeResumen(m.Id, m.AutorId, m.Texto, m.EnviadoEn))
+            .ToListAsync(cancellationToken);
+
+        var hayMasAnteriores = pagina.Count > tamanoPagina;
+        if (hayMasAnteriores)
+        {
+            pagina.RemoveAt(pagina.Count - 1);
+        }
+
+        pagina.Reverse();
+        int? siguienteCursorId = hayMasAnteriores && pagina.Count > 0 ? pagina[0].Id : null;
+
+        return Results.Ok(new
+        {
+            conversacion.Id,
+            conversacion.SolicitudId,
+            conversacion.TrayectoId,
+            conversacion.EscrituraCerrada,
+            HayMasAnteriores = hayMasAnteriores,
+            SiguienteCursorId = siguienteCursorId,
+            Mensajes = pagina
+        });
     }
 
     internal static async Task<IResult> EnviarAsync(
@@ -60,12 +110,21 @@ internal static class ConversacionesEndpoints
             return Results.Conflict(new { Mensaje = "La conversación está en modo de solo lectura." });
         }
 
-        if (string.IsNullOrWhiteSpace(mensaje.Texto))
+        var texto = mensaje.Texto?.Trim();
+        if (string.IsNullOrEmpty(texto))
         {
             return Results.BadRequest(new { Mensaje = "Escribe un mensaje." });
         }
 
-        var nuevo = new Mensaje { ConversacionId = conversacionId, AutorId = usuarioId, Texto = mensaje.Texto };
+        if (texto.Length > LongitudMaximaMensaje)
+        {
+            return Results.BadRequest(new
+            {
+                Mensaje = $"El mensaje no puede superar los {LongitudMaximaMensaje} caracteres."
+            });
+        }
+
+        var nuevo = new Mensaje { ConversacionId = conversacionId, AutorId = usuarioId, Texto = texto };
         db.Mensajes.Add(nuevo);
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
@@ -84,4 +143,5 @@ internal static class ConversacionesEndpoints
         db.Conversaciones.Where(c => c.Id == conversacionId && c.Miembros.Any(m => m.UsuarioId == usuarioId));
 
     internal sealed record NuevoMensaje(string? Texto);
+    private sealed record MensajeResumen(int Id, int AutorId, string Texto, DateTimeOffset EnviadoEn);
 }
