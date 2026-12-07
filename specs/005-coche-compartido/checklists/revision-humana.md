@@ -1,6 +1,6 @@
 # Revisión humana de coche compartido (005)
 
-El revisor del diseño marca la primera sección al contrastarla con [`spec.md`](./spec.md), [`plan.md`](./plan.md) y las decisiones abiertas (`❓`). Quien revise la implementación comprobará después la segunda sección con evidencia real ejecutada en el PR hacia `dev`.
+El revisor del diseño marca la primera sección al contrastarla con [`spec.md`](../spec.md), [`plan.md`](../plan.md) y las decisiones abiertas (`❓`). Quien revise la implementación comprobará después la segunda sección con evidencia real ejecutada en el PR hacia `dev`.
 
 ## Primera PR · Acuerdo sobre el comportamiento y decisiones abiertas
 
