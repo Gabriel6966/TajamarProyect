@@ -11,9 +11,9 @@ Leer y enviar mensajes en el chat privado y en el grupo del viaje.
 ## Requisitos
 
 - Solo los participantes leen y escriben.
-- El privado de una solicitud rechazada o cerrada queda en solo lectura.
+- El privado de una solicitud rechazada o cerrada queda en solo lectura. El equipo ratificó la opción B para aplicar también solo lectura al aceptar o retirar.
 - El grupo se crea con la primera aceptación.
-- ❓ Qué pasa con el privado tras aceptar o retirar.
+- Tras aceptar, el grupo del viaje pasa a ser el canal activo.
 
 ## Qué va en cada archivo
 
@@ -21,7 +21,7 @@ Leer y enviar mensajes en el chat privado y en el grupo del viaje.
 
 - `GET /api/conversaciones/{id}`
 - `POST /api/conversaciones/{id}/mensajes`
-- Pendiente: límite de longitud del mensaje y paginación del historial.
+- Límite de 1.000 caracteres tras `Trim()`, paginación por cursor (`antesDeId`, `limite`), 50 mensajes por defecto y 100 como máximo (PR #5, ya fusionado).
 
 ## Qué hace falta para que funcione
 

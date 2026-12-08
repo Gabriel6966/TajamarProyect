@@ -14,6 +14,24 @@ public sealed class Trayecto
     public int Capacidad { get; set; }
     public DateTimeOffset Salida { get; set; }
     public bool Publicado { get; set; }
+    public SentidoTrayecto Sentido { get; set; } = SentidoTrayecto.Ida;
+    public int? EventoId { get; set; }
+    public bool AdmiteParadas { get; set; }
+    public bool Cancelado { get; set; }
+    public string? OrigenZona { get; set; }
+    public decimal? OrigenLatitud { get; set; }
+    public decimal? OrigenLongitud { get; set; }
+    public decimal? DestinoLatitud { get; set; }
+    public decimal? DestinoLongitud { get; set; }
+    public string? RutaGeoJson { get; set; }
+    public int? DuracionEstimadaMinutos { get; set; }
+}
+
+public enum SentidoTrayecto : byte
+{
+    Ida = 0,
+    Vuelta = 1,
+    IdaYVuelta = 2
 }
 
 public enum EstadoSolicitud : byte

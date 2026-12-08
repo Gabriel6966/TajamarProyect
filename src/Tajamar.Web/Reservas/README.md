@@ -12,12 +12,15 @@ Publicar viajes, buscarlos y reservar plaza. La reserva ya está programada en `
 
 - Trayecto de ida, vuelta o ida y vuelta, con fecha, hora y plazas; destino Tajamar o un evento.
 - Mapa limitado al contorno oficial de la Comunidad de Madrid; las coordenadas de rutas fuera de ese límite se rechazan. Las direcciones particulares permanecen ocultas.
+- La API redondea las coordenadas y la geometría de ruta públicas a dos decimales (aprox. 1 km); el servidor conserva la precisión completa para validación y cálculo.
 - **AC-10.** Antes de calcular una ruta, se rechaza cualquier punto fuera de los límites oficiales de la Comunidad de Madrid, sin llamar al proveedor de rutas.
 - Estados: Pendiente, Aceptada, Rechazada, Retirada, Cancelada, Cerrada.
 - Nunca más ocupantes que plazas; una solicitud activa por usuario y trayecto; el conductor no se solicita a sí mismo.
 - Un trayecto lleno o pasado no aparece en búsquedas.
 - Parada o desvío aceptado: recalcular ruta y hora, y avisar.
-- ❓ Cancelar una reserva de un viaje pasado (el código lo permite).
+- Decisión ratificada por el equipo: se mantiene la cancelación voluntaria de una reserva aunque el viaje ya haya salido (opción A). Es distinta de cancelar el trayecto completo como conductor.
+- Decisión ratificada por el equipo: al cancelar el conductor el trayecto, pendientes y aceptadas pasan a Cerrada, se cierran los chats a escritura y se avisa a los viajeros afectados (opción B).
+- Decisión ratificada por el equipo: `EventoId` será nullable en `Trayecto` desde el inicio, sin clave foránea inicial; la clave foránea y los avisos por cambios/cancelaciones de evento se añadirán cuando `Evento` (`T-05`) esté fusionado en `dev`.
 
 ## Qué va en cada archivo
 

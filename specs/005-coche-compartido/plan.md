@@ -9,13 +9,13 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
 - `src/Tajamar.Web/Reservas/`
   - Ampliar `Trayecto.cs` (origen/destino aproximado, sentido, `EventoId?`, `AdmiteParadas`, ruta aproximada/duración estimada y marca de cancelación).
   - `PublicacionEndpoints.cs`: `POST /api/trayectos` y `POST /api/trayectos/{trayectoId:int}/cancelar`.
-  - Ampliar `TrayectosEndpoints.cs`: filtros de búsqueda (evento/Tajamar, sentido, fecha, caja geográfica en Comunidad de Madrid) devolviendo solo datos aproximados y paradas aceptadas.
+  - Ampliar `TrayectosEndpoints.cs`: filtros de búsqueda (evento/Tajamar, sentido y fecha) y validación territorial contra los polígonos oficiales de la Comunidad de Madrid; devolver solo datos aproximados y paradas aceptadas.
   - `Parada.cs` y endpoints de paradas: propuesta del viajero y aceptación/rechazo por el conductor con recálculo de ruta.
-  - `RutasServicio.cs`: cliente tipado (`HttpClient`) hacia OpenRouteService con tiempo límite y fallback seguro.
+  - `RutasServicio.cs` ya valida con los polígonos oficiales de la Comunidad de Madrid y llama a OpenRouteService con tiempo límite y degradación controlada.
   - Ampliar `ActualizacionesReservas.cs` para emitir eventos de cancelación de trayecto y actualización de ruta tras confirmar en SQL Server.
 - `src/Tajamar.Web/Conversaciones/`
   - Ampliar `ConversacionesEndpoints.cs` con límite máximo de caracteres en mensajes y paginación determinista del historial.
-  - Aplicar en `SolicitudesEndpoints.cs` y `ConversacionesEndpoints.cs` la decisión aprobada para privados tras **Aceptar** / **Retirar** (`AC-17`).
+  - Aplicar en `SolicitudesEndpoints.cs` y `ConversacionesEndpoints.cs` la decisión ratificada por el equipo para dejar los privados en solo lectura tras **Aceptar** / **Retirar** (`AC-17`).
 - `src/Tajamar.Web/Acceso/` y `Program.cs` (coordinado con **P1**):
   - Lectura de `access_token` por query string en las peticiones al hub `/hubs/reservas` para conexiones WebSocket del navegador.
   - Servir estáticos (`UseDefaultFiles` / `UseStaticFiles`) para `wwwroot/`.
@@ -33,7 +33,8 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
 | Operación | Método y ruta | Actor autorizado | Comportamiento y respuesta |
 |---|---|---|---|
 | Publicar trayecto | `POST /api/trayectos` | Usuario activo | Valida plazas (`>= 1`), fecha futura, sentido (`Ida`, `Vuelta`, `IdaYVuelta`), `EventoId?` y coordenadas dentro de la Comunidad de Madrid. Calcula ruta inicial aproximada si hay servicio disponible y devuelve `201 Created` sin direcciones particulares. |
-| Cancelar trayecto | `POST /api/trayectos/{trayectoId:int}/cancelar` | Conductor del trayecto | Toma `BloquearTrayectoAsync` en transacción. Marca el trayecto como no publicado/cancelado, cierra pendientes (y resuelve aceptadas según acuerdo `❓`), cierra escritura de los chats afectados, persiste avisos y emite por SignalR tras `Commit`. |
+| Cancelar trayecto | `POST /api/trayectos/{trayectoId:int}/cancelar` | Conductor del trayecto | Toma `BloquearTrayectoAsync` en transacción. Marca el trayecto como no publicado/cancelado, pasa las solicitudes pendientes y aceptadas a **Cerrada**, cierra la escritura de los privados y del grupo, persiste un aviso por cada viajero afectado y emite por SignalR tras `Commit`, según la opción ratificada por el equipo. |
+| Cancelar reserva | `POST /api/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}/cancelar` | Viajero titular de la reserva | Pasa la solicitud aceptada a **Cancelada**, libera la plaza y retira al viajero del grupo. Se permite aunque `Salida <= ahora`, según la opción A seleccionada por P4; cancelar una reserva no es lo mismo que cancelar el trayecto completo. |
 | Buscar trayectos | `GET /api/trayectos` | Usuario activo | Acepta filtros opcionales (`eventoId`, `soloTajamar`, `sentido`, `fecha`, `minLat`, `maxLat`, `minLon`, `maxLon`). Devuelve solo publicados, no cancelados, futuros y con `PlazasLibres > 0`, con origen/ruta aproximada. |
 | Consultar trayecto | `GET /api/trayectos/{trayectoId:int}` | Usuario activo (si público) o participante | Devuelve detalle del trayecto, ruta aproximada y paradas visibles según relación del usuario (paradas aceptadas para todos los autorizados; propuestas solo para conductor y su solicitante). |
 
@@ -49,8 +50,9 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
 
 | Operación | Método / Evento | Regla clave |
 |---|---|---|
-| Historial paginado | `GET /api/conversaciones/{conversacionId:int}?antesDeId={id}&limite={n}` | Mantiene `404` para no participantes. Si no se indican parámetros, aplica un límite por defecto seguro (ej. 50) y devuelve `Mensajes` ordenados ascendentemente, más `HayMasAnteriores` / `SiguienteCursorId`. |
+| Historial paginado | `GET /api/conversaciones/{conversacionId:int}?antesDeId={id}&limite={n}` | Mantiene `404` para no participantes. Si no se indican parámetros, aplica un límite por defecto de 50 y devuelve `Mensajes` ordenados ascendentemente, más `HayMasAnteriores` / `SiguienteCursorId`. |
 | Enviar mensaje | `POST /api/conversaciones/{conversacionId:int}/mensajes` | Rechaza texto vacío o superior al máximo configurado (ej. 1000 caracteres tras `Trim()`) con `400 Bad Request`. Mantiene el bloqueo `BloquearTrayectoAsync` y comprobación de `EscrituraCerrada`. |
+| Privado tras aceptar o retirar | `GET` / `POST /api/conversaciones/{conversacionId:int}/mensajes` | Opción B ratificada por el equipo: los dos participantes conservan lectura del historial, pero no pueden escribir tras aceptar o retirar; después de aceptar, el grupo es el canal activo. |
 | WebSocket SignalR | `/hubs/reservas?access_token=...` | El esquema de autenticación lee `access_token` de la query cuando la ruta empieza por `/hubs/reservas`, validando usuario activo antes de aceptar la conexión. |
 | Nuevos eventos Hub | `RutaActualizada`, `TrayectoCancelado` | Se emiten solo tras `Commit` únicamente a los usuarios autorizados y activos (conductor, ocupantes y solicitantes afectados según el evento). |
 
@@ -60,12 +62,14 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
 
 - **Ampliación de `Trayecto`:**
   - `Sentido` (`byte` enum: `Ida`, `Vuelta`, `IdaYVuelta`).
-  - `EventoId` (`int?` opcional; `null` indica destino Tajamar).
+  - `EventoId` (`int?` opcional; `null` indica destino Tajamar). Se incorpora como columna nullable sin clave foránea en la migración inicial de 005; añadir la clave foránea y los avisos por cambios/cancelaciones de evento en una migración posterior, una vez que `Evento` (`T-05`) esté fusionado en `dev`.
   - `AdmiteParadas` (`bool`).
   - `Cancelado` (`bool`, por defecto `false`).
-  - `OrigenZona` (`nvarchar(120)`): etiqueta pública aproximada (ej. municipio/barrio), nunca dirección exacta.
-  - `OrigenLatitud`, `OrigenLongitud`, `DestinoLatitud`, `DestinoLongitud` (`decimal(9,6)`): coordenadas aproximadas acotadas a la Comunidad de Madrid.
-  - `RutaGeoJson` / `RutaCodificada` (`nvarchar(max)?`) y `DuracionEstimadaMinutos` (`int?`) para mostrar la ruta aproximada sin consultar OpenRouteService en cada lectura.
+  - `OrigenZona` (`nvarchar(120)?`): etiqueta pública aproximada (ej. municipio/barrio), nunca dirección exacta; nullable para no inventar datos en trayectos heredados.
+  - `OrigenLatitud`, `OrigenLongitud`, `DestinoLatitud`, `DestinoLongitud` (`decimal(9,6)?`): coordenadas aproximadas acotadas a la Comunidad de Madrid; nullable para conservar trayectos existentes sin coordenadas.
+  - `RutaGeoJson` (`nvarchar(max)?`) y `DuracionEstimadaMinutos` (`int?`) para mostrar la ruta aproximada sin consultar OpenRouteService en cada lectura.
+  - La base de datos conserva la precisión recibida para validación y cálculo; las respuestas públicas redondean coordenadas y todos los puntos GeoJSON a dos decimales (aprox. 1 km).
+  - Los trayectos existentes reciben `Sentido = Ida`, `AdmiteParadas = false` y `Cancelado = false`; los datos geográficos ausentes permanecen `null`.
 - **Nueva entidad `Parada` (`src/Tajamar.Web/Reservas/Parada.cs`):**
   - `Id` (`int IDENTITY`), `TrayectoId` (`int`), `SolicitudId` (`int`), `Latitud` (`decimal(9,6)`), `Longitud` (`decimal(9,6)`), `ZonaAproximada` (`nvarchar(120)`), `Orden` (`int?`), `Estado` (`byte` enum: `Propuesta`, `Aceptada`, `Rechazada`), `CreadaEn` (`DateTimeOffset`).
   - Índice por `(TrayectoId, Estado)` y restricción para evitar múltiples paradas propuestas simultáneas por la misma solicitud si así se acuerda, evitando cascadas múltiples en SQL Server.
@@ -73,7 +77,7 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
 ## Integración con OpenRouteService (`RutasServicio.cs`)
 
 1. **Secretos y configuración:** La API key se lee únicamente en servidor desde configuración/User Secrets (`OpenRouteService:ApiKey`), nunca en `wwwroot/` ni en el repositorio.
-2. **Validación geográfica:** Antes de llamar a OpenRouteService, el servidor comprueba que origen, destino y paradas están dentro del bounding box de la Comunidad de Madrid.
+2. **Validación geográfica:** Antes de llamar a OpenRouteService, el servidor comprueba que origen, destino y paradas están dentro de los polígonos administrativos oficiales de la Comunidad de Madrid. `RutasServicio.cs` y el recurso geográfico ya están en `dev` tras el PR #6.
 3. **Resiliencia y timeouts:** `HttpClient` configurado con timeout breve (ej. 5 segundos). Si OpenRouteService no está configurado en local o devuelve error/timeout, el recálculo degrada de forma controlada: la aceptación del trayecto o de la parada **no falla** por indisponibilidad del proveedor externo; se conserva la última ruta conocida o se marca `DuracionEstimadaMinutos = null` dejando traza en log.
 4. **Orden de cálculo:** El cálculo HTTP externo no debe mantener abierta una transacción ni el bloqueo `UPDLOCK` de SQL Server más tiempo del necesario; si se calcula al aceptar una parada, se valida primero la transición o se aplica actualización optimista/corta sin bloquear reservas concurrentes prolongadamente.
 
@@ -85,4 +89,5 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
   - Cancelación de trayecto por conductor vs. tercero, cierre de pendientes/aceptadas, avisos persistidos y eventos SignalR.
   - Propuesta, aceptación y rechazo de paradas, verificando permisos, bloqueo cuando `AdmiteParadas = false`, y recálculo con un `HttpMessageHandler` simulado (éxito y timeout de OpenRouteService).
   - Límites de mensaje y paginación en `ConversacionesEndpoints` y conexión SignalR con `access_token` en query string.
+- **Progreso en `dev`:** el PR #5 implementó el límite de mensaje y la paginación. El PR #6 incorporó `RutasServicio` y la validación con los polígonos oficiales. Ambos siguen necesitando la evidencia de integración indicada en T003/T004 cuando se conecten a los flujos completos.
 - **Verificación de interfaz:** Recorrido manual documentado en `trayectos.html` y `chat.html` comprobando cero errores de consola, atribución de OpenStreetMap, reconexión SignalR y mensajes de error legibles.

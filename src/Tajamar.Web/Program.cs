@@ -16,6 +16,7 @@ if (builder.Environment.IsDevelopment())
     AccesoDesarrollo.Registrar(builder.Services);
     builder.Services.AddSignalR();
     builder.Services.AddScoped<ActualizacionesReservas>();
+    RutasServicio.Registrar(builder.Services, builder.Configuration);
 }
 
 var app = builder.Build();
@@ -29,6 +30,8 @@ if (app.Environment.IsDevelopment())
     var piloto = api.MapGroup("").RequireAuthorization(AccesoDesarrollo.PoliticaUsuarioActivo);
     piloto.MapGet("/trayectos", TrayectosEndpoints.BuscarAsync);
     piloto.MapGet("/trayectos/{trayectoId:int}", TrayectosEndpoints.ConsultarAsync);
+    piloto.MapPost("/trayectos", PublicacionEndpoints.CrearAsync);
+    piloto.MapPost("/trayectos/{trayectoId:int}/cancelar", PublicacionEndpoints.CancelarAsync);
     piloto.MapGet("/avisos/cierres", AvisosEndpoints.ConsultarCierresAsync);
     piloto.MapPost("/trayectos/{trayectoId:int}/solicitudes", SolicitudesEndpoints.CrearAsync);
 

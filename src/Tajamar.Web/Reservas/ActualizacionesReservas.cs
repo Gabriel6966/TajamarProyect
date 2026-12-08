@@ -39,6 +39,24 @@ internal sealed class ActualizacionesReservas(
             await Task.WhenAll(envios);
         });
 
+    internal Task PublicarTrayectoCanceladoAsync(int trayectoId, IReadOnlyCollection<int> destinatarios) =>
+        PublicarAsync(async () =>
+        {
+            using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var activos = await db.UsuariosPrueba
+                .Where(usuario => usuario.Activo && destinatarios.Contains(usuario.Id))
+                .Select(usuario => usuario.Id)
+                .ToArrayAsync(plazo.Token);
+
+            if (activos.Length > 0)
+            {
+                await hub.Clients.Users(activos.Select(Identificador)).SendAsync(
+                    "TrayectoCancelado",
+                    new { TrayectoId = trayectoId },
+                    plazo.Token);
+            }
+        });
+
     internal Task PublicarMensajeAsync(Mensaje mensaje, int? trayectoGrupoId) =>
         PublicarAsync(async () =>
         {

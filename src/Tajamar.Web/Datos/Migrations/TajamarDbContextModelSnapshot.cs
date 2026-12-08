@@ -140,6 +140,54 @@ namespace Tajamar.Web.Datos.Migrations
                     b.ToTable("MiembrosConversacion");
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Reservas.Parada", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreadaEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte>("Estado")
+                        .HasColumnType("tinyint");
+
+                    b.Property<decimal>("Latitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal>("Longitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<int?>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SolicitudId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TrayectoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ZonaAproximada")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SolicitudId");
+
+                    b.HasIndex("TrayectoId", "Estado");
+
+                    b.ToTable("Paradas", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Paradas_Estado", "[Estado] BETWEEN 0 AND 2");
+                        });
+                });
+
             modelBuilder.Entity("Tajamar.Web.Reservas.Solicitud", b =>
                 {
                     b.Property<int>("Id")
@@ -179,17 +227,61 @@ namespace Tajamar.Web.Datos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AdmiteParadas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("Cancelado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<int>("Capacidad")
                         .HasColumnType("int");
 
                     b.Property<int>("ConductorId")
                         .HasColumnType("int");
 
+                    b.Property<decimal?>("DestinoLatitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("DestinoLongitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<int?>("DuracionEstimadaMinutos")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EventoId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("OrigenLatitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("OrigenLongitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("OrigenZona")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<bool>("Publicado")
                         .HasColumnType("bit");
 
+                    b.Property<string>("RutaGeoJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset>("Salida")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<byte>("Sentido")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)0);
 
                     b.HasKey("Id");
 
@@ -198,6 +290,8 @@ namespace Tajamar.Web.Datos.Migrations
                     b.ToTable("Trayectos", null, t =>
                         {
                             t.HasCheckConstraint("CK_Trayectos_Capacidad", "[Capacidad] > 0");
+
+                            t.HasCheckConstraint("CK_Trayectos_Sentido", "[Sentido] BETWEEN 0 AND 2");
                         });
                 });
 
@@ -238,7 +332,7 @@ namespace Tajamar.Web.Datos.Migrations
 
             modelBuilder.Entity("Tajamar.Web.Reservas.Conversacion", b =>
                 {
-                    b.HasOne("Tajamar.Web.Reservas.Solicitud", null)
+                    b.HasOne("Tajamar.Web.Reservas.Solicitud", "Solicitud")
                         .WithOne()
                         .HasForeignKey("Tajamar.Web.Reservas.Conversacion", "SolicitudId")
                         .OnDelete(DeleteBehavior.NoAction);
@@ -247,6 +341,8 @@ namespace Tajamar.Web.Datos.Migrations
                         .WithOne()
                         .HasForeignKey("Tajamar.Web.Reservas.Conversacion", "TrayectoId")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Solicitud");
                 });
 
             modelBuilder.Entity("Tajamar.Web.Reservas.Mensaje", b =>
@@ -267,7 +363,7 @@ namespace Tajamar.Web.Datos.Migrations
             modelBuilder.Entity("Tajamar.Web.Reservas.MiembroConversacion", b =>
                 {
                     b.HasOne("Tajamar.Web.Reservas.Conversacion", null)
-                        .WithMany()
+                        .WithMany("Miembros")
                         .HasForeignKey("ConversacionId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
@@ -275,6 +371,21 @@ namespace Tajamar.Web.Datos.Migrations
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Reservas.Parada", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.Solicitud", null)
+                        .WithMany()
+                        .HasForeignKey("SolicitudId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Tajamar.Web.Reservas.Trayecto", null)
+                        .WithMany()
+                        .HasForeignKey("TrayectoId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
@@ -301,6 +412,11 @@ namespace Tajamar.Web.Datos.Migrations
                         .HasForeignKey("ConductorId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Reservas.Conversacion", b =>
+                {
+                    b.Navigation("Miembros");
                 });
 #pragma warning restore 612, 618
         }
