@@ -45,6 +45,14 @@ Publicar viajes, buscarlos y reservar plaza. La reserva ya está programada en `
 - Devuelve ruta aproximada y hora estimada.
 - Valida los puntos contra los polígonos municipales y jurisdiccionales oficiales de la Comunidad de Madrid.
 
+### `ParadasEndpoints.cs`
+
+- `POST /api/trayectos/{trayectoId}/solicitudes/{solicitudId}/paradas`: el viajero titular propone una parada aproximada si su solicitud sigue activa y el trayecto admite paradas.
+- `POST /api/trayectos/{trayectoId}/paradas/{paradaId}/aceptar` y `/rechazar`: solo el conductor puede resolver una propuesta activa.
+- Al aceptar, OpenRouteService calcula origen, paradas aceptadas y destino antes de adquirir el bloqueo SQL. Bajo el bloqueo se revalidan el trayecto y la propuesta, se guarda la decisión y se aplica la ruta calculada; si el servicio falla, se conserva la última ruta y duración.
+- `GET /api/trayectos/{trayectoId}` muestra las paradas aceptadas a quienes pueden consultar el trayecto. Las propuestas solo son visibles para el conductor y el viajero que las hizo. Las coordenadas de las paradas también se redondean a dos decimales en la respuesta.
+- Tras confirmar una aceptación, `RutaActualizada` se envía al conductor y a los viajeros con reserva aceptada, siempre que sus cuentas sigan activas. El evento incluye el trayecto y el estado del cálculo; la ruta se consulta por HTTP.
+
 ### Fuente de los límites geográficos
 
 El recurso comprimido `limites-comunidad-madrid.geojson.gz` contiene los polígonos descargados del conjunto [Divisiones Administrativas de la Comunidad de Madrid](https://idem.comunidad.madrid/catalogocartografia/srv/api/records/spacm_divisionesadmin), publicado por IDEM bajo licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). El servicio de descarga es el [WFS de Unidades Administrativas](https://idem.comunidad.madrid/geoidem/UnidadesAdministrativas/ows?service=WFS&version=2.0.0&request=GetCapabilities). La geometría oficial puede tener una incertidumbre aproximada de 40 metros en algunos tramos, según sus metadatos.

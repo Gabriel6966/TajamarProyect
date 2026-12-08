@@ -158,6 +158,7 @@ internal static class TrayectosEndpoints
                 t.RutaGeoJson,
                 t.DuracionEstimadaMinutos,
                 PlazasLibres = t.Capacidad - confirmadas.Count(),
+                EsConductor = t.ConductorId == usuarioId,
                 EsParticipante = t.ConductorId == usuarioId ||
                     db.Solicitudes.Any(s => s.TrayectoId == t.Id && s.ViajeroId == usuarioId &&
                         (s.Estado == EstadoSolicitud.Aceptada ||
@@ -177,6 +178,36 @@ internal static class TrayectosEndpoints
             return Results.NotFound();
         }
 
+        var paradas = await db.Paradas
+            .Where(parada => parada.TrayectoId == trayectoId &&
+                (trayecto.EsConductor ||
+                 parada.Estado == EstadoParada.Aceptada ||
+                 db.Solicitudes.Any(solicitud =>
+                     solicitud.Id == parada.SolicitudId && solicitud.ViajeroId == usuarioId)))
+            .OrderBy(parada => parada.Orden ?? int.MaxValue)
+            .ThenBy(parada => parada.Id)
+            .Select(parada => new
+            {
+                parada.Id,
+                parada.SolicitudId,
+                parada.Latitud,
+                parada.Longitud,
+                parada.ZonaAproximada,
+                parada.Orden,
+                Estado = parada.Estado.ToString()
+            })
+            .ToListAsync(cancellationToken);
+        var paradasPublicas = paradas.Select(parada => new
+        {
+            parada.Id,
+            parada.SolicitudId,
+            Latitud = DatosGeograficosPublicos.AproximarCoordenada(parada.Latitud),
+            Longitud = DatosGeograficosPublicos.AproximarCoordenada(parada.Longitud),
+            parada.ZonaAproximada,
+            parada.Orden,
+            parada.Estado
+        });
+
         return Results.Ok(new
         {
             trayecto.Id,
@@ -194,7 +225,8 @@ internal static class TrayectosEndpoints
             RutaGeoJson = DatosGeograficosPublicos.AproximarGeoJson(trayecto.RutaGeoJson),
             trayecto.DuracionEstimadaMinutos,
             trayecto.Cancelado,
-            trayecto.GrupoId
+            trayecto.GrupoId,
+            Paradas = paradasPublicas
         });
     }
 }

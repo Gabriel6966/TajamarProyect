@@ -57,6 +57,38 @@ internal sealed class ActualizacionesReservas(
             }
         });
 
+    internal Task PublicarRutaActualizadaAsync(int trayectoId, string estadoRuta) =>
+        PublicarAsync(async () =>
+        {
+            using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var conductorId = await db.Trayectos
+                .Where(trayecto => trayecto.Id == trayectoId && trayecto.Publicado && !trayecto.Cancelado)
+                .Select(trayecto => (int?)trayecto.ConductorId)
+                .SingleOrDefaultAsync(plazo.Token);
+            if (conductorId is null)
+            {
+                return;
+            }
+
+            var ocupantes = await db.ReservasConfirmadas
+                .Where(solicitud => solicitud.TrayectoId == trayectoId)
+                .Select(solicitud => solicitud.ViajeroId)
+                .ToListAsync(plazo.Token);
+            var destinatarios = ocupantes.Append(conductorId.Value).Distinct().ToArray();
+            var activos = await db.UsuariosPrueba
+                .Where(usuario => usuario.Activo && destinatarios.Contains(usuario.Id))
+                .Select(usuario => usuario.Id)
+                .ToArrayAsync(plazo.Token);
+
+            if (activos.Length > 0)
+            {
+                await hub.Clients.Users(activos.Select(Identificador)).SendAsync(
+                    "RutaActualizada",
+                    new { TrayectoId = trayectoId, EstadoRuta = estadoRuta },
+                    plazo.Token);
+            }
+        });
+
     internal Task PublicarMensajeAsync(Mensaje mensaje, int? trayectoGrupoId) =>
         PublicarAsync(async () =>
         {

@@ -34,6 +34,15 @@ if (app.Environment.IsDevelopment())
     piloto.MapPost("/trayectos/{trayectoId:int}/cancelar", PublicacionEndpoints.CancelarAsync);
     piloto.MapGet("/avisos/cierres", AvisosEndpoints.ConsultarCierresAsync);
     piloto.MapPost("/trayectos/{trayectoId:int}/solicitudes", SolicitudesEndpoints.CrearAsync);
+    piloto.MapPost(
+        "/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}/paradas",
+        ParadasEndpoints.ProponerAsync);
+    piloto.MapPost(
+        "/trayectos/{trayectoId:int}/paradas/{paradaId:int}/aceptar",
+        ParadasEndpoints.AceptarAsync);
+    piloto.MapPost(
+        "/trayectos/{trayectoId:int}/paradas/{paradaId:int}/rechazar",
+        ParadasEndpoints.RechazarAsync);
 
     var solicitud = piloto.MapGroup("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}");
     solicitud.MapGet("", SolicitudesEndpoints.ConsultarAsync);
