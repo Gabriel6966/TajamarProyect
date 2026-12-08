@@ -27,12 +27,15 @@
 - `Hackaton.EventoId`: único.
 - `Trayecto.EventoId`: opcional; vacío significa destino Tajamar.
 
-## Por decidir
-| Pregunta | Recomendación |
+## Decisiones de Gabriel para revisión del equipo
+
+| Tema | Decisión |
 |---|---|
-| ¿Quién edita o cancela? | Quien lo creó y el administrador |
-| ¿Qué es "misma fecha"? | Mismo día en hora de Madrid |
-| ¿Se borran eventos? | No, se marcan como cancelados |
-| ¿Plazo del conductor ante un cambio? | 24 horas |
+| Edición y cancelación | Solo puede editar o cancelar una cuenta activa cuyo `UsuarioId` coincide con `CreadorId`. La misma regla se aplica al administrador. |
+| Misma fecha | Comparar el día de calendario de cada fecha en `Europe/Madrid`, aplicando el desfase horario vigente en cada instante, también en los cambios de hora. Si coinciden el día y la web indicada, se muestra un aviso y se puede continuar. |
+| Conservación del evento | Al cancelar, marcar `Cancelado` y conservar el registro. |
+| Respuesta del conductor | El conductor tiene 24 horas para responder ante un cambio de hora o la cancelación de un evento vinculado a su trayecto. |
+
+Adriana (P2) y Álvaro deben concretar el instante en que empieza el plazo, las reglas de aplicación al vencer y las posibles excepciones. El diseño del producto ya prevé avisar a los ocupantes y dejar el trayecto en **Pendiente de revisión** si vence el plazo sin respuesta. [Reglas del producto](../../README.md) · [Matriz de T002](../../specs/002-acceso-usuarios/identidad-y-permisos.md#matriz-de-permisos).
 
 **Dueño:** P2. Los demás usan `EventoId` y no modifican la entidad.
