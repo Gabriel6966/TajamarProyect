@@ -13,6 +13,7 @@ public sealed class RutasServicioTests
     private static readonly Coordenada MadridCentro = new(40.416775m, -3.703790m);
     private static readonly Coordenada Tajamar = new(40.388000m, -3.655000m);
     private static readonly Coordenada ParadaAtocha = new(40.406500m, -3.690800m);
+    private static readonly Coordenada Guadalajara = new(40.6333m, -3.1667m);
 
     [Fact]
     public async Task CalculaRutaYDuracionEnviandoCoordenadasEnOrdenLongitudLatitud()
@@ -92,6 +93,32 @@ public sealed class RutasServicioTests
         Assert.Equal(EstadoCalculoRuta.FueraDeAmbito, resultado.Estado);
         Assert.Null(resultado.RutaGeoJson);
         Assert.Equal(0, llamadas);
+    }
+
+    [Fact]
+    public async Task RechazaPuntoFueraDeMadridAunqueEsteDentroDeLaCajaGeografica()
+    {
+        var llamadas = 0;
+        var handler = new HandlerSimulado((_, _) =>
+        {
+            llamadas++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        });
+
+        var servicio = CrearServicio(handler, apiKey: "clave-prueba-ors");
+        var resultado = await servicio.CalcularRutaAsync([MadridCentro, Guadalajara]);
+
+        Assert.Equal(EstadoCalculoRuta.FueraDeAmbito, resultado.Estado);
+        Assert.Null(resultado.RutaGeoJson);
+        Assert.Equal(0, llamadas);
+    }
+
+    [Fact]
+    public void AceptaUnaCoordenadaSobreElLimiteOficial()
+    {
+        var limiteMunicipal = new Coordenada(40.3675m, -4.3047m);
+
+        Assert.True(LimitesComunidadMadrid.Contiene(limiteMunicipal));
     }
 
     [Fact]

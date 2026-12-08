@@ -11,7 +11,8 @@ Publicar viajes, buscarlos y reservar plaza. La reserva ya está programada en `
 ## Requisitos
 
 - Trayecto de ida, vuelta o ida y vuelta, con fecha, hora y plazas; destino Tajamar o un evento.
-- Mapa limitado a la Comunidad de Madrid; direcciones particulares ocultas.
+- Mapa limitado al contorno oficial de la Comunidad de Madrid; las coordenadas de rutas fuera de ese límite se rechazan. Las direcciones particulares permanecen ocultas.
+- **AC-10.** Antes de calcular una ruta, se rechaza cualquier punto fuera de los límites oficiales de la Comunidad de Madrid, sin llamar al proveedor de rutas.
 - Estados: Pendiente, Aceptada, Rechazada, Retirada, Cancelada, Cerrada.
 - Nunca más ocupantes que plazas; una solicitud activa por usuario y trayecto; el conductor no se solicita a sí mismo.
 - Un trayecto lleno o pasado no aparece en búsquedas.
@@ -39,6 +40,11 @@ Publicar viajes, buscarlos y reservar plaza. La reserva ya está programada en `
 - Llamada a OpenRouteService con `HttpClient`.
 - Tiempo límite y comportamiento si el servicio falla.
 - Devuelve ruta aproximada y hora estimada.
+- Valida los puntos contra los polígonos municipales y jurisdiccionales oficiales de la Comunidad de Madrid.
+
+### Fuente de los límites geográficos
+
+El recurso comprimido `limites-comunidad-madrid.geojson.gz` contiene los polígonos descargados del conjunto [Divisiones Administrativas de la Comunidad de Madrid](https://idem.comunidad.madrid/catalogocartografia/srv/api/records/spacm_divisionesadmin), publicado por IDEM bajo licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). El servicio de descarga es el [WFS de Unidades Administrativas](https://idem.comunidad.madrid/geoidem/UnidadesAdministrativas/ows?service=WFS&version=2.0.0&request=GetCapabilities). La geometría oficial puede tener una incertidumbre aproximada de 40 metros en algunos tramos, según sus metadatos.
 
 ## Qué hace falta para que funcione
 
@@ -48,7 +54,7 @@ Publicar viajes, buscarlos y reservar plaza. La reserva ya está programada en `
 
 ## Hecho cuando
 
-- [ ] AC-01 a AC-09 siguen pasando.
+- [ ] AC-01 a AC-09 siguen pasando y AC-10 rechaza puntos exteriores, incluidos los que caen dentro de la antigua caja geográfica.
 - [ ] Se puede publicar y cancelar un trayecto.
 - [ ] La respuesta de la API no incluye direcciones particulares.
 

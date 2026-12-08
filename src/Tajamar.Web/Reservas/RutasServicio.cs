@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -29,16 +30,189 @@ public sealed record ResultadoRuta(
 /// </summary>
 public static class LimitesComunidadMadrid
 {
-    public const decimal LatitudMinima = 39.85m;
-    public const decimal LatitudMaxima = 41.20m;
-    public const decimal LongitudMinima = -4.60m;
-    public const decimal LongitudMaxima = -3.00m;
+    private const string NombreRecurso = "Tajamar.Web.Reservas.limites-comunidad-madrid.geojson.gz";
+    private static readonly IReadOnlyList<Poligono> Poligonos = CargarPoligonos();
 
     public static bool Contiene(Coordenada punto) =>
-        punto.Latitud >= LatitudMinima &&
-        punto.Latitud <= LatitudMaxima &&
-        punto.Longitud >= LongitudMinima &&
-        punto.Longitud <= LongitudMaxima;
+        Poligonos.Any(poligono => poligono.Contiene(punto));
+
+    private static IReadOnlyList<Poligono> CargarPoligonos()
+    {
+        var recurso = typeof(LimitesComunidadMadrid).Assembly.GetManifestResourceStream(NombreRecurso)
+            ?? throw new InvalidOperationException($"No se encontró el recurso geográfico {NombreRecurso}.");
+
+        using (recurso)
+        using (var gzip = new GZipStream(recurso, CompressionMode.Decompress))
+        using (var documento = JsonDocument.Parse(gzip))
+        {
+            if (!documento.RootElement.TryGetProperty("features", out var features) ||
+                features.ValueKind != JsonValueKind.Array ||
+                features.GetArrayLength() == 0)
+            {
+                throw new InvalidDataException("El recurso geográfico no contiene polígonos.");
+            }
+
+            var poligonos = new List<Poligono>(features.GetArrayLength());
+            foreach (var feature in features.EnumerateArray())
+            {
+                if (!feature.TryGetProperty("geometry", out var geometria) ||
+                    !geometria.TryGetProperty("type", out var tipo) ||
+                    tipo.GetString() != "Polygon" ||
+                    !geometria.TryGetProperty("coordinates", out var anillosJson) ||
+                    anillosJson.ValueKind != JsonValueKind.Array)
+                {
+                    throw new InvalidDataException("El recurso geográfico contiene una geometría no válida.");
+                }
+
+                var anillos = new List<Coordenada[]>();
+                foreach (var anilloJson in anillosJson.EnumerateArray())
+                {
+                    var puntos = anilloJson.EnumerateArray()
+                        .Select(LeerCoordenada)
+                        .ToArray();
+
+                    if (puntos.Length < 4 || puntos[0] != puntos[^1])
+                    {
+                        throw new InvalidDataException("El recurso geográfico contiene un anillo no cerrado.");
+                    }
+
+                    anillos.Add(puntos);
+                }
+
+                if (anillos.Count == 0)
+                {
+                    throw new InvalidDataException("El recurso geográfico contiene un polígono vacío.");
+                }
+
+                poligonos.Add(new Poligono(anillos));
+            }
+
+            return poligonos.AsReadOnly();
+        }
+    }
+
+    private static Coordenada LeerCoordenada(JsonElement coordenada)
+    {
+        if (coordenada.ValueKind != JsonValueKind.Array ||
+            coordenada.GetArrayLength() != 2)
+        {
+            throw new InvalidDataException("El recurso geográfico contiene una coordenada no válida.");
+        }
+
+        var longitud = coordenada[0].GetDecimal();
+        var latitud = coordenada[1].GetDecimal();
+        return new Coordenada(latitud, longitud);
+    }
+
+    private sealed class Poligono
+    {
+        private readonly IReadOnlyList<Coordenada[]> anillos;
+        private readonly decimal latitudMinima;
+        private readonly decimal latitudMaxima;
+        private readonly decimal longitudMinima;
+        private readonly decimal longitudMaxima;
+
+        public Poligono(IReadOnlyList<Coordenada[]> anillos)
+        {
+            this.anillos = anillos;
+            latitudMinima = anillos[0].Min(punto => punto.Latitud);
+            latitudMaxima = anillos[0].Max(punto => punto.Latitud);
+            longitudMinima = anillos[0].Min(punto => punto.Longitud);
+            longitudMaxima = anillos[0].Max(punto => punto.Longitud);
+        }
+
+        public bool Contiene(Coordenada punto)
+        {
+            if (punto.Latitud < latitudMinima ||
+                punto.Latitud > latitudMaxima ||
+                punto.Longitud < longitudMinima ||
+                punto.Longitud > longitudMaxima)
+            {
+                return false;
+            }
+
+            var posicionExterior = Clasificar(punto, anillos[0]);
+            if (posicionExterior == PosicionPunto.Exterior)
+            {
+                return false;
+            }
+
+            if (posicionExterior == PosicionPunto.Borde)
+            {
+                return true;
+            }
+
+            for (var indice = 1; indice < anillos.Count; indice++)
+            {
+                var posicionHueco = Clasificar(punto, anillos[indice]);
+                if (posicionHueco == PosicionPunto.Borde)
+                {
+                    return true;
+                }
+
+                if (posicionHueco == PosicionPunto.Interior)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static PosicionPunto Clasificar(Coordenada punto, IReadOnlyList<Coordenada> anillo)
+        {
+            var dentro = false;
+            for (var indice = 0; indice < anillo.Count - 1; indice++)
+            {
+                var actual = anillo[indice];
+                var siguiente = anillo[indice + 1];
+
+                if (EstaSobreSegmento(punto, actual, siguiente))
+                {
+                    return PosicionPunto.Borde;
+                }
+
+                if ((actual.Latitud > punto.Latitud) != (siguiente.Latitud > punto.Latitud))
+                {
+                    var longitudInterseccion =
+                        (siguiente.Longitud - actual.Longitud) *
+                        (punto.Latitud - actual.Latitud) /
+                        (siguiente.Latitud - actual.Latitud) +
+                        actual.Longitud;
+
+                    if (punto.Longitud < longitudInterseccion)
+                    {
+                        dentro = !dentro;
+                    }
+                }
+            }
+
+            return dentro ? PosicionPunto.Interior : PosicionPunto.Exterior;
+        }
+
+        private static bool EstaSobreSegmento(
+            Coordenada punto,
+            Coordenada inicio,
+            Coordenada fin)
+        {
+            var productoCruzado =
+                (punto.Longitud - inicio.Longitud) * (fin.Latitud - inicio.Latitud) -
+                (punto.Latitud - inicio.Latitud) * (fin.Longitud - inicio.Longitud);
+
+            return productoCruzado == 0 &&
+                punto.Longitud >= Math.Min(inicio.Longitud, fin.Longitud) &&
+                punto.Longitud <= Math.Max(inicio.Longitud, fin.Longitud) &&
+                punto.Latitud >= Math.Min(inicio.Latitud, fin.Latitud) &&
+                punto.Latitud <= Math.Max(inicio.Latitud, fin.Latitud);
+        }
+    }
+
+    private enum PosicionPunto
+    {
+        Exterior,
+        Interior,
+        Borde
+    }
 }
 
 /// <summary>

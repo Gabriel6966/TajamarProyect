@@ -8,4 +8,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" PrivateAssets="all" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Reservas/limites-comunidad-madrid.geojson.gz"
+                      LogicalName="Tajamar.Web.Reservas.limites-comunidad-madrid.geojson.gz" />
+  </ItemGroup>
 </Project>
