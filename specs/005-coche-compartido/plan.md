@@ -15,7 +15,7 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
   - Ampliar `ActualizacionesReservas.cs` para emitir eventos de cancelación de trayecto y actualización de ruta tras confirmar en SQL Server.
 - `src/Tajamar.Web/Conversaciones/`
   - Ampliar `ConversacionesEndpoints.cs` con límite máximo de caracteres en mensajes y paginación determinista del historial.
-  - Aplicar en `SolicitudesEndpoints.cs` y `ConversacionesEndpoints.cs` la decisión ratificada por el equipo para dejar los privados en solo lectura tras **Aceptar** / **Retirar** (`AC-17`).
+  - Aplicar en `SolicitudesEndpoints.cs` y `ConversacionesEndpoints.cs` la regla por solicitud: **Aceptar**, **Rechazar** o **Retirar** cierra la escritura de ese chat privado, sin afectar a otras solicitudes (`AC-17`). En T006, mostrar **Aceptar** y **Rechazar** junto a cada solicitud pendiente.
 - `src/Tajamar.Web/Acceso/` y `Program.cs` (coordinado con **P1**):
   - Lectura de `access_token` por query string en las peticiones al hub `/hubs/reservas` para conexiones WebSocket del navegador.
   - Servir estáticos (`UseDefaultFiles` / `UseStaticFiles`) para `wwwroot/`.
@@ -63,7 +63,7 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
 - **Ampliación de `Trayecto`:**
   - `Sentido` (`byte` enum: `Ida`, `Vuelta`, `IdaYVuelta`).
   - `EventoId` (`int?` opcional; `null` indica destino Tajamar). Se incorpora como columna nullable sin clave foránea en la migración inicial de 005; añadir la clave foránea y los avisos por cambios/cancelaciones de evento en una migración posterior, una vez que `Evento` (`T-05`) esté fusionado en `dev`.
-  - En esa integración posterior, el conductor responderá desde un aviso en la aplicación mediante una acción explícita (**Confirmar actualización** o **Cancelar trayecto**); el chat no contará como respuesta. Según la propuesta pendiente de ratificación en la [especificación](./spec.md), si no responde en 24 horas se cerrarán las solicitudes pendientes y aceptadas como **Cerrada**, se avisará a los viajeros y se conservará el historial.
+  - El comportamiento de respuesta del conductor ante cambios o cancelaciones del evento queda fuera de esta entrega y requiere definición propia; no debe confundirse con el plazo individual de una solicitud de reserva.
   - `AdmiteParadas` (`bool`).
   - `Cancelado` (`bool`, por defecto `false`).
   - `OrigenZona` (`nvarchar(120)?`): etiqueta pública aproximada (ej. municipio/barrio), nunca dirección exacta; nullable para no inventar datos en trayectos heredados.
