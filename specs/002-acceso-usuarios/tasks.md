@@ -6,6 +6,8 @@ Leer primero la especificación y el plan técnico. Cada tarea de código comien
 
 - [x] T001 **Preparar la 002 para revisión.** Leer las guías y acuerdos, redactar la especificación, el plan y estas tareas en `docs/002-especificacion` y registrar la aprobación de Gabriel de D01 a D05. Álvaro aprobó formalmente el PR documental y se fusionó en `dev`. [PR #8](https://github.com/Gabriel6966/TajamarProyect/pull/8) · [Decisiones de diseño](spec.md#decisiones-de-diseño).
 
+- [x] T004 **Documentar el contrato de acceso real.** Prueba manual en Swagger: login válido y perfil HTTP `200` con un alumno activo. [Contrato y evidencia](plan.md#confirmaciones-para-el-acceso-real).
+
 ## En curso
 
 - [ ] T002 **Acordar la identidad común y la matriz de permisos.** Propuesta documental preparada en `feat/002-acceso-usuarios` desde `dev` en `634d061`. Incluye los consumidores, la coordinación de D01 a D03 y las pruebas positivas y negativas previstas para AC-01 a AC-03. Gabriel aprobó la matriz y confirmó `int` para el ID interno. La aprobación del PR de T001 corresponde al diseño inicial. Para cerrar T002, el equipo debe aprobar el acuerdo de Usuario y la matriz. [Identidad y permisos](identidad-y-permisos.md).
@@ -18,7 +20,7 @@ Todos los resultados de esta tabla son esperados. Las decisiones D01 a D05 indic
 |---|---|---|---|
 | T002 | Acordar la identidad interna y revisar con el equipo la matriz aprobada por Gabriel. Identificar los consumidores y documentar el contrato interno de acceso. | T001, revisión y fusión del diseño en `dev` cumplidas en el PR #8. | AC-01 a AC-03. Acuerdo de Usuario y matriz aprobados por el equipo. Referencia al identificador, nombre, estado y rol para el acceso de desarrollo. El mapeo real se confirma en T004. |
 | T003 | Implementar la identidad y las políticas comunes en `Acceso/`. Mantener el inicio local del piloto y usar los datos de pruebas existentes para verificar el comportamiento. | T002. Aviso previo si afecta a archivos comunes. | AC-01 a AC-04. Pruebas de actor derivado de sesión, estado, matriz de roles y límites del acceso de desarrollo, con el resultado de cada prueba. |
-| T004 | Obtener y registrar las confirmaciones de Tajamar para integrar el acceso real. | T001. Puede avanzar por separado del acceso local. | AC-05. Referencia al esquema y mapeo aprobados, al mecanismo y al entorno de pruebas autorizado, sin datos de credenciales. |
+| T004 | Obtener y registrar las confirmaciones de Tajamar para integrar el acceso real. | T001. Puede avanzar por separado del acceso local. | AC-05. [Contrato de la API y prueba manual](plan.md#confirmaciones-para-el-acceso-real), sin datos de credenciales. |
 | T005 | Integrar el inicio y cierre de la sesión real en `Acceso/`, con la misma identidad interna que consume el resto de la aplicación. | T003 y T004. | AC-05. En el entorno autorizado, evidencia de inicio válido para una cuenta activa, rechazo por autenticación inválida o falta de actividad y cierre efectivo. |
 | T006 | Conectar `login.html` y revisar su recorrido con David. | T005 y coordinación de la pantalla. | AC-06. Registro del recorrido con teclado, errores, destino al entrar y acceso protegido tras el cierre de sesión. |
 | T007 | Aplicar la decisión de desactivación a sesiones y conexiones abiertas. | T003 y D01. La variante de sesión real requiere T005. | AC-07. Secuencia reproducible con la misma sesión antes y después de la desactivación, nueva petición y reconexión. |
@@ -57,6 +59,6 @@ Todos los resultados de esta tabla son esperados. Las decisiones D01 a D05 indic
 
 ## Relevo
 
-- **Última tarea terminada** T001, diseño de la 002 fusionado en `dev` con D01 a D05 aprobadas por Gabriel.
+- **Última tarea terminada** T004, contrato de acceso real documentado a partir de la prueba manual. T001 ya está fusionada en `dev`.
 - **Siguiente paso** Gabriel lleva al equipo el contrato y la matriz que aprobó. Registrar la revisión de los acuerdos compartidos y la aprobación del equipo antes de cerrar T002. T003 depende del acuerdo de Usuario y de la matriz. [Decisiones para el equipo](identidad-y-permisos.md#decisiones-que-gabriel-lleva-al-equipo).
-- **Bloqueos** Revisión de equipo del contrato y de los permisos de T002. Los detalles de Evento y Angular se coordinan con sus responsables. Las confirmaciones de Tajamar para el acceso real siguen en T004. [Acuerdo de Usuario](../../docs/acuerdos/usuario.md#confirmaciones-de-tajamar-para-t004).
+- **Bloqueos** Revisión de equipo del contrato y de los permisos de T002. Los detalles de Evento y Angular se coordinan con sus responsables. T004 quedó documentada. T005 espera a T003 y debe verificar los casos de error y el cierre de sesión. [Contrato y evidencia](plan.md#confirmaciones-para-el-acceso-real)..

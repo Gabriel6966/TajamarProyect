@@ -6,22 +6,22 @@ El diseño extiende la aplicación ASP.NET Core, EF Core y SQL Server del equipo
 
 | Dato o regla | Base actual y propuesta para revisar |
 |---|---|
-| Identificador del actor | El piloto obtiene el identificador de la identidad autenticada con `AccesoDesarrollo.ObtenerUsuarioId`. La interfaz interna común conserva esa regla. El servidor obtiene el actor de la sesión y valida por separado otros identificadores que señalen un recurso o destinatario. Con Tajamar se confirma el tipo de la clave real y su relación con el identificador que consumen los demás bloques. |
-| Nombre visible | `UsuarioPrueba` ya tiene `Nombre`. El origen del nombre de la identidad real se confirma con el esquema. |
-| Estado activo | En local se consulta `UsuarioPrueba.Activo`. El acuerdo recoge `ESTADO = 1` para Tajamar. Verificar su origen y mapeo al integrar. La política de usuario activo se aplica a operaciones protegidas y también es requisito para administrar. |
+| Identificador del actor | El piloto obtiene el identificador de la identidad autenticada con `AccesoDesarrollo.ObtenerUsuarioId`. La interfaz interna común conserva esa regla. El servidor obtiene el actor de la sesión y valida por separado otros identificadores que señalen un recurso o destinatario. T004 confirmó `usuario.idUsuario` como identificador externo; T005 debe concretar su vínculo con el ID interno. |
+| Nombre visible | `UsuarioPrueba` ya tiene `Nombre`. El perfil devuelve `usuario.nombre`. |
+| Estado activo | En local se consulta `UsuarioPrueba.Activo`. En el acceso real, el perfil devuelve `usuario.estadoUsuario` como booleano. La política de usuario activo se aplica a operaciones protegidas y también es requisito para administrar. |
 | Rol | El acuerdo propone incorporar Alumno, Profesor y Administrador a la identidad interna. Los permisos se resuelven en el servidor a partir de un origen autorizado. Un rol enviado por el cliente o sin mapeo confirmado no concede permisos de administración. |
 
 Mantener el contrato de acceso local del piloto mientras se ratifica el acuerdo de Usuario. Hoy el inicio local por `/api/desarrollo/sesion` usa `AccesoDesarrollo` y está limitado a `Development` y loopback. Para las comprobaciones locales se reutilizarán los datos y la infraestructura de pruebas existentes. [Acceso de desarrollo](../../src/Tajamar.Web/Acceso/AccesoDesarrollo.cs) · [Acuerdo de Usuario](../../docs/acuerdos/usuario.md) · [Desarrollo local](../../docs/desarrollo-local.md).
 
 ## Confirmaciones para el acceso real
 
-| Pendiente con Tajamar | Qué debe quedar registrado antes de implementar el acceso real |
-|---|---|
-| Esquema e identidad | Definición y claves de `USUARIOSTAJAMAR`, `ROLESCHARLASTAJAMAR`, `CURSOSTAJAMAR` y `CURSOSUSUARIOSTAJAMAR`, incluyendo tipo del identificador de usuario, origen del estado y correspondencia de roles. |
-| Validación y sesión | Mecanismo que valida las credenciales, qué representa el hash mencionado en el acuerdo y qué permite el mecanismo al iniciar, cerrar o revocar una sesión. El contrato de arranque y cierre del acceso real se concreta con esa información. |
-| Entorno de pruebas | Confirmación de un entorno separado, autorizado para validar el flujo y con datos de pruebas. |
+**T004, evidencia manual del 10 de diciembre de 2026.** El profesor indicó la API de pruebas de Tajamar. Una cuenta autorizada de alumno obtuvo un token en Swagger y su perfil respondió HTTP `200`. Se verificó el contrato de prueba, no el inicio de sesión de nuestra aplicación.
 
-La disponibilidad de usuario y contraseña ya está confirmada. La evidencia de las confirmaciones pendientes se documentará sin sus valores ni otros secretos. [Acuerdo de Usuario](../../docs/acuerdos/usuario.md).
+1. El servidor de nuestra aplicación llama a `POST /api/Auth/Login` con JSON (`userName` y `password`). La respuesta observada contiene `response` (token), `role` e `idrole`.
+2. El servidor llama a `GET /api/Usuarios/Perfil` con la cabecera `Authorization: Bearer <token>`. No se envía un identificador de usuario en la ruta ni en los parámetros. Angular no se conecta a SQL ni valida la contraseña por su cuenta.
+3. Tomar del perfil `usuario.idUsuario` (entero, identificador externo de la persona), `usuario.nombre` (nombre), `usuario.estadoUsuario` (booleano, estado de la cuenta), y `usuario.idRole` y `usuario.role` (se observó `2` / `ALUMNO`). `usuario.idCursoUsuario` identifica la matrícula, no a la persona. El rol externo no concede permisos de administrador de la aplicación por sí solo.
+
+**Pendiente para T005.** Concretar el vínculo entre el identificador de Tajamar y el `UsuarioId` interno sin sobrescribir ni asumir equivalencia con los IDs del piloto. Verificar credenciales incorrectas, token rechazado o caducado, perfil no disponible, cuenta inactiva y cierre de la sesión de la aplicación. La prueba manual solo confirma el recorrido correcto de un alumno activo; no confirma revocación del token en Tajamar. Usar el entorno autorizado y no versionar ni registrar contraseñas, tokens ni respuestas con datos personales.
 
 ## Secuencia técnica y coordinación
 
