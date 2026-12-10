@@ -167,6 +167,34 @@ public sealed partial class SolicitudesSqlServerTests
             $"Privado {nueva.ConversacionId} abierto. Historial: {mensajes[nueva.ConversacionId]}.");
     }
 
+    [Fact]
+    public async Task PermiteCancelarLaReservaDespuesDeLaSalida()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var conductor = await ClienteConSesionAsync(aplicacion, conductorId);
+        using var viajero = await ClienteConSesionAsync(aplicacion, viajeroId);
+        var solicitud = await SolicitarPlazaAsync(viajero);
+
+        using var aceptacion = await DecidirAsync(conductor, solicitud.SolicitudId, "aceptar");
+        Assert.Equal(HttpStatusCode.OK, aceptacion.StatusCode);
+        var resolucion = await LeerResolucionAsync(aceptacion);
+        Assert.NotNull(resolucion.GrupoId);
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            await db.Trayectos.Where(t => t.Id == trayectoId)
+                .ExecuteUpdateAsync(cambios => cambios.SetProperty(
+                    t => t.Salida, DateTimeOffset.UtcNow.AddMinutes(-1)));
+        }
+
+        using var baja = await DecidirAsync(viajero, solicitud.SolicitudId, "cancelar");
+        Assert.Equal(HttpStatusCode.OK, baja.StatusCode);
+        Assert.Equal(
+            new ResolucionSolicitud(solicitud.SolicitudId, nameof(EstadoSolicitud.Cancelada), null),
+            await LeerResolucionAsync(baja));
+        Assert.Equal(resolucion.GrupoId, await ComprobarGrupoAsync(plazasLibres: 1));
+    }
+
     private static async Task<DetalleTrayecto[]> BuscarTrayectosAsync(HttpClient cliente) =>
         Assert.IsType<DetalleTrayecto[]>(await cliente.GetFromJsonAsync<DetalleTrayecto[]>("/api/trayectos"));
 

@@ -20,6 +20,26 @@ if (builder.Environment.IsDevelopment())
 }
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments("/hubs/reservas") &&
+            !context.Request.Headers.ContainsKey("Authorization") &&
+            context.Request.Query.TryGetValue("access_token", out var tokens) &&
+            tokens.Count == 1 &&
+            !string.IsNullOrWhiteSpace(tokens[0]))
+        {
+            context.Request.Headers["Authorization"] = $"Bearer {tokens[0]}";
+        }
+
+        await next(context);
+    });
+    app.UseAuthentication();
+    app.UseAuthorization();
+}
+
 app.MapHealthChecks("/health");
 
 if (app.Environment.IsDevelopment())

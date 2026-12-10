@@ -26,7 +26,7 @@ Leer y enviar mensajes en el chat privado y en el grupo del viaje.
 ## Qué hace falta para que funcione
 
 - Hub `/hubs/reservas` de SignalR.
-- El navegador envía el token de SignalR como `access_token` en la URL para WebSockets: hay que configurar el servidor para leerlo.
+- El navegador envía el token como `access_token` en la URL para WebSockets; `Program.cs` lo acepta solo en `/hubs/reservas` y aplica la política de usuario activo.
 - Pantalla `chat.html` y `js/chat.js`.
 
 ## Hecho cuando

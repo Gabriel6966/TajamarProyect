@@ -427,12 +427,16 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
 
         private EscuchaCancelacion(HttpClient cliente)
         {
+            var token = cliente.DefaultRequestHeaders.Authorization?.Parameter
+                ?? throw new InvalidOperationException("La sesión de prueba no devolvió un token.");
+            var hubUrl = new Uri(
+                cliente.BaseAddress!,
+                $"/hubs/reservas?access_token={Uri.EscapeDataString(token)}");
             conexion = new HubConnectionBuilder()
-                .WithUrl(new Uri(cliente.BaseAddress!, "/hubs/reservas"), opciones =>
+                .WithUrl(hubUrl, opciones =>
                 {
-                    opciones.Transports = HttpTransportType.LongPolling;
-                    opciones.AccessTokenProvider =
-                        () => Task.FromResult(cliente.DefaultRequestHeaders.Authorization?.Parameter);
+                    opciones.Transports = HttpTransportType.WebSockets;
+                    opciones.SkipNegotiation = true;
                 })
                 .Build();
             conexion.On<TrayectoCancelado>(
