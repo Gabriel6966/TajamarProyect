@@ -20,10 +20,10 @@ El equipo debe revisar el acuerdo y concretar el origen de `Rol` y su asignació
 |---|---|---|
 | `Id` | int | Es el `UsuarioId` interno que usan todos los bloques, con tipo confirmado por Gabriel |
 | `Nombre` | texto | Mostrar en pantalla |
-| `Activo` | bool | Se consulta en `UsuarioPrueba`. El mapeo con `ESTADO = 1` se verifica en T004 |
+| `Activo` | bool | Se consulta en `UsuarioPrueba`. El perfil real devuelve `usuario.estadoUsuario` (booleano) |
 | `Rol` (nuevo) | Alumno, Profesor, Administrador | Permisos |
 
-- Mantener `UsuarioPrueba` hasta tener el esquema real.
+- Mantener `UsuarioPrueba` para el acceso de desarrollo hasta integrar el flujo real en T005.
 - La propuesta de incorporar `Rol` en la misma migración que `Evento` sigue pendiente de revisión y coordinación con Adriana (P2).
 - El usuario actual se obtiene en el servidor con `AccesoDesarrollo.ObtenerUsuarioId`.
 - Ningún bloque recibe el id del usuario actual en el cuerpo de la petición.
@@ -32,10 +32,4 @@ El equipo debe revisar el acuerdo y concretar el origen de `Rol` y su asignació
 
 ## Confirmaciones de Tajamar para T004
 
-- [ ] Esquema y claves de las cuatro tablas, incluido el tipo del ID externo.
-- [ ] Correspondencia del ID externo con el `UsuarioId` interno de tipo `int`.
-- [ ] Origen y correspondencia de los roles y del estado de la cuenta, incluida la regla `ESTADO = 1`.
-- [ ] Mecanismo que valida las credenciales y significado del hash repetido.
-- [ ] Entorno autorizado de pruebas con datos de pruebas.
-
-El acceso real depende de estas confirmaciones. [Plan de la 002](../../specs/002-acceso-usuarios/plan.md#confirmaciones-para-el-acceso-real).
+El servidor valida con la API de Tajamar, sin comprobar contraseñas en SQL. El perfil devuelve `usuario.idUsuario` (persona), `usuario.estadoUsuario` (estado de la cuenta) y `usuario.idRole` y `usuario.role`. `usuario.idCursoUsuario` identifica una matrícula. El vínculo con el `UsuarioId` interno se concreta en T005. [Contrato y evidencia de T004](../../specs/002-acceso-usuarios/plan.md#confirmaciones-para-el-acceso-real).
