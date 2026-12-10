@@ -174,16 +174,17 @@ internal static class SolicitudesEndpoints
                 cierres = await CerrarPendientesAsync(db, solicitud, cancellationToken);
             }
         }
-        else if (decision == EstadoSolicitud.Rechazada)
-        {
-            await db.Conversaciones.Where(c => c.SolicitudId == solicitudId).ExecuteUpdateAsync(
-                cambios => cambios.SetProperty(c => c.EscrituraCerrada, true), cancellationToken);
-        }
         else if (decision == EstadoSolicitud.Cancelada)
         {
             await db.MiembrosConversacion
                 .Where(m => m.UsuarioId == solicitud.ViajeroId && grupos.Any(g => g.Id == m.ConversacionId))
                 .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        if (decision is EstadoSolicitud.Aceptada or EstadoSolicitud.Rechazada or EstadoSolicitud.Retirada)
+        {
+            await db.Conversaciones.Where(c => c.SolicitudId == solicitudId).ExecuteUpdateAsync(
+                cambios => cambios.SetProperty(c => c.EscrituraCerrada, true), cancellationToken);
         }
 
         solicitud.Estado = decision;

@@ -106,6 +106,50 @@ public sealed partial class SolicitudesSqlServerTests
     }
 
     [Fact]
+    public async Task AceptarCierraElPrivadoParaAmbosYDejaActivoElGrupo()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var conductor = aplicacion.CreateClient();
+        using var viajero = aplicacion.CreateClient();
+        await IniciarSesionAsync(conductor, conductorId);
+        await IniciarSesionAsync(viajero, viajeroId);
+        var solicitud = await SolicitarPlazaAsync(viajero);
+        var rutaPrivado = $"/api/conversaciones/{solicitud.ConversacionId}";
+        const string texto = "Mensaje anterior a la aceptación";
+
+        using var mensaje = await viajero.PostAsJsonAsync($"{rutaPrivado}/mensajes", new { Texto = texto });
+        Assert.Equal(HttpStatusCode.Created, mensaje.StatusCode);
+
+        using var aceptacion = await DecidirAsync(conductor, solicitud.SolicitudId, "aceptar");
+        Assert.Equal(HttpStatusCode.OK, aceptacion.StatusCode);
+        var resolucion = await LeerResolucionAsync(aceptacion);
+        Assert.Equal(nameof(EstadoSolicitud.Aceptada), resolucion.Estado);
+        Assert.NotNull(resolucion.GrupoId);
+
+        foreach (var participante in new[] { conductor, viajero })
+        {
+            var privado = Assert.IsType<RespuestaPrivado>(
+                await participante.GetFromJsonAsync<RespuestaPrivado>(rutaPrivado));
+            Assert.True(privado.EscrituraCerrada);
+            Assert.Equal(texto, Assert.Single(privado.Mensajes).Texto);
+
+            using var envioAlPrivado = await participante.PostAsJsonAsync(
+                $"{rutaPrivado}/mensajes", new { Texto = "Mensaje tardío" });
+            Assert.Equal(HttpStatusCode.Conflict, envioAlPrivado.StatusCode);
+        }
+
+        using var mensajeDeGrupo = await conductor.PostAsJsonAsync(
+            $"/api/conversaciones/{resolucion.GrupoId}/mensajes", new { Texto = "Canal activo" });
+        Assert.Equal(HttpStatusCode.Created, mensajeDeGrupo.StatusCode);
+
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.True(await db.Conversaciones.Where(c => c.SolicitudId == solicitud.SolicitudId)
+            .Select(c => c.EscrituraCerrada).SingleAsync());
+        Assert.Equal(1, await db.Mensajes.CountAsync(m => m.ConversacionId == solicitud.ConversacionId));
+        Assert.Equal(1, await db.Mensajes.CountAsync(m => m.ConversacionId == resolucion.GrupoId));
+    }
+
+    [Fact]
     public async Task RetirarDejaLaPlazaLibreEImpideResolverLaSolicitudMasTarde()
     {
         await using var aplicacion = CrearAplicacion();
@@ -114,6 +158,10 @@ public sealed partial class SolicitudesSqlServerTests
         await IniciarSesionAsync(conductor, conductorId);
         await IniciarSesionAsync(viajero, viajeroId);
         var solicitud = await SolicitarPlazaAsync(viajero);
+        var rutaPrivado = $"/api/conversaciones/{solicitud.ConversacionId}";
+        const string texto = "Mensaje anterior a la retirada";
+        using var mensaje = await viajero.PostAsJsonAsync($"{rutaPrivado}/mensajes", new { Texto = texto });
+        Assert.Equal(HttpStatusCode.Created, mensaje.StatusCode);
 
         using var retirada = await DecidirAsync(viajero, solicitud.SolicitudId, "retirar");
         Assert.Equal(HttpStatusCode.OK, retirada.StatusCode);
@@ -127,8 +175,24 @@ public sealed partial class SolicitudesSqlServerTests
         Assert.Equal(resolucion, await LeerResolucionAsync(aceptacionTardia));
         Assert.Equal(resolucion, await LeerResolucionAsync(reintento));
 
+        foreach (var participante in new[] { conductor, viajero })
+        {
+            var privado = Assert.IsType<RespuestaPrivado>(
+                await participante.GetFromJsonAsync<RespuestaPrivado>(rutaPrivado));
+            Assert.True(privado.EscrituraCerrada);
+            Assert.Equal(texto, Assert.Single(privado.Mensajes).Texto);
+
+            using var envioAlPrivado = await participante.PostAsJsonAsync(
+                $"{rutaPrivado}/mensajes", new { Texto = "Mensaje tardío" });
+            Assert.Equal(HttpStatusCode.Conflict, envioAlPrivado.StatusCode);
+        }
+
         await using var db = baseTemporal.AbrirContexto();
         Assert.Equal(EstadoSolicitud.Retirada, await db.Solicitudes.Select(s => s.Estado).SingleAsync());
+        Assert.True(await db.Conversaciones.Where(c => c.SolicitudId == solicitud.SolicitudId)
+            .Select(c => c.EscrituraCerrada).SingleAsync());
+        Assert.Equal(texto, await db.Mensajes.Where(m => m.ConversacionId == solicitud.ConversacionId)
+            .Select(m => m.Texto).SingleAsync());
         await ComprobarPlazasYGrupoSinOcupantesAsync();
     }
 
