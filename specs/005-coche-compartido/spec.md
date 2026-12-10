@@ -47,3 +47,7 @@ P4 seleccionó estas opciones y el equipo las ratificó el 8 de diciembre de 202
 
 4. **Acoplamiento con `Evento` y cambio/cancelación de eventos (`003`) — Opción B:** incluir desde el inicio `EventoId` como `int?` en `Trayecto`, sin esperar a que exista la entidad `Evento`. Añadir la clave foránea y los avisos automáticos ante cambios o cancelaciones en una migración posterior, cuando `Evento` (`T-05`) esté fusionado en `dev`. El equipo ratificó esta opción el 8 de diciembre de 2026.
 5. **Precisión geográfica pública:** redondear a dos decimales (aprox. 1 km) las coordenadas y todos los puntos de la geometría de ruta en las respuestas públicas; conservar la precisión completa solo en el servidor para validar y calcular rutas.
+
+## Propuesta pendiente de ratificación: respuesta ante cambios de evento
+
+Cuando un evento vinculado cambie o se cancele, el conductor recibirá un aviso en la aplicación y deberá elegir explícitamente **Confirmar actualización** o **Cancelar trayecto**. Esa acción registrada cuenta como respuesta; los mensajes de chat no cuentan. Si no elige ninguna opción en las 24 horas siguientes al aviso, se cerrarán las solicitudes **Pendientes** y **Aceptadas** del trayecto, se avisará a los viajeros y se conservará el historial autorizado. Estas solicitudes pasan a **Cerrada**, no a **Cancelada**, que queda reservada a la baja voluntaria del viajero. Esta propuesta requiere ratificación del equipo y su implementación queda para la integración posterior con `Evento` (`T-05`), fuera del alcance técnico de esta entrega.

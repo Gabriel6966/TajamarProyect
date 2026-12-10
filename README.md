@@ -27,7 +27,7 @@ Si un trayecto se llena, desaparece de las búsquedas y sigue visible para el co
 
 Al llenarse el trayecto se cierran también los chats privados de las solicitudes que quedan cerradas. El conductor y cada viajero pueden consultar el historial de su conversación en modo de solo lectura. El grupo del viaje sigue activo. Si vuelve a haber plaza, las solicitudes cerradas conservan su estado. Quien vuelva a solicitarla tendrá una nueva solicitud pendiente y un chat privado independiente.
 
-Si un evento cambia de hora o se cancela, se avisa a los asistentes y a los conductores con trayectos vinculados. Cada conductor confirma si actualiza o cancela su viaje y se comunica la decisión a los ocupantes. Si vence el plazo sin respuesta, se les avisa y el trayecto queda Pendiente de revisión.
+**Propuesta pendiente de ratificación del equipo:** si un evento cambia de hora o se cancela, se avisa en la aplicación a los asistentes y a los conductores con trayectos vinculados. Cada conductor debe elegir explícitamente «Confirmar actualización» o «Cancelar trayecto»; un mensaje de chat no cuenta como respuesta. Si no elige en 24 horas desde el aviso, se cierran las solicitudes pendientes y aceptadas del trayecto, se notifica a los viajeros y se conserva el historial. En ese cierre, las solicitudes pasan a **Cerrada**; **Cancelada** sigue reservada a la baja voluntaria del viajero.
 
 También se han definido alertas para búsquedas guardadas, valoraciones después del viaje, puntos de encuentro sugeridos, avisos de llegada o retraso, coste compartido orientativo por kilómetros y un contador de ahorro de CO₂.
 Funciones comunes
@@ -54,7 +54,7 @@ Datos, acceso y reservas
 Pendientes
 - Confirmar con el responsable del sistema cómo se validan hoy las credenciales y qué representa el hash repetido. La migración a PasswordHasher de ASP.NET Identity tras el primer acceso queda como propuesta hasta aclararlo.
 - Revisar las fechas del curso 3597, cuya fecha de fin es anterior a la de inicio.
-- Concretar el plazo para que los conductores respondan ante cambios o cancelaciones de eventos.
+- Ratificar la propuesta de respuesta explícita en la aplicación y cierre de las reservas tras 24 horas sin respuesta ante cambios o cancelaciones de eventos.
 - Completar el modelo de datos en SQL, preparar el plan de implementación y recoger nuevas propuestas del equipo.
 
 ## Trabajo en equipo

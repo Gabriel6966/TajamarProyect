@@ -63,6 +63,7 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
 - **Ampliación de `Trayecto`:**
   - `Sentido` (`byte` enum: `Ida`, `Vuelta`, `IdaYVuelta`).
   - `EventoId` (`int?` opcional; `null` indica destino Tajamar). Se incorpora como columna nullable sin clave foránea en la migración inicial de 005; añadir la clave foránea y los avisos por cambios/cancelaciones de evento en una migración posterior, una vez que `Evento` (`T-05`) esté fusionado en `dev`.
+  - En esa integración posterior, el conductor responderá desde un aviso en la aplicación mediante una acción explícita (**Confirmar actualización** o **Cancelar trayecto**); el chat no contará como respuesta. Según la propuesta pendiente de ratificación en la [especificación](./spec.md), si no responde en 24 horas se cerrarán las solicitudes pendientes y aceptadas como **Cerrada**, se avisará a los viajeros y se conservará el historial.
   - `AdmiteParadas` (`bool`).
   - `Cancelado` (`bool`, por defecto `false`).
   - `OrigenZona` (`nvarchar(120)?`): etiqueta pública aproximada (ej. municipio/barrio), nunca dirección exacta; nullable para no inventar datos en trayectos heredados.
