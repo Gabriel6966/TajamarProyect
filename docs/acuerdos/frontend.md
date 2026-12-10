@@ -1,33 +1,22 @@
 # Acuerdo: frontend
 
-El README define PWA, Leaflet y SignalR, pero no un framework de interfaz.
+## Decisión de Gabriel para revisión del equipo
 
-## Opciones
+Gabriel elige Angular como framework del frontend. David (P3) debe revisar la decisión con el equipo y acordar la versión, las dependencias, la integración con la aplicación, la estructura, la herramienta de calendario y la planificación de la migración. [Reparto de trabajo](<../plan-completo-15-diciembre (2).pdf>).
 
-| Opción | A favor | En contra |
-|---|---|---|
-| **HTML, CSS y JavaScript** | Sin paso de compilación; las páginas ya están creadas en `wwwroot/` | Más código repetido |
-| Angular | Estructura y componentes | Proyecto y compilación aparte; hay que dominarlo |
-| React | Componentes reutilizables | Igual: más configuración y decisiones |
+## Requisitos compartidos
 
-## Propuesta: HTML, CSS y JavaScript
-Por el plazo (15 de diciembre). Si los cuatro ya domináis Angular o React, revisadlo antes de aprobar.
+- Diseño primero para móvil, formularios con etiquetas y recorridos utilizables con teclado.
+- PWA y notificaciones push según el alcance del producto.
+- Mapas con Leaflet y OpenStreetMap. Actualizaciones en tiempo real mediante SignalR.
+- Mostrar el contenido aportado por usuarios como texto y mantener las claves de servicios en el servidor.
 
-## Reglas
-- Todo en `src/Tajamar.Web/wwwroot/`, servido por la misma aplicación.
-- Un HTML por pantalla y módulos ES en `js/`.
-- Llamadas a la API solo desde `js/api.js`.
-- Estilos comunes en `css/estilos.css`, a cargo de P3.
-- Texto de usuarios con `textContent`, nunca `innerHTML`.
-- Token en `sessionStorage`; ninguna clave de servicios en el navegador.
-- Diseño primero para móvil, etiquetas en formularios y uso con teclado.
+[Alcance del producto](../../README.md) · [Guía de estilo](../marca/guia-de-estilo.md).
 
-## Librerías
-| Para | Librería |
-|---|---|
-| Calendario | FullCalendar (propuesta) |
-| Mapa | Leaflet con OpenStreetMap |
-| Tiempo real | Cliente de SignalR |
+## Referencia del piloto estático
 
-## Primer paso (P3)
-Añadir `UseDefaultFiles` y `UseStaticFiles` en `Program.cs` (avisando a P1), plantilla común y `api.js`.
+La propuesta previa de HTML, CSS y JavaScript incluía estas pautas para el piloto estático.
+
+- Páginas en `src/Tajamar.Web/wwwroot/`, un HTML por pantalla, módulos ES en `js/`, llamadas en `js/api.js` y estilos comunes en `css/estilos.css`.
+- Uso de `textContent` para el texto de usuarios y propuesta de guardar el token en `sessionStorage`.
+- Propuesta de arranque con `UseDefaultFiles` y `UseStaticFiles` en `Program.cs`, previa coordinación con Gabriel, y de FullCalendar para el calendario.
