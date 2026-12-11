@@ -1,1 +1,190 @@
-<!-- Detalle de evento. -->
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ficha y publicación de evento — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    </div>
+    <a href="/calendario.html" class="font-label text-label-sm text-light-primary hover:underline">← Volver al calendario</a>
+  </div>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Inicio</span>
+        </a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          <span>Calendario</span>
+        </a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Mi agenda</span>
+        </a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Hackatones</span>
+        </a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Coche compartido</span>
+        </a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Chat</span>
+        </a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Admin</span>
+        </a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          
+          <span class="font-label text-label-md">Álvaro</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span aria-hidden="true">Salir</span>
+          <span class="hidden sm:inline">Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+
+    <!-- Pestañas: Ver ficha / Publicar nuevo evento -->
+    <div role="tablist" aria-label="Modo de evento" class="inline-flex items-center gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant w-fit">
+      <button role="tab" aria-selected="true" onclick="switchEventTab(&#39;ficha&#39;, this)" class="ev-tab px-4 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Ficha del evento</button>
+      <button role="tab" aria-selected="false" onclick="switchEventTab(&#39;publicar&#39;, this)" class="ev-tab px-4 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Publicar nuevo evento</button>
+    </div>
+
+    <!-- Panel 1: Ficha del evento -->
+    <section id="panel-ficha" class="ev-panel flex flex-col gap-6">
+      <article class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream p-6 md:p-8 flex flex-col gap-6">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <span class="px-3 py-1 rounded-full bg-navy-ink text-on-navy-ink font-label text-label-sm w-fit">Evento general</span>
+            <h1 class="font-headline text-headline-lg text-on-warm-cream" data-design-text-token="headline-lg">Jornada Power Platform</h1>
+            <p class="text-body-md text-light-on-surface-variant max-w-prose" data-design-text-token="body-md">
+              Sesión práctica para conocer cómo automatizar flujos internos, conectar bases de datos académicas y crear aplicaciones rápidas con Power Apps y Power Automate.
+            </p>
+          </div>
+          <button id="attend-btn" type="button" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+            <span id="attend-text" data-design-text-token="label-lg">Asistiré</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-warm-border">
+          <div class="flex items-start gap-2.5">
+            
+            <div>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">Fecha</span>
+              <span class="font-label text-label-lg text-on-warm-cream">21 de diciembre, 2026</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            
+            <div>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">Horario</span>
+              <span class="font-label text-label-lg text-on-warm-cream tabular-nums">10:00 – 13:00</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            
+            <div>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">Ubicación</span>
+              <span class="font-label text-label-lg text-on-warm-cream">Salón de Actos Tajamar</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            
+            <div>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">Enlace externo</span>
+              <a href="https://tajamar.es" target="_blank" rel="noopener noreferrer" class="font-label text-label-lg text-light-primary hover:underline">Programa oficial ↗</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Listado de asistentes + conexión con coche compartido -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section class="rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-sm text-light-on-surface">Asistentes confirmados</h2>
+            <span id="attendees-count" class="px-2.5 py-0.5 rounded-full bg-light-surface-container-highest font-label text-label-sm tabular-nums">18 personas</span>
+          </div>
+          <ul id="attendees-list" class="divide-y divide-light-outline-variant text-body-md">
+            <li class="py-2.5 flex items-center justify-between"><span>Lucía Martín · 2º DAW</span><span class="text-body-sm text-light-on-surface-variant">Alumnado</span></li>
+            <li class="py-2.5 flex items-center justify-between"><span>Carlos Ruiz · 2º ASIR</span><span class="text-body-sm text-light-on-surface-variant">Alumnado</span></li>
+            <li class="py-2.5 flex items-center justify-between"><span>Elena Domínguez · Sistemas</span><span class="text-body-sm text-light-on-surface-variant">Profesorado</span></li>
+            <li class="py-2.5 flex items-center justify-between"><span>Sofía Navarro · 1º DAM</span><span class="text-body-sm text-light-on-surface-variant">Alumnado</span></li>
+          </ul>
+        </section>
+
+        <section class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <h2 class="font-headline text-headline-sm text-light-on-surface">¿Necesitas transporte para este evento?</h2>
+            <p class="text-body-md text-light-on-surface-variant">Hay 3 trayectos publicados hacia Tajamar (Vallecas) esa mañana desde Atocha, Moncloa y Getafe.</p>
+          </div>
+          <a href="/trayectos.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-navy-ink text-on-navy-ink font-label text-label-lg hover:opacity-90 w-fit">
+            
+            <span>Buscar coche compartido</span>
+          </a>
+        </section>
+      </div>
+    </section>
+
+    <!-- Panel 2: Publicar nuevo evento -->
+    <section id="panel-publicar" class="ev-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-6 md:p-8 flex flex-col gap-6">
+      <div class="flex flex-col gap-1">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Publicar nuevo evento</h2>
+        <p class="text-body-md text-light-on-surface-variant">Añade una charla, taller o actividad al calendario compartido de Tajamar.</p>
+      </div>
+
+      <div id="event-success" class="hidden rounded border border-light-primary bg-success-container text-on-success-container p-4 flex items-center gap-3" role="status">
+        
+        <span class="font-label text-label-lg">Evento publicado correctamente en el calendario de diciembre.</span>
+      </div>
+
+      <form onsubmit="publishEvent(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span class="font-label text-label-md">Título del evento</span>
+          <input type="text" required placeholder="Ej. Taller de Docker para proyectos web" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Fecha</span>
+          <input type="date" required value="2026-12-22" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Hora</span>
+          <input type="time" required value="16:00" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Ubicación en el centro</span>
+          <input type="text" required placeholder="Ej. Aula 204 o Salón de Actos" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Enlace web externo (opcional)</span>
+          <input type="url" placeholder="https://..." class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span class="font-label text-label-md">Descripción</span>
+          <textarea rows="3" required placeholder="Describe brevemente el contenido y a quién va dirigido..." class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"></textarea>
+        </label>
+        <div class="md:col-span-2 flex justify-end gap-3 pt-2">
+          <button type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">Publicar evento</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Inicio</span></a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="font-label text-label-sm">Calendario</span></a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Hackatones</span></a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Coche</span></a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Agenda</span></a>
+  </nav>
+
+
+</body></html>

@@ -1,0 +1,418 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ficha y publicación de evento — TajaCar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'sage-header': '#90B493',
+        'on-sage-header': '#191D17',
+        'navy-ink': '#223A5E',
+        'on-navy-ink': '#FFFFFF',
+        'warm-cream': '#F7F4E9',
+        'on-warm-cream': '#191D17',
+        'warm-sand': '#EFEAD6',
+        'on-warm-sand': '#191D17',
+        'warm-border': '#E2DCC7',
+        'coral-accent': '#C95252',
+        'on-coral-accent': '#0B0B0B',
+        'success': '#366240',
+        'on-success': '#FFFFFF',
+        'success-container': '#D8F0DC',
+        'on-success-container': '#09381B',
+        'warning': '#8F5F00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF0C7',
+        'on-warning-container': '#3D2800',
+        'light-primary': '#366240',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#4E7B57',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#223A5E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D6E3FF',
+        'light-on-secondary-container': '#183154',
+        'light-tertiary': '#9E3235',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDAD8',
+        'light-on-tertiary-container': '#660611',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#191D17',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#E6E9E0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7FBF1',
+        'light-surface-container': '#F2F5EB',
+        'light-surface-container-high': '#ECEFE5',
+        'light-surface-container-highest': '#E0E4DA',
+        'light-on-surface': '#191D17',
+        'light-surface-variant': '#DDE5DA',
+        'light-on-surface-variant': '#414941',
+        'light-outline': '#727970',
+        'light-outline-variant': '#C1C9BF',
+        'light-inverse-surface': '#2D322B',
+        'light-inverse-on-surface': '#EFF2E8',
+        'light-inverse-primary': '#A2D2A8',
+        'dark-primary': '#A2D2A8',
+        'dark-on-primary': '#09381B',
+        'dark-primary-container': '#366240',
+        'dark-on-primary-container': '#DFFFE0',
+        'dark-secondary': '#B0C7F3',
+        'dark-on-secondary': '#183154',
+        'dark-secondary-container': '#30476C',
+        'dark-on-secondary-container': '#D6E3FF',
+        'dark-tertiary': '#FFB3B0',
+        'dark-on-tertiary': '#660611',
+        'dark-tertiary-container': '#862025',
+        'dark-on-tertiary-container': '#FFDAD8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11140F',
+        'dark-on-background': '#E0E4DA',
+        'dark-surface': '#11140F',
+        'dark-surface-dim': '#11140F',
+        'dark-surface-bright': '#363A34',
+        'dark-surface-container-lowest': '#0B0F0A',
+        'dark-surface-container-low': '#191D17',
+        'dark-surface-container': '#1D211B',
+        'dark-surface-container-high': '#272B25',
+        'dark-surface-container-highest': '#32362F',
+        'dark-on-surface': '#E0E4DA',
+        'dark-surface-variant': '#414941',
+        'dark-on-surface-variant': '#C1C9BF',
+        'dark-outline': '#8B938A',
+        'dark-outline-variant': '#414941',
+        'dark-inverse-surface': '#E0E4DA',
+        'dark-inverse-on-surface': '#2D322B',
+        'dark-inverse-primary': '#3C6845',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Montserrat"', 'sans-serif'],
+        'headline': ['"Montserrat"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Nunito Sans"', 'sans-serif'],
+        'label': ['"Nunito Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Barra de demostración discreta -->
+  <div class="bg-light-surface-container-highest border-b border-light-outline-variant px-gutter-md md:px-gutter-lg py-1.5 text-body-sm text-light-on-surface-variant flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="font-label text-label-sm">Vista demo:</span>
+      <div class="inline-flex rounded border border-light-outline-variant bg-light-surface p-0.5">
+        <button type="button" id="role-user-btn" onclick="setRole(&#39;user&#39;)" class="px-2 py-0.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">Usuario</button>
+        <button type="button" id="role-admin-btn" onclick="setRole(&#39;admin&#39;)" class="px-2 py-0.5 rounded-sm text-light-on-surface-variant font-label text-label-sm">Administrador</button>
+      </div>
+    </div>
+    <a href="../03-calendario/Calendario.html" class="font-label text-label-sm text-light-primary hover:underline">← Volver al calendario</a>
+  </div>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="../02-inicio/Inicio.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="../02-inicio/Inicio.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span><span>Inicio</span>
+        </a>
+        <a href="../03-calendario/Calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span><span>Calendario</span>
+        </a>
+        <a href="../04-mi-agenda/MiAgenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_note</span><span>Mi agenda</span>
+        </a>
+        <a href="../06-hackatones/Hackatones.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">code</span><span>Hackatones</span>
+        </a>
+        <a href="../07-buscar-viaje/BuscarViaje.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions_car</span><span>Coche compartido</span>
+        </a>
+        <a href="../10-chat-viaje/ChatViaje.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span><span>Chat</span>
+        </a>
+        <a id="nav-admin-link" href="../11-administracion/Administracion.html" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span><span>Admin</span>
+        </a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_circle</span>
+          <span class="font-label text-label-md">Álvaro</span>
+        </div>
+        <a href="../01-inicio-sesion/InicioSesion.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span class="hidden sm:inline">Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+
+    <!-- Pestañas: Ver ficha / Publicar nuevo evento -->
+    <div role="tablist" aria-label="Modo de evento" class="inline-flex items-center gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant w-fit">
+      <button role="tab" aria-selected="true" onclick="switchEventTab(&#39;ficha&#39;, this)" class="ev-tab px-4 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Ficha del evento</button>
+      <button role="tab" aria-selected="false" onclick="switchEventTab(&#39;publicar&#39;, this)" class="ev-tab px-4 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Publicar nuevo evento</button>
+    </div>
+
+    <!-- Panel 1: Ficha del evento -->
+    <section id="panel-ficha" class="ev-panel flex flex-col gap-6">
+      <article class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream p-6 md:p-8 flex flex-col gap-6">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <span class="px-3 py-1 rounded-full bg-navy-ink text-on-navy-ink font-label text-label-sm w-fit">Evento general</span>
+            <h1 class="font-headline text-headline-lg text-on-warm-cream" data-design-text-token="headline-lg">Jornada Power Platform</h1>
+            <p class="text-body-md text-light-on-surface-variant max-w-prose" data-design-text-token="body-md">
+              Sesión práctica para conocer cómo automatizar flujos internos, conectar bases de datos académicas y crear aplicaciones rápidas con Power Apps y Power Automate.
+            </p>
+          </div>
+          <button id="attend-btn" type="button" onclick="toggleAttend()" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+            <span id="attend-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">event_available</span>
+            <span id="attend-text" data-design-text-token="label-lg">Asistiré</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-warm-border">
+          <div class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-light-primary text-title-md mt-0.5" aria-hidden="true">calendar_today</span>
+            <div>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">Fecha</span>
+              <span class="font-label text-label-lg text-on-warm-cream">21 de diciembre, 2026</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-light-primary text-title-md mt-0.5" aria-hidden="true">schedule</span>
+            <div>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">Horario</span>
+              <span class="font-label text-label-lg text-on-warm-cream tabular-nums">10:00 – 13:00</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-light-primary text-title-md mt-0.5" aria-hidden="true">location_on</span>
+            <div>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">Ubicación</span>
+              <span class="font-label text-label-lg text-on-warm-cream">Salón de Actos Tajamar</span>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-light-primary text-title-md mt-0.5" aria-hidden="true">link</span>
+            <div>
+              <span class="block font-label text-label-sm text-light-on-surface-variant">Enlace externo</span>
+              <a href="https://tajamar.es" target="_blank" rel="noopener noreferrer" class="font-label text-label-lg text-light-primary hover:underline">Programa oficial ↗</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Listado de asistentes + conexión con coche compartido -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section class="rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-sm text-light-on-surface">Asistentes confirmados</h2>
+            <span id="attendees-count" class="px-2.5 py-0.5 rounded-full bg-light-surface-container-highest font-label text-label-sm tabular-nums">18 personas</span>
+          </div>
+          <ul id="attendees-list" class="divide-y divide-light-outline-variant text-body-md">
+            <li class="py-2.5 flex items-center justify-between"><span>Lucía Martín · 2º DAW</span><span class="text-body-sm text-light-on-surface-variant">Alumnado</span></li>
+            <li class="py-2.5 flex items-center justify-between"><span>Carlos Ruiz · 2º ASIR</span><span class="text-body-sm text-light-on-surface-variant">Alumnado</span></li>
+            <li class="py-2.5 flex items-center justify-between"><span>Elena Domínguez · Sistemas</span><span class="text-body-sm text-light-on-surface-variant">Profesorado</span></li>
+            <li class="py-2.5 flex items-center justify-between"><span>Sofía Navarro · 1º DAM</span><span class="text-body-sm text-light-on-surface-variant">Alumnado</span></li>
+          </ul>
+        </section>
+
+        <section class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <h2 class="font-headline text-headline-sm text-light-on-surface">¿Necesitas transporte para este evento?</h2>
+            <p class="text-body-md text-light-on-surface-variant">Hay 3 trayectos publicados hacia Tajamar (Vallecas) esa mañana desde Atocha, Moncloa y Getafe.</p>
+          </div>
+          <a href="../07-buscar-viaje/BuscarViaje.html" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-navy-ink text-on-navy-ink font-label text-label-lg hover:opacity-90 w-fit">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions_car</span>
+            <span>Buscar coche compartido</span>
+          </a>
+        </section>
+      </div>
+    </section>
+
+    <!-- Panel 2: Publicar nuevo evento -->
+    <section id="panel-publicar" class="ev-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-6 md:p-8 flex flex-col gap-6">
+      <div class="flex flex-col gap-1">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Publicar nuevo evento</h2>
+        <p class="text-body-md text-light-on-surface-variant">Añade una charla, taller o actividad al calendario compartido de Tajamar.</p>
+      </div>
+
+      <div id="event-success" class="hidden rounded border border-light-primary bg-success-container text-on-success-container p-4 flex items-center gap-3" role="status">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+        <span class="font-label text-label-lg">Evento publicado correctamente en el calendario de diciembre.</span>
+      </div>
+
+      <form onsubmit="publishEvent(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span class="font-label text-label-md">Título del evento</span>
+          <input type="text" required placeholder="Ej. Taller de Docker para proyectos web" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Fecha</span>
+          <input type="date" required value="2026-12-22" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Hora</span>
+          <input type="time" required value="16:00" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Ubicación en el centro</span>
+          <input type="text" required placeholder="Ej. Aula 204 o Salón de Actos" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Enlace web externo (opcional)</span>
+          <input type="url" placeholder="https://..." class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+        </label>
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span class="font-label text-label-md">Descripción</span>
+          <textarea rows="3" required placeholder="Describe brevemente el contenido y a quién va dirigido..." class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none"></textarea>
+        </label>
+        <div class="md:col-span-2 flex justify-end gap-3 pt-2">
+          <button type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">Publicar evento</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="../02-inicio/Inicio.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">home</span><span class="font-label text-label-sm">Inicio</span></a>
+    <a href="../03-calendario/Calendario.html" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="material-symbols-outlined text-title-md">calendar_month</span><span class="font-label text-label-sm">Calendario</span></a>
+    <a href="../06-hackatones/Hackatones.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">code</span><span class="font-label text-label-sm">Hackatones</span></a>
+    <a href="../07-buscar-viaje/BuscarViaje.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">directions_car</span><span class="font-label text-label-sm">Coche</span></a>
+    <a href="../04-mi-agenda/MiAgenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">event_note</span><span class="font-label text-label-sm">Agenda</span></a>
+  </nav>
+
+  <script>
+    let attending = false;
+    function toggleAttend() {
+      attending = !attending;
+      const btn = document.getElementById('attend-btn');
+      const icon = document.getElementById('attend-icon');
+      const text = document.getElementById('attend-text');
+      const count = document.getElementById('attendees-count');
+      const list = document.getElementById('attendees-list');
+      if (attending) {
+        btn.className = 'shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-success-container text-on-success-container border border-light-primary font-label text-label-lg transition-colors';
+        icon.textContent = 'check_circle';
+        text.textContent = 'Asistencia confirmada';
+        count.textContent = '19 personas';
+        const li = document.createElement('li');
+        li.id = 'alvaro-row';
+        li.className = 'py-2.5 flex items-center justify-between font-semibold text-light-primary';
+        li.innerHTML = '<span>Álvaro Gómez · 2º DAW (Tú)</span><span class="text-body-sm">Confirmado</span>';
+        list.prepend(li);
+      } else {
+        btn.className = 'shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors';
+        icon.textContent = 'event_available';
+        text.textContent = 'Asistiré';
+        count.textContent = '18 personas';
+        const row = document.getElementById('alvaro-row');
+        if (row) row.remove();
+      }
+    }
+
+    function switchEventTab(tab, btn) {
+      document.querySelectorAll('.ev-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.ev-tab').forEach(t => {
+        t.setAttribute('aria-selected', 'false');
+        t.className = 'ev-tab px-4 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg';
+      });
+      btn.setAttribute('aria-selected', 'true');
+      btn.className = 'ev-tab px-4 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg';
+    }
+
+    function publishEvent(e) {
+      e.preventDefault();
+      document.getElementById('event-success').classList.remove('hidden');
+    }
+
+    function setRole(role) {
+      try { localStorage.setItem('tajacar_role', role); } catch (e) {}
+      const adminLink = document.getElementById('nav-admin-link');
+      const userBtn = document.getElementById('role-user-btn');
+      const adminBtn = document.getElementById('role-admin-btn');
+      if (role === 'admin') {
+        adminLink.classList.remove('hidden');
+        adminBtn.className = 'px-2 py-0.5 rounded-sm bg-navy-ink text-on-navy-ink font-label text-label-sm';
+        userBtn.className = 'px-2 py-0.5 rounded-sm text-light-on-surface-variant font-label text-label-sm';
+      } else {
+        adminLink.classList.add('hidden');
+        userBtn.className = 'px-2 py-0.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm';
+        adminBtn.className = 'px-2 py-0.5 rounded-sm text-light-on-surface-variant font-label text-label-sm';
+      }
+    }
+    try { if (localStorage.getItem('tajacar_role') === 'admin') setRole('admin'); } catch (e) {}
+  </script>
+
+
+</body></html>

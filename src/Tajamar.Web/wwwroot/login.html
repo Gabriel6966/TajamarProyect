@@ -1,1 +1,65 @@
-<!-- Acceso. -->
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar sesión — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <header class="w-full bg-sage-header text-on-sage-header px-gutter-lg py-gutter-md flex items-center justify-between">
+    <a href="/index.html" class="font-headline text-headline-md tracking-tight" data-design-text-token="headline-md">TajaCar</a>
+    <span class="font-label text-label-md text-on-sage-header" data-design-text-token="label-md">Comunidad Tajamar · Development</span>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center px-gutter-md py-section">
+    <section class="w-full max-w-md rounded-lg border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden">
+      <div class="inline-flex items-center gap-2 px-5 py-2.5 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md">
+        <span class="font-headline text-title-md" data-design-text-token="title-md">Acceso de desarrollo</span>
+      </div>
+
+      <div class="p-gutter-lg md:p-gutter-xl flex flex-col gap-6">
+        <div class="flex flex-col gap-1.5">
+          <h1 class="font-headline text-headline-lg text-on-warm-cream text-balance" data-design-text-token="headline-lg">Inicia sesión en TajaCar</h1>
+          <p class="text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Introduce un identificador de usuario activo de desarrollo. La autenticación institucional real se integrará cuando se apruebe su contrato.
+          </p>
+        </div>
+
+        <div id="auth-error" role="alert" class="hidden rounded border border-light-error bg-light-error-container text-light-on-error-container p-gutter-md flex items-start gap-3">
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">No se pudo iniciar sesión</span>
+            <span id="auth-error-msg" class="text-body-sm" data-design-text-token="body-sm"></span>
+          </div>
+        </div>
+
+        <div id="auth-session" aria-live="polite" class="hidden rounded border border-light-primary bg-success-container text-on-success-container p-gutter-md flex flex-col gap-3">
+          <span id="auth-session-msg" class="font-label text-label-lg"></span>
+          <div class="flex flex-wrap gap-2">
+            <a href="/index.html" class="px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">Ir al inicio</a>
+            <a href="/trayectos.html" class="px-4 py-2 rounded bg-navy-ink text-on-navy-ink font-label text-label-md hover:opacity-90 transition-opacity">Ir a trayectos</a>
+            <button id="logout-btn" type="button" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container transition-colors">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <form id="login-form" class="flex flex-col gap-4" novalidate>
+          <label class="flex flex-col gap-1.5 w-full">
+            <span class="font-label text-label-md text-on-warm-cream" data-design-text-token="label-md">Usuario ID (Development)</span>
+            <input id="usuario-id-input" type="number" min="1" step="1" placeholder="Ej. 1" required class="w-full rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:outline-none">
+            <span class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Solo habilitado en entorno Development desde localhost.</span>
+          </label>
+
+          <button id="submit-btn" type="submit" class="w-full mt-2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none transition-colors">
+            <span id="submit-label" data-design-text-token="label-lg">Entrar a TajaCar</span>
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="px-gutter-lg py-gutter-md text-center text-body-sm text-light-on-surface-variant">
+    <span data-design-text-token="body-sm">TajaCar · Plataforma interna exclusiva para alumnado y profesorado de Tajamar</span>
+  </footer>
+
+  <script type="module" src="/js/login.js"></script>
+</body></html>

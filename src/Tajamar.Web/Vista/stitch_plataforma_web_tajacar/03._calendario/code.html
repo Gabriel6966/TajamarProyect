@@ -1,0 +1,464 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario — TajaCar</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'sage-header': '#90B493',
+        'on-sage-header': '#191D17',
+        'navy-ink': '#223A5E',
+        'on-navy-ink': '#FFFFFF',
+        'warm-cream': '#F7F4E9',
+        'on-warm-cream': '#191D17',
+        'warm-sand': '#EFEAD6',
+        'on-warm-sand': '#191D17',
+        'warm-border': '#E2DCC7',
+        'coral-accent': '#C95252',
+        'on-coral-accent': '#0B0B0B',
+        'success': '#366240',
+        'on-success': '#FFFFFF',
+        'success-container': '#D8F0DC',
+        'on-success-container': '#09381B',
+        'warning': '#8F5F00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF0C7',
+        'on-warning-container': '#3D2800',
+        'light-primary': '#366240',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#4E7B57',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#223A5E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D6E3FF',
+        'light-on-secondary-container': '#183154',
+        'light-tertiary': '#9E3235',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDAD8',
+        'light-on-tertiary-container': '#660611',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#191D17',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#E6E9E0',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7FBF1',
+        'light-surface-container': '#F2F5EB',
+        'light-surface-container-high': '#ECEFE5',
+        'light-surface-container-highest': '#E0E4DA',
+        'light-on-surface': '#191D17',
+        'light-surface-variant': '#DDE5DA',
+        'light-on-surface-variant': '#414941',
+        'light-outline': '#727970',
+        'light-outline-variant': '#C1C9BF',
+        'light-inverse-surface': '#2D322B',
+        'light-inverse-on-surface': '#EFF2E8',
+        'light-inverse-primary': '#A2D2A8',
+        'dark-primary': '#A2D2A8',
+        'dark-on-primary': '#09381B',
+        'dark-primary-container': '#366240',
+        'dark-on-primary-container': '#DFFFE0',
+        'dark-secondary': '#B0C7F3',
+        'dark-on-secondary': '#183154',
+        'dark-secondary-container': '#30476C',
+        'dark-on-secondary-container': '#D6E3FF',
+        'dark-tertiary': '#FFB3B0',
+        'dark-on-tertiary': '#660611',
+        'dark-tertiary-container': '#862025',
+        'dark-on-tertiary-container': '#FFDAD8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11140F',
+        'dark-on-background': '#E0E4DA',
+        'dark-surface': '#11140F',
+        'dark-surface-dim': '#11140F',
+        'dark-surface-bright': '#363A34',
+        'dark-surface-container-lowest': '#0B0F0A',
+        'dark-surface-container-low': '#191D17',
+        'dark-surface-container': '#1D211B',
+        'dark-surface-container-high': '#272B25',
+        'dark-surface-container-highest': '#32362F',
+        'dark-on-surface': '#E0E4DA',
+        'dark-surface-variant': '#414941',
+        'dark-on-surface-variant': '#C1C9BF',
+        'dark-outline': '#8B938A',
+        'dark-outline-variant': '#414941',
+        'dark-inverse-surface': '#E0E4DA',
+        'dark-inverse-on-surface': '#2D322B',
+        'dark-inverse-primary': '#3C6845',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Montserrat"', 'sans-serif'],
+        'headline': ['"Montserrat"', 'sans-serif'],
+        'title': ['"Montserrat"', 'sans-serif'],
+        'body': ['"Nunito Sans"', 'sans-serif'],
+        'label': ['"Nunito Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&amp;family=Nunito+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Barra de demostración discreta -->
+  <div class="bg-light-surface-container-highest border-b border-light-outline-variant px-gutter-md md:px-gutter-lg py-1.5 text-body-sm text-light-on-surface-variant flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="font-label text-label-sm" data-design-text-token="label-sm">Vista demo:</span>
+      <div class="inline-flex rounded border border-light-outline-variant bg-light-surface p-0.5">
+        <button type="button" id="role-user-btn" onclick="setRole(&#39;user&#39;)" class="px-2 py-0.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">Usuario</button>
+        <button type="button" id="role-admin-btn" onclick="setRole(&#39;admin&#39;)" class="px-2 py-0.5 rounded-sm text-light-on-surface-variant font-label text-label-sm">Administrador</button>
+      </div>
+    </div>
+    <a href="../05-evento-detalle/EventoDetalle.html#publicar" class="font-label text-label-sm text-light-primary hover:underline">+ Publicar evento</a>
+  </div>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="../02-inicio/Inicio.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0" data-design-text-token="headline-md">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="../02-inicio/Inicio.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+          <span data-design-text-token="label-lg">Inicio</span>
+        </a>
+        <a href="../03-calendario/Calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+          <span data-design-text-token="label-lg">Calendario</span>
+        </a>
+        <a href="../04-mi-agenda/MiAgenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_note</span>
+          <span data-design-text-token="label-lg">Mi agenda</span>
+        </a>
+        <a href="../06-hackatones/Hackatones.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">code</span>
+          <span data-design-text-token="label-lg">Hackatones</span>
+        </a>
+        <a href="../07-buscar-viaje/BuscarViaje.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions_car</span>
+          <span data-design-text-token="label-lg">Coche compartido</span>
+        </a>
+        <a href="../10-chat-viaje/ChatViaje.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+          <span data-design-text-token="label-lg">Chat</span>
+        </a>
+        <a id="nav-admin-link" href="../11-administracion/Administracion.html" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
+          <span data-design-text-token="label-lg">Admin</span>
+        </a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_circle</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Álvaro</span>
+        </div>
+        <a href="../01-inicio-sesion/InicioSesion.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span class="hidden sm:inline" data-design-text-token="label-md">Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+    <!-- Título y leyenda -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div class="flex flex-col gap-2">
+        <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Calendario</h1>
+        <div class="flex flex-wrap items-center gap-4 text-body-md text-light-on-surface-variant">
+          <span class="inline-flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-navy-ink inline-block"></span>
+            <span data-design-text-token="body-md">Evento general</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-coral-accent inline-block"></span>
+            <span data-design-text-token="body-md">Hackatón</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Selector de vista: Mensual, Semanal, Diaria, Agenda -->
+      <div role="tablist" aria-label="Vistas del calendario" class="inline-flex flex-wrap items-center gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
+        <button role="tab" aria-selected="true" onclick="switchView(&#39;mensual&#39;, this)" class="cal-tab px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Mensual</button>
+        <button role="tab" aria-selected="false" onclick="switchView(&#39;semanal&#39;, this)" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Semanal</button>
+        <button role="tab" aria-selected="false" onclick="switchView(&#39;diaria&#39;, this)" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Diaria</button>
+        <button role="tab" aria-selected="false" onclick="switchView(&#39;agenda&#39;, this)" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Agenda</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Área principal del calendario -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Diciembre de 2026</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-highest text-light-on-surface font-label text-label-md">Hoy</button>
+            <button type="button" aria-label="Anterior" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+            </button>
+            <button type="button" aria-label="Siguiente" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Vista Mensual -->
+        <div id="view-mensual" class="cal-panel rounded-md border border-light-outline-variant overflow-x-auto">
+          <div class="min-w-[640px]">
+          <div class="grid grid-cols-7 bg-navy-ink text-on-navy-ink text-center py-2 font-label text-label-md">
+            <span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span>sáb</span><span>dom</span>
+          </div>
+          <div class="grid grid-cols-7 divide-x divide-y divide-light-outline-variant bg-light-surface tabular-nums">
+            <div class="min-h-24 p-2 text-body-sm text-light-on-surface-variant">30</div>
+            <div class="min-h-24 p-2 text-body-sm">1</div>
+            <div class="min-h-24 p-2 text-body-sm">2</div>
+            <div class="min-h-24 p-2 text-body-sm">3</div>
+            <div class="min-h-24 p-2 text-body-sm">4</div>
+            <div class="min-h-24 p-2 text-body-sm">5</div>
+            <div class="min-h-24 p-2 text-body-sm">6</div>
+
+            <div class="min-h-24 p-2 text-body-sm">7</div>
+            <div class="min-h-24 p-2 text-body-sm">8</div>
+            <div class="min-h-24 p-2 text-body-sm">9</div>
+            <div class="min-h-24 p-2 bg-warm-sand/60 text-body-sm font-bold flex flex-col gap-1">
+              <span>10 (Hoy)</span>
+              <a href="../05-evento-detalle/EventoDetalle.html" class="px-1.5 py-0.5 rounded bg-navy-ink text-on-navy-ink text-label-sm truncate">Taller Git</a>
+            </div>
+            <div class="min-h-24 p-2 text-body-sm">11</div>
+            <div class="min-h-24 p-2 text-body-sm">12</div>
+            <div class="min-h-24 p-2 text-body-sm">13</div>
+
+            <div class="min-h-24 p-2 text-body-sm">14</div>
+            <div class="min-h-24 p-2 text-body-sm flex flex-col gap-1">
+              <span>15</span>
+              <a href="../05-evento-detalle/EventoDetalle.html" class="px-1.5 py-0.5 rounded bg-navy-ink text-on-navy-ink text-label-sm truncate">Ciberseguridad</a>
+            </div>
+            <div class="min-h-24 p-2 text-body-sm">16</div>
+            <div class="min-h-24 p-2 text-body-sm">17</div>
+            <div class="min-h-24 p-2 text-body-sm flex flex-col gap-1">
+              <span>18</span>
+              <a href="../06-hackatones/Hackatones.html" class="px-1.5 py-0.5 rounded bg-coral-accent text-on-coral-accent text-label-sm font-semibold truncate">Hackatón Movilidad</a>
+            </div>
+            <div class="min-h-24 p-2 text-body-sm flex flex-col gap-1">
+              <span>19</span>
+              <a href="../06-hackatones/Hackatones.html" class="px-1.5 py-0.5 rounded bg-coral-accent text-on-coral-accent text-label-sm font-semibold truncate">Final Hackatón</a>
+            </div>
+            <div class="min-h-24 p-2 text-body-sm">20</div>
+
+            <div class="min-h-24 p-2 text-body-sm flex flex-col gap-1">
+              <span>21</span>
+              <a href="../05-evento-detalle/EventoDetalle.html" class="px-1.5 py-0.5 rounded bg-navy-ink text-on-navy-ink text-label-sm truncate">Power Platform</a>
+            </div>
+            <div class="min-h-24 p-2 text-body-sm">22</div>
+            <div class="min-h-24 p-2 text-body-sm">23</div>
+            <div class="min-h-24 p-2 text-body-sm">24</div>
+            <div class="min-h-24 p-2 text-body-sm">25</div>
+            <div class="min-h-24 p-2 text-body-sm">26</div>
+            <div class="min-h-24 p-2 text-body-sm">27</div>
+          </div>
+          </div>
+        </div>
+
+        <!-- Vista Semanal -->
+        <div id="view-semanal" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
+          <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Semana del 14 al 20 de diciembre</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded border border-light-outline-variant p-3 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Martes 15 dic · 16:30</span>
+              <a href="../05-evento-detalle/EventoDetalle.html" class="font-headline text-title-md text-navy-ink hover:underline">Charla Ciberseguridad Cloud</a>
+              <span class="text-body-sm text-light-on-surface-variant">Evento general · Aula Magna</span>
+            </div>
+            <div class="rounded border border-coral-accent bg-warm-cream p-3 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-tertiary">Viernes 18 – Sábado 19 dic</span>
+              <a href="../06-hackatones/Hackatones.html" class="font-headline text-title-md text-light-on-surface hover:underline">Hackatón Movilidad Sostenible</a>
+              <span class="text-body-sm text-light-on-surface-variant">Hackatón · Edificio Principal</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista Diaria -->
+        <div id="view-diaria" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
+          <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Viernes, 18 de diciembre de 2026</h3>
+          <div class="flex flex-col gap-3">
+            <div class="flex items-start gap-4 p-3 rounded bg-warm-cream border border-warm-border">
+              <span class="font-label text-label-lg tabular-nums text-light-tertiary">09:00</span>
+              <div class="flex flex-col gap-1">
+                <a href="../06-hackatones/Hackatones.html" class="font-headline text-title-md text-light-on-surface hover:underline">Apertura Hackatón Movilidad Sostenible</a>
+                <p class="text-body-sm text-light-on-surface-variant">Presentación de retos, confirmación de equipos y reparto de aulas.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-4 p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
+              <span class="font-label text-label-lg tabular-nums text-navy-ink">11:00</span>
+              <div class="flex flex-col gap-1">
+                <a href="../05-evento-detalle/EventoDetalle.html" class="font-headline text-title-md text-light-on-surface hover:underline">Taller Git y Flujos Colaborativos</a>
+                <p class="text-body-sm text-light-on-surface-variant">Lab 204 · Evento general</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista Agenda -->
+        <div id="view-agenda" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface divide-y divide-light-outline-variant">
+          <a href="../05-evento-detalle/EventoDetalle.html" class="p-4 flex items-center justify-between gap-4 hover:bg-light-surface-container-low">
+            <div>
+              <span class="font-label text-label-sm text-navy-ink">15 DIC · 16:30 · EVENTO GENERAL</span>
+              <h4 class="font-headline text-title-md text-light-on-surface">Charla Ciberseguridad en Entornos Cloud</h4>
+            </div>
+            <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+          <a href="../06-hackatones/Hackatones.html" class="p-4 flex items-center justify-between gap-4 hover:bg-light-surface-container-low">
+            <div>
+              <span class="font-label text-label-sm text-light-tertiary">18–19 DIC · 09:00 · HACKATÓN</span>
+              <h4 class="font-headline text-title-md text-light-on-surface">Hackatón Movilidad Sostenible Madrid</h4>
+            </div>
+            <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+          <a href="../05-evento-detalle/EventoDetalle.html" class="p-4 flex items-center justify-between gap-4 hover:bg-light-surface-container-low">
+            <div>
+              <span class="font-label text-label-sm text-navy-ink">21 DIC · 10:00 · EVENTO GENERAL</span>
+              <h4 class="font-headline text-title-md text-light-on-surface">Jornada Power Platform</h4>
+            </div>
+            <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Panel lateral: Presentaciones y eventos cercanos -->
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Próximas citas</h2>
+        <div class="flex flex-col gap-3">
+          <a href="../05-evento-detalle/EventoDetalle.html" class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 flex items-center gap-4 hover:border-light-primary transition-colors">
+            <span class="font-headline text-headline-md text-navy-ink tabular-nums">21</span>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Power Platform</span>
+              <span class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Salón de Actos · 10:00</span>
+            </div>
+          </a>
+          <a href="../06-hackatones/Hackatones.html" class="rounded-md border border-warm-border bg-warm-cream p-4 flex items-center gap-4 hover:border-coral-accent transition-colors">
+            <span class="font-headline text-headline-md text-light-tertiary tabular-nums">18</span>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-warm-cream" data-design-text-token="title-md">Hackatón Movilidad</span>
+              <span class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ronda de equipos abierta</span>
+            </div>
+          </a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="../02-inicio/Inicio.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+      <span class="font-label text-label-sm">Inicio</span>
+    </a>
+    <a href="../03-calendario/Calendario.html" class="flex flex-col items-center justify-center py-1 text-light-primary">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+      <span class="font-label text-label-sm">Calendario</span>
+    </a>
+    <a href="../06-hackatones/Hackatones.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">code</span>
+      <span class="font-label text-label-sm">Hackatones</span>
+    </a>
+    <a href="../07-buscar-viaje/BuscarViaje.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">directions_car</span>
+      <span class="font-label text-label-sm">Coche</span>
+    </a>
+    <a href="../04-mi-agenda/MiAgenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_note</span>
+      <span class="font-label text-label-sm">Agenda</span>
+    </a>
+  </nav>
+
+  <script>
+    function switchView(view, btn) {
+      document.querySelectorAll('.cal-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('view-' + view).classList.remove('hidden');
+      document.querySelectorAll('.cal-tab').forEach(t => {
+        t.setAttribute('aria-selected', 'false');
+        t.className = 'cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg';
+      });
+      btn.setAttribute('aria-selected', 'true');
+      btn.className = 'cal-tab px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg';
+    }
+
+    function setRole(role) {
+      try { localStorage.setItem('tajacar_role', role); } catch (e) {}
+      const adminLink = document.getElementById('nav-admin-link');
+      const userBtn = document.getElementById('role-user-btn');
+      const adminBtn = document.getElementById('role-admin-btn');
+      if (role === 'admin') {
+        adminLink.classList.remove('hidden');
+        adminBtn.className = 'px-2 py-0.5 rounded-sm bg-navy-ink text-on-navy-ink font-label text-label-sm';
+        userBtn.className = 'px-2 py-0.5 rounded-sm text-light-on-surface-variant font-label text-label-sm';
+      } else {
+        adminLink.classList.add('hidden');
+        userBtn.className = 'px-2 py-0.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm';
+        adminBtn.className = 'px-2 py-0.5 rounded-sm text-light-on-surface-variant font-label text-label-sm';
+      }
+    }
+    try { if (localStorage.getItem('tajacar_role') === 'admin') setRole('admin'); } catch (e) {}
+  </script>
+
+
+</body></html>

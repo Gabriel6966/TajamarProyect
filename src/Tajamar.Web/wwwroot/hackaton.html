@@ -1,1 +1,214 @@
-<!-- Ficha y equipos. -->
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hackatones — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    </div>
+    <span class="font-label text-label-sm">3 hackatones en el curso 2026–2027</span>
+  </div>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Inicio</span></a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Calendario</span></a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Mi agenda</span></a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg"><span>Hackatones</span></a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Coche compartido</span></a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Chat</span></a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Admin</span></a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          <span class="font-label text-label-md">Álvaro</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md"><span aria-hidden="true">Salir</span><span class="hidden sm:inline">Salir</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Hackatones y equipos</h1>
+        <p class="text-body-md text-light-on-surface-variant">Explora retos activos, forma equipo según habilidades o revisa resultados de ediciones anteriores.</p>
+      </div>
+      <button type="button" onclick="document.getElementById(&#39;new-team-modal&#39;).classList.remove(&#39;hidden&#39;)" class="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container w-fit">
+        
+        <span>Crear nuevo equipo</span>
+      </button>
+    </div>
+
+    <!-- Catálogo rápido de hackatones -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <article class="rounded-md border-2 border-coral-accent bg-warm-cream p-5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full bg-coral-accent text-on-coral-accent font-label text-label-sm font-semibold">Abierto</span>
+          <span class="text-body-sm text-light-on-surface-variant">18–19 dic</span>
+        </div>
+        <h2 class="font-headline text-title-md text-on-warm-cream">Hackatón Movilidad Sostenible Madrid</h2>
+        <p class="text-body-sm text-light-on-surface-variant">Reto de transporte urbano y coche compartido.</p>
+      </article>
+
+      <article class="rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Próximamente</span>
+          <span class="text-body-sm text-light-on-surface-variant">11–12 ene</span>
+        </div>
+        <h2 class="font-headline text-title-md text-light-on-surface">Reto IA Educativa Tajamar</h2>
+        <p class="text-body-sm text-light-on-surface-variant">Asistentes de estudio para FP y Bachillerato.</p>
+      </article>
+
+      <article class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-highest text-light-on-surface-variant font-label text-label-sm">Finalizado</span>
+          <span class="text-body-sm text-light-on-surface-variant">Noviembre</span>
+        </div>
+        <h2 class="font-headline text-title-md text-light-on-surface">Hackatón Fintech &amp; Datos</h2>
+        <p class="text-body-sm text-light-on-surface-variant">12 equipos participantes · Ver resultados abajo.</p>
+      </article>
+    </section>
+
+    <!-- Ficha detallada del hackatón activo con pestañas -->
+    <section class="rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-light-outline-variant pb-4">
+        <div>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Hackatón Movilidad Sostenible Madrid</h2>
+          <p class="text-body-md text-light-on-surface-variant">18–19 de diciembre · Salón de Actos y Aulas 201–204 · Máximo 4 personas por equipo</p>
+        </div>
+        <div role="tablist" class="inline-flex flex-wrap gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
+          <button role="tab" aria-selected="true" onclick="switchHackTab(&#39;equipos&#39;, this)" class="hack-tab px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md">Equipos (4)</button>
+          <button role="tab" aria-selected="false" onclick="switchHackTab(&#39;resultados&#39;, this)" class="hack-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant font-label text-label-md">Resultados</button>
+          <button role="tab" aria-selected="false" onclick="switchHackTab(&#39;galeria&#39;, this)" class="hack-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant font-label text-label-md">Galería</button>
+        </div>
+      </div>
+
+      <!-- Pestaña: Equipos participantes -->
+      <div id="hack-equipos" class="hack-panel grid grid-cols-1 md:grid-cols-2 gap-4">
+        <article class="rounded border border-warm-border bg-warm-cream p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline text-title-md text-on-warm-cream">Equipo EcoRuta</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">1 plaza libre</span>
+            </div>
+            <p class="text-body-sm text-light-on-surface-variant">Integrantes: Álvaro Gómez, Lucía Martín, Marcos Peña (3/4)</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="px-2 py-0.5 rounded bg-light-surface border border-warm-border text-label-sm">Busca: Backend / API</span>
+            </div>
+          </div>
+          <span class="font-label text-label-md text-light-primary">Ya formas parte de este equipo</span>
+        </article>
+
+        <article class="rounded border border-light-outline-variant bg-light-surface p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline text-title-md text-light-on-surface">MetroFlow Madrid</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">2 plazas libres</span>
+            </div>
+            <p class="text-body-sm text-light-on-surface-variant">Integrantes: Sofía Navarro, Hugo Serrano (2/4)</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="px-2 py-0.5 rounded bg-light-surface-container text-label-sm">Busca: UX/UI</span>
+              <span class="px-2 py-0.5 rounded bg-light-surface-container text-label-sm">Busca: React / Tailwind</span>
+            </div>
+          </div>
+          <button type="button" onclick="joinTeam(this)" class="px-4 py-2 rounded bg-navy-ink text-on-navy-ink font-label text-label-md hover:opacity-90 w-fit">Unirse al equipo</button>
+        </article>
+
+        <article class="rounded border border-light-outline-variant bg-light-surface p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline text-title-md text-light-on-surface">VallecasVerde</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">1 plaza libre</span>
+            </div>
+            <p class="text-body-sm text-light-on-surface-variant">Integrantes: Carlos Ruiz, Marta Díaz, Pablo Gil (3/4)</p>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <span class="px-2 py-0.5 rounded bg-light-surface-container text-label-sm">Busca: Python / Datos</span>
+            </div>
+          </div>
+          <button type="button" onclick="joinTeam(this)" class="px-4 py-2 rounded bg-navy-ink text-on-navy-ink font-label text-label-md hover:opacity-90 w-fit">Unirse al equipo</button>
+        </article>
+
+        <article class="rounded border border-light-outline-variant bg-light-surface-container-low p-5 flex flex-col justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-headline text-title-md text-light-on-surface">BiciCampus</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-highest text-light-on-surface-variant font-label text-label-sm">Completo (4/4)</span>
+            </div>
+            <p class="text-body-sm text-light-on-surface-variant">Integrantes: Javier Morales, Irene Castro, Diego León, Ana Vidal</p>
+          </div>
+          <button type="button" disabled class="px-4 py-2 rounded bg-light-surface-container-highest text-light-on-surface-variant font-label text-label-md cursor-not-allowed w-fit">Sin plazas</button>
+        </article>
+      </div>
+
+      <!-- Pestaña: Resultados -->
+      <div id="hack-resultados" class="hack-panel hidden flex flex-col gap-4">
+        <p class="text-body-md text-light-on-surface-variant">Clasificación de la última edición finalizada (Hackatón Fintech &amp; Datos):</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded border border-warm-border bg-warm-cream p-4">
+            <span class="font-label text-label-sm text-light-primary">1.er Premio</span>
+            <h3 class="font-headline text-title-md mt-1">DataPulse FP</h3>
+            <p class="text-body-sm text-light-on-surface-variant mt-1">Panel de control de gastos para estudiantes.</p>
+          </div>
+          <div class="rounded border border-light-outline-variant bg-light-surface p-4">
+            <span class="font-label text-label-sm text-navy-ink">2.º Premio</span>
+            <h3 class="font-headline text-title-md mt-1">AhorroJoven</h3>
+            <p class="text-body-sm text-light-on-surface-variant mt-1">Simulador de becas y transporte en Madrid.</p>
+          </div>
+          <div class="rounded border border-light-outline-variant bg-light-surface p-4">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Mención UX</span>
+            <h3 class="font-headline text-title-md mt-1">ClaridadApp</h3>
+            <p class="text-body-sm text-light-on-surface-variant mt-1">Interfaz accesible de lectura fácil.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pestaña: Galería -->
+      <div id="hack-galeria" class="hack-panel hidden grid grid-cols-1 md:grid-cols-2 gap-6">
+        <figure class="rounded-md border border-light-outline-variant overflow-hidden bg-light-surface-container-low">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBjQ8M95IKebMT2FG_bKFbYgXvOf2o8uZ1uDQV145ZN-XJmhKc2l0uFhjk-wkQbT8bpc9LW5R_Vgvve3qBpNY2gnrGX6oF6BjFhJnxEfi2GweRlEwGUar77l0iXEFHY01zufvO4vXMZ_oTmXQlvnu4YNWZEAWykCr6dSVwKiEx6ZJEs2KfYiiDGBbIaLVBnZHepeDy27YPmZnfab6Hhf9Msqvtq79fZpuorXX1uT6FEFu5nceExq2v7jOOLfNA" alt="Presentación de prototipos en el salón de actos de Tajamar" class="w-full h-60 object-cover">
+          <figcaption class="p-3 text-body-sm text-light-on-surface-variant">Presentación final de prototipos en el Salón de Actos.</figcaption>
+        </figure>
+        <figure class="rounded-md border border-light-outline-variant overflow-hidden bg-light-surface-container-low">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAUIuVnmoR_h994bNPRpDwD8p7rxE4CAxKLixTZblHrZaa8MmB46mmRlqsRrRkac3qDGTes6AOVdvnELitnFmETZ1spwPucaOgQQi-OWb8Gi1dd2IaTpyCLxb4sCMECVcOqCtoMye2Yjdfauw72jQh8FZrLUGCoQqAczunkzBM8CsrcXcLX_AEhrl2faxadtKlE05e42RZJ03GoyDw_XbyJBxb9wZSHJMoAKrw3ViT8ibpGiImcBlOX" alt="Equipos de estudiantes colaborando con portátiles" class="w-full h-60 object-cover">
+          <figcaption class="p-3 text-body-sm text-light-on-surface-variant">Sesión de trabajo colaborativo por equipos.</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal crear equipo -->
+  <div id="new-team-modal" class="hidden fixed inset-0 z-50 bg-light-inverse-surface/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-lg border border-warm-border bg-light-surface p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-sm">Crear nuevo equipo</h2>
+        <button type="button" onclick="document.getElementById(&#39;new-team-modal&#39;).classList.add(&#39;hidden&#39;)" aria-label="Cerrar"><span aria-hidden="true">✕</span></button>
+      </div>
+      <form onsubmit="event.preventDefault(); document.getElementById(&#39;new-team-modal&#39;).classList.add(&#39;hidden&#39;);" class="flex flex-col gap-3">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md">Nombre del equipo</span>
+          <input type="text" required placeholder="Ej. TajaDevs" class="rounded border border-light-outline-variant px-3 py-2 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md">Habilidades que buscáis</span>
+          <input type="text" required placeholder="Ej. Diseño UX, Backend Node" class="rounded border border-light-outline-variant px-3 py-2 text-body-md">
+        </label>
+        <button type="submit" class="mt-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Crear equipo</button>
+      </form>
+    </div>
+  </div>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Inicio</span></a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Calendario</span></a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="font-label text-label-sm">Hackatones</span></a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Coche</span></a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Agenda</span></a>
+  </nav>
+
+
+</body></html>

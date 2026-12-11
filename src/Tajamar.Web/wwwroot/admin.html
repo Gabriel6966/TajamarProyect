@@ -1,1 +1,147 @@
-<!-- Panel de administración. -->
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administración y moderación — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    </div>
+    <span class="font-label text-label-sm">Panel exclusivo de moderación</span>
+  </div>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Inicio</span></a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Calendario</span></a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Mi agenda</span></a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Hackatones</span></a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Coche compartido</span></a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Chat</span></a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg"><span>Admin</span></a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          <span class="font-label text-label-md">Álvaro</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md"><span aria-hidden="true">Salir</span><span class="hidden sm:inline">Salir</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+    <!-- Aviso si se cambia a rol Usuario en la barra demo -->
+    <section id="admin-restricted" class="hidden rounded-md border border-light-error bg-light-error-container text-light-on-error-container p-6 flex items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        
+        <div>
+          <h1 class="font-headline text-title-md">Acceso restringido al rol Administrador</h1>
+          <p class="text-body-md">Cambia el selector superior a «Administrador» para gestionar denuncias y usuarios.</p>
+        </div>
+      </div>
+      <button type="button" onclick="setRole(&#39;admin&#39;)" class="px-4 py-2 rounded bg-navy-ink text-on-navy-ink font-label text-label-md shrink-0">Activar Admin</button>
+    </section>
+
+    <div id="admin-content" class="flex flex-col gap-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Administración y moderación</h1>
+          <p class="text-body-md text-light-on-surface-variant">Gestión de denuncias de viajes/mensajes y control de cuentas de la comunidad.</p>
+        </div>
+        <div role="tablist" class="inline-flex items-center gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant w-fit">
+          <button role="tab" aria-selected="true" onclick="switchAdminTab(&#39;denuncias&#39;, this)" class="adm-tab px-4 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md">Denuncias (2)</button>
+          <button role="tab" aria-selected="false" onclick="switchAdminTab(&#39;usuarios&#39;, this)" class="adm-tab px-4 py-1.5 rounded-sm text-light-on-surface-variant font-label text-label-md">Usuarios (4)</button>
+        </div>
+      </div>
+
+      <!-- Pestaña Denuncias (pendientes y resueltas) -->
+      <section id="adm-denuncias" class="adm-panel grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        <div class="rounded-md border border-warm-border bg-warm-cream p-5 flex flex-col gap-4">
+          <h2 class="font-headline text-headline-sm text-on-warm-cream">Pendientes de revisión</h2>
+          <article id="report-1" class="rounded border border-warm-border bg-light-surface p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pendiente</span>
+              <span class="text-body-sm text-light-on-surface-variant">Hoy · 09:40</span>
+            </div>
+            <h3 class="font-headline text-title-md">Incumplimiento de horario reiterado</h3>
+            <p class="text-body-sm text-light-on-surface-variant">Reportado en trayecto Getafe → Tajamar. El conductor canceló 10 minutos antes sin aviso previo.</p>
+            <div class="flex gap-2 pt-2">
+              <button type="button" onclick="resolveReport()" class="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md">Marcar resuelta</button>
+              <button type="button" onclick="resolveReport()" class="px-3.5 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-md">Enviar aviso</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
+          <h2 class="font-headline text-headline-sm">Resueltas recientemente</h2>
+          <article class="rounded border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Resuelta</span>
+              <span class="text-body-sm text-light-on-surface-variant">Hace 3 días</span>
+            </div>
+            <h3 class="font-headline text-title-md">Dirección exacta publicada en descripción</h3>
+            <p class="text-body-sm text-light-on-surface-variant">Se editó el texto del trayecto para mostrar únicamente la estación de Metro cercana.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Pestaña Usuarios -->
+      <section id="adm-usuarios" class="adm-panel hidden rounded-md border border-light-outline-variant bg-light-surface overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-navy-ink text-on-navy-ink font-label text-label-md">
+            <tr>
+              <th class="p-3.5">Nombre</th>
+              <th class="p-3.5">Correo institucional</th>
+              <th class="p-3.5">Perfil</th>
+              <th class="p-3.5">Estado</th>
+              <th class="p-3.5 text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-light-outline-variant text-body-md">
+            <tr>
+              <td class="p-3.5 font-semibold">Álvaro Gómez</td>
+              <td class="p-3.5 text-light-on-surface-variant">alvaro.gomez@tajamar365.com</td>
+              <td class="p-3.5">Alumnado · 2º DAW</td>
+              <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Activo</span></td>
+              <td class="p-3.5 text-right"><button type="button" class="font-label text-label-md text-light-primary hover:underline">Gestionar</button></td>
+            </tr>
+            <tr>
+              <td class="p-3.5 font-semibold">Lucía Martín</td>
+              <td class="p-3.5 text-light-on-surface-variant">lucia.martin@tajamar365.com</td>
+              <td class="p-3.5">Alumnado · 2º DAW</td>
+              <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Activo</span></td>
+              <td class="p-3.5 text-right"><button type="button" class="font-label text-label-md text-light-primary hover:underline">Gestionar</button></td>
+            </tr>
+            <tr>
+              <td class="p-3.5 font-semibold">Elena Domínguez</td>
+              <td class="p-3.5 text-light-on-surface-variant">elena.dominguez@tajamar.es</td>
+              <td class="p-3.5">Profesorado</td>
+              <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full bg-navy-ink text-on-navy-ink font-label text-label-sm">Admin</span></td>
+              <td class="p-3.5 text-right"><button type="button" class="font-label text-label-md text-light-primary hover:underline">Gestionar</button></td>
+            </tr>
+            <tr>
+              <td class="p-3.5 font-semibold">Diego León</td>
+              <td class="p-3.5 text-light-on-surface-variant">diego.leon@tajamar365.com</td>
+              <td class="p-3.5">Alumnado · 1º ASIR</td>
+              <td class="p-3.5"><span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Suspendido 7d</span></td>
+              <td class="p-3.5 text-right"><button type="button" class="font-label text-label-md text-light-primary hover:underline">Reactivar</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Inicio</span></a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Calendario</span></a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Hackatones</span></a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Coche</span></a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Agenda</span></a>
+  </nav>
+
+
+</body></html>

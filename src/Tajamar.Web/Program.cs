@@ -50,6 +50,7 @@ if (app.Environment.IsDevelopment())
     api.MapPost("/desarrollo/sesion", AccesoDesarrollo.IniciarSesionAsync);
 
     var piloto = api.MapGroup("").RequireAuthorization(AccesoDesarrollo.PoliticaUsuarioActivo);
+    piloto.MapGet("/acceso/sesion", AccesoDesarrollo.ConsultarSesionActualAsync);
     piloto.MapGet("/trayectos", TrayectosEndpoints.BuscarAsync);
     piloto.MapGet("/trayectos/{trayectoId:int}", TrayectosEndpoints.ConsultarAsync);
     piloto.MapPost("/trayectos", PublicacionEndpoints.CrearAsync);

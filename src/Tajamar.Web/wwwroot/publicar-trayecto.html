@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Publicar trayecto — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    </div>
+    <a href="/trayectos.html" class="font-label text-label-sm text-light-primary hover:underline">← Volver al buscador</a>
+  </div>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Inicio</span></a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Calendario</span></a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Mi agenda</span></a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Hackatones</span></a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg"><span>Coche compartido</span></a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Chat</span></a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Admin</span></a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          <span class="font-label text-label-md">Álvaro</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md"><span aria-hidden="true">Salir</span><span class="hidden sm:inline">Salir</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-3xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+    <div class="flex flex-col gap-1">
+      <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Publicar trayecto</h1>
+      <p class="text-body-md text-light-on-surface-variant">Ofrece plazas libres en tu coche indicando únicamente barrios o estaciones de la Comunidad de Madrid.</p>
+    </div>
+
+    <div id="ride-success" class="hidden rounded-md border border-light-primary bg-success-container text-on-success-container p-4 flex items-center justify-between gap-4" role="status">
+      <div class="flex items-center gap-3">
+        
+        <span class="font-label text-label-lg">Trayecto publicado correctamente. Ya es visible para la comunidad.</span>
+      </div>
+      <a href="/detalle-trayecto.html" class="font-label text-label-md underline shrink-0">Ver viaje</a>
+    </div>
+
+    <form onsubmit="submitRide(event)" class="rounded-md border border-warm-border bg-warm-cream p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-5">
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-md">Sentido del trayecto</span>
+        <select class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+          <option value="ida">Ida hacia Tajamar (Vallecas)</option>
+          <option value="vuelta">Vuelta desde Tajamar (Vallecas)</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-md">Zona de origen aproximada</span>
+        <input type="text" required placeholder="Ej. Metro Conde de Casal" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-md">Destino</span>
+        <input type="text" required value="Tajamar (Vallecas)" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-md">Plazas disponibles</span>
+        <select class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+          <option>1 plaza</option>
+          <option selected>2 plazas</option>
+          <option>3 plazas</option>
+          <option>4 plazas</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-md">Fecha</span>
+        <input type="date" required value="2026-12-11" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-md">Hora de salida</span>
+        <input type="time" required value="08:15" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+      </label>
+
+      <label class="md:col-span-2 flex items-center gap-3 p-3.5 rounded border border-warm-border bg-light-surface cursor-pointer">
+        <input type="checkbox" checked class="rounded text-light-primary focus:ring-light-primary">
+        <span class="text-body-md text-light-on-surface">Admitir paradas intermedias en estaciones o nodos de paso (ej. Méndez Álvaro, Atocha)</span>
+      </label>
+
+      <div class="md:col-span-2 flex items-center justify-end gap-3 pt-2">
+        <a href="/trayectos.html" class="px-4 py-2.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-lg">Cancelar</a>
+        <button type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">Publicar trayecto</button>
+      </div>
+    </form>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Inicio</span></a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Calendario</span></a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Hackatones</span></a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="font-label text-label-sm">Coche</span></a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Agenda</span></a>
+  </nav>
+
+
+</body></html>

@@ -1,1 +1,302 @@
-<!-- Portada con el calendario. -->
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    </div>
+    <div class="flex items-center gap-1.5">
+      <span class="font-label text-label-sm" data-design-text-token="label-sm">Estado:</span>
+      <button type="button" onclick="setUiState(&#39;normal&#39;)" class="px-2 py-0.5 rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container">Normal</button>
+      <button type="button" onclick="setUiState(&#39;loading&#39;)" class="px-2 py-0.5 rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container">Carga</button>
+      <button type="button" onclick="setUiState(&#39;empty&#39;)" class="px-2 py-0.5 rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container">Vacío</button>
+      <button type="button" onclick="setUiState(&#39;error&#39;)" class="px-2 py-0.5 rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container">Error</button>
+    </div>
+  </div>
+
+  <!-- Cabecera compartida de escritorio / móvil -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0" data-design-text-token="headline-md">TajaCar</a>
+
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          
+          <span data-design-text-token="label-lg">Inicio</span>
+        </a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors duration-state-change">
+          
+          <span data-design-text-token="label-lg">Calendario</span>
+        </a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors duration-state-change">
+          
+          <span data-design-text-token="label-lg">Mi agenda</span>
+        </a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors duration-state-change">
+          
+          <span data-design-text-token="label-lg">Hackatones</span>
+        </a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors duration-state-change">
+          
+          <span data-design-text-token="label-lg">Coche compartido</span>
+        </a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors duration-state-change">
+          
+          <span data-design-text-token="label-lg">Chat</span>
+        </a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors duration-state-change">
+          
+          <span data-design-text-token="label-lg">Admin</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          
+          <span class="font-label text-label-md" data-design-text-token="label-md">Álvaro</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span aria-hidden="true">Salir</span>
+          <span class="hidden sm:inline" data-design-text-token="label-md">Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-8">
+
+    <!-- Saludo y accesos directos rápidos -->
+    <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface" data-design-text-token="display-lg">¡Hola, Álvaro!</h1>
+        <p class="text-body-lg text-light-on-surface-variant" data-design-text-token="body-lg">Resumen de próximos eventos, hackatones y trayectos disponibles en Tajamar.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- COMPONENT: button-primary -->
+        <a href="/evento.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+          
+          <span data-design-text-token="label-lg">Explorar eventos</span>
+        </a>
+        <!-- COMPONENT: button-secondary -->
+        <a href="/trayectos.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-2 px-4 py-2.5 rounded bg-navy-ink text-on-navy-ink font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+          
+          <span data-design-text-token="label-lg">Buscar coche</span>
+        </a>
+        <!-- COMPONENT: button-tertiary -->
+        <a href="/publicar-trayecto.html" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="inline-flex items-center gap-2 px-4 py-2.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container transition-colors duration-state-change">
+          
+          <span data-design-text-token="label-lg">Publicar trayecto</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Estado: Carga -->
+    <section id="state-loading" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6" aria-live="polite">
+      <div class="rounded-md border border-warm-border bg-warm-cream p-6 flex flex-col gap-4 animate-pulse">
+        <div class="h-5 w-40 rounded bg-warm-sand"></div>
+        <div class="h-4 w-full rounded bg-warm-sand"></div>
+        <div class="h-4 w-3/4 rounded bg-warm-sand"></div>
+      </div>
+      <div class="rounded-md border border-warm-border bg-warm-cream p-6 flex flex-col gap-4 animate-pulse">
+        <div class="h-5 w-44 rounded bg-warm-sand"></div>
+        <div class="h-4 w-full rounded bg-warm-sand"></div>
+        <div class="h-4 w-2/3 rounded bg-warm-sand"></div>
+      </div>
+    </section>
+
+    <!-- Estado: Error -->
+    <section id="state-error" class="hidden rounded-md border border-light-error bg-light-error-container text-light-on-error-container p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4" role="alert">
+      <div class="flex items-start gap-3">
+        
+        <div class="flex flex-col gap-1">
+          <h2 class="font-headline text-title-md" data-design-text-token="title-md">No pudimos actualizar tu resumen</h2>
+          <p class="text-body-md" data-design-text-token="body-md">Se ha producido un fallo temporal de conexión con el servidor interno.</p>
+        </div>
+      </div>
+      <button type="button" onclick="setUiState(&#39;normal&#39;)" class="px-4 py-2 rounded bg-light-error text-light-on-error font-label text-label-lg shrink-0">Reintentar</button>
+    </section>
+
+    <!-- Estado: Vacío -->
+    <section id="state-empty" class="hidden rounded-md border border-warm-border bg-warm-cream text-on-warm-cream p-8 text-center flex flex-col items-center gap-3">
+      
+      <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Todavía no tienes actividad próxima</h2>
+      <p class="text-body-md text-light-on-surface-variant max-w-prose" data-design-text-token="body-md">Apúntate a un evento del calendario, únete a un equipo de hackatón o busca un coche compartido para tus clases.</p>
+      <a href="/calendario.html" class="mt-2 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg">Ir al calendario</a>
+    </section>
+
+    <!-- Estado: Normal -->
+    <div id="state-normal" class="flex flex-col gap-8">
+      <!-- Tarjetas destacadas tipo carpeta (inspiración captura Tajamar) -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col justify-between h-full">
+          <div>
+            <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md">
+              
+              <h2 class="font-headline text-title-md" data-design-text-token="title-md">Hackatón con ronda abierta</h2>
+            </header>
+            <div class="p-6 flex flex-col gap-2">
+              <h3 class="font-headline text-headline-sm text-on-warm-cream" data-design-text-token="headline-sm">Hackatón Movilidad Sostenible Madrid</h3>
+              <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                18–19 de diciembre · 6 equipos inscritos y 4 plazas libres en perfiles Frontend y Datos.
+              </p>
+            </div>
+          </div>
+          <div class="px-6 pb-6 flex flex-wrap gap-3">
+            <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+              <span data-design-text-token="label-lg">Ver equipos y plazas</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col justify-between h-full">
+          <div>
+            <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md">
+              
+              <h2 class="font-headline text-title-md" data-design-text-token="title-md">Tu próxima actividad</h2>
+            </header>
+            <div class="p-6 flex flex-col gap-2">
+              <h3 class="font-headline text-headline-sm text-on-warm-cream" data-design-text-token="headline-sm">Solicitud aceptada: Atocha → Tajamar</h3>
+              <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                Mañana a las 08:15 con Lucía Martín (parada en Méndez Álvaro). El chat grupal del viaje ya está activo.
+              </p>
+            </div>
+          </div>
+          <div class="px-6 pb-6 flex flex-wrap gap-3">
+            <a href="/detalle-trayecto.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-navy-ink text-on-navy-ink font-label text-label-lg hover:opacity-90 transition-opacity">
+              <span data-design-text-token="label-lg">Ver detalle del viaje</span>
+            </a>
+            <a href="/chat.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container">
+              <span data-design-text-token="label-lg">Abrir chat</span>
+            </a>
+          </div>
+        </article>
+      </section>
+
+      <hr class="border-light-outline-variant">
+
+      <!-- Próximos eventos y viajes compartidos disponibles -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <!-- Próximos eventos -->
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Próximos eventos</h2>
+            <a href="/calendario.html" class="font-label text-label-lg text-light-primary hover:underline" data-design-text-token="label-lg">Ver calendario completo</a>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <a href="/evento.html" class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 hover:border-light-primary transition-colors flex items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded bg-navy-ink text-on-navy-ink flex flex-col items-center justify-center shrink-0 tabular-nums">
+                  <span class="font-headline text-title-md leading-none" data-design-text-token="title-md">15</span>
+                  <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">Dic</span>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Charla Ciberseguridad en Entornos Cloud</h3>
+                  <p class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">16:30 · Aula Magna · Evento general</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">Asistiré</span>
+            </a>
+
+            <a href="/evento.html" class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 hover:border-light-primary transition-colors flex items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded bg-coral-accent text-on-coral-accent flex flex-col items-center justify-center shrink-0 tabular-nums">
+                  <span class="font-headline text-title-md leading-none" data-design-text-token="title-md">18</span>
+                  <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">Dic</span>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Hackatón Movilidad Sostenible</h3>
+                  <p class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">09:00 · Edificio Principal · Hackatón</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">Inscripción</span>
+            </a>
+
+            <a href="/evento.html" class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 hover:border-light-primary transition-colors flex items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded bg-navy-ink text-on-navy-ink flex flex-col items-center justify-center shrink-0 tabular-nums">
+                  <span class="font-headline text-title-md leading-none" data-design-text-token="title-md">21</span>
+                  <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">Dic</span>
+                </div>
+                <div class="flex flex-col gap-0.5">
+                  <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Jornada Power Platform</h3>
+                  <p class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">10:00 · Salón de Actos Tajamar · Evento general</p>
+                </div>
+              </div>
+              <span aria-hidden="true">›</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Viajes compartidos disponibles -->
+        <div class="flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Viajes compartidos hoy y mañana</h2>
+            <a href="/trayectos.html" class="font-label text-label-lg text-light-primary hover:underline" data-design-text-token="label-lg">Buscar trayectos</a>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <!-- COMPONENT: card-action -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md border border-light-outline-variant bg-light-surface p-4 flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Atocha Renfe → Tajamar (Vallecas)</h3>
+                  <p class="text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Mañana · 08:15 · Conductora: Lucía Martín</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm tabular-nums shrink-0" data-design-text-token="label-sm">2 plazas</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+                <span class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Admite parada en Méndez Álvaro</span>
+                <a href="/detalle-trayecto.html" class="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">Ver viaje</a>
+              </div>
+            </article>
+
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md border border-light-outline-variant bg-light-surface p-4 flex flex-col gap-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Moncloa → Tajamar (Vallecas)</h3>
+                  <p class="text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Mañana · 08:00 · Conductor: Carlos Ruiz</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums shrink-0" data-design-text-token="label-sm">1 plaza</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+                <span class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Admite parada en Nuevos Ministerios</span>
+                <a href="/detalle-trayecto.html" class="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors">Ver viaje</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Navegación inferior en móvil -->
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-primary">
+      
+      <span class="font-label text-label-sm" data-design-text-token="label-sm">Inicio</span>
+    </a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm" data-design-text-token="label-sm">Calendario</span>
+    </a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm" data-design-text-token="label-sm">Hackatones</span>
+    </a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm" data-design-text-token="label-sm">Coche</span>
+    </a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm" data-design-text-token="label-sm">Agenda</span>
+    </a>
+  </nav>
+
+
+</body></html>

@@ -29,6 +29,11 @@ internal static class AccesoDesarrollo
             return Results.NotFound();
         }
 
+        if (sesion.UsuarioId <= 0)
+        {
+            return Results.BadRequest(new { Mensaje = "El identificador de usuario debe ser mayor que cero." });
+        }
+
         if (!await EstaActivoAsync(db, sesion.UsuarioId, cancellationToken))
         {
             return Results.Forbid();
@@ -37,6 +42,20 @@ internal static class AccesoDesarrollo
         var claim = new Claim(ClaimTypes.NameIdentifier, sesion.UsuarioId.ToString(CultureInfo.InvariantCulture));
         var identidad = new ClaimsIdentity([claim], BearerTokenDefaults.AuthenticationScheme);
         return Results.SignIn(new ClaimsPrincipal(identidad));
+    }
+
+    internal static async Task<IResult> ConsultarSesionActualAsync(
+        ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        var usuarioId = ObtenerUsuarioId(usuario);
+        var nombre = await db.UsuariosPrueba
+            .Where(item => item.Id == usuarioId && item.Activo)
+            .Select(item => item.Nombre)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return nombre is null
+            ? Results.Forbid()
+            : Results.Ok(new { UsuarioId = usuarioId, Nombre = nombre });
     }
 
     internal static int ObtenerUsuarioId(ClaimsPrincipal usuario) =>

@@ -177,6 +177,10 @@ export async function iniciarSesionDesarrollo(usuarioId) {
   return { usuarioId: id, accessToken: datos.accessToken };
 }
 
+export function consultarSesionActual() {
+  return solicitarApi("/api/acceso/sesion");
+}
+
 export function buscarTrayectos(filtros = {}) {
   const params = new URLSearchParams();
   for (const [clave, valor] of Object.entries(filtros)) {

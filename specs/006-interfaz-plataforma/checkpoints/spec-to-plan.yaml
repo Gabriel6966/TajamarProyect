@@ -1,0 +1,211 @@
+# Trazabilidad de requisitos a plan
+metadata:
+  generated: "2026-12-10"
+  source_spec: "specs/006-interfaz-plataforma/spec.md"
+  target_plan: "specs/006-interfaz-plataforma/plan.md"
+
+summary:
+  total_requirements: 16
+  covered_requirements: 16
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: "REQ-001"
+    req_description: "Once páginas y navegación válida"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-1"
+      phase_name: "Foundation"
+      items:
+        - item_id: "1.2"
+          description: "Importar las once pantallas y habilitar contenido estático"
+  - req_id: "REQ-002"
+    req_description: "Identidad Development y autorización del servidor"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-2"
+      phase_name: "User Story 1"
+      items:
+        - item_id: "2.1"
+          description: "Conectar identidad de desarrollo y cliente API"
+  - req_id: "REQ-003"
+    req_description: "Resumen de actividad próxima"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3/7"
+      phase_name: "Events and cross-cutting agenda"
+      items:
+        - item_id: "3.2"
+          description: "Conectar calendario, ficha y publicación de eventos"
+        - item_id: "7.1"
+          description: "Agregar actividad para inicio y Mi agenda"
+  - req_id: "REQ-004"
+    req_description: "Calendario y Mi agenda"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3/7"
+      phase_name: "Events and cross-cutting agenda"
+      items:
+        - item_id: "3.2"
+          description: "Conectar calendario, ficha y publicación de eventos"
+        - item_id: "7.1"
+          description: "Agregar actividad para inicio y Mi agenda"
+  - req_id: "REQ-005"
+    req_description: "Publicar evento y advertir posibles duplicados"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User Story 2"
+      items:
+        - item_id: "3.1"
+          description: "Persistir eventos y asistencias"
+        - item_id: "3.2"
+          description: "Conectar calendario, ficha y publicación de eventos"
+  - req_id: "REQ-006"
+    req_description: "Persistir asistencia y contador"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-3"
+      phase_name: "User Story 2"
+      items:
+        - item_id: "3.1"
+          description: "Persistir eventos y asistencias"
+        - item_id: "3.2"
+          description: "Conectar calendario, ficha y publicación de eventos"
+  - req_id: "REQ-007"
+    req_description: "Hackatón vinculado a evento y ficha"
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "User Story 3"
+      items:
+        - item_id: "4.1"
+          description: "Persistir hackatones, equipos y pertenencias"
+  - req_id: "REQ-008"
+    req_description: "Equipos, capacidad, unicidad y sugerencias"
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-4"
+      phase_name: "User Story 3"
+      items:
+        - item_id: "4.1"
+          description: "Persistir hackatones, equipos y pertenencias"
+  - req_id: "REQ-009"
+    req_description: "Búsqueda, publicación, solicitudes, decisiones y chat"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-5"
+      phase_name: "User Story 4"
+      items:
+        - item_id: "5.1"
+          description: "Completar publicación, búsqueda, mapa y rutas"
+        - item_id: "5.2"
+          description: "Asegurar decisiones, vencimiento individual, chat y tiempo real"
+  - req_id: "REQ-010"
+    req_description: "Plazo individual de 24 horas y cierre/aviso"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-5"
+      phase_name: "User Story 4"
+      items:
+        - item_id: "5.2"
+          description: "Asegurar decisiones, vencimiento individual, chat y tiempo real"
+  - req_id: "REQ-011"
+    req_description: "Crear y resolver denuncias solo por administrador"
+    priority: "P2"
+    plan_mapping:
+      phase: "Phase-6"
+      phase_name: "User Story 5"
+      items:
+        - item_id: "6.1"
+          description: "Implementar denuncias y administración limitada"
+  - req_id: "REQ-012"
+    req_description: "Persistencia real o error explícito"
+    priority: "Cross-cutting"
+    plan_mapping:
+      phase: "Phase-3/8"
+      phase_name: "Domain implementation and validation"
+      items:
+        - item_id: "3.1"
+          description: "Persistir eventos y asistencias"
+        - item_id: "4.1"
+          description: "Persistir hackatones, equipos y pertenencias"
+        - item_id: "5.1"
+          description: "Completar publicación, búsqueda, mapa y rutas"
+        - item_id: "5.2"
+          description: "Asegurar decisiones, vencimiento individual, chat y tiempo real"
+        - item_id: "6.1"
+          description: "Implementar denuncias y administración limitada"
+        - item_id: "7.1"
+          description: "Agregar actividad para inicio y Mi agenda"
+  - req_id: "REQ-013"
+    req_description: "Estados de carga, vacío y error; sin roles de cliente"
+    priority: "Cross-cutting"
+    plan_mapping:
+      phase: "Phase-1/8"
+      phase_name: "Foundation and validation"
+      items:
+        - item_id: "1.2"
+          description: "Importar las once pantallas y habilitar contenido estático"
+        - item_id: "2.1"
+          description: "Conectar identidad de desarrollo y cliente API"
+        - item_id: "3.2"
+          description: "Conectar calendario, ficha y publicación de eventos"
+        - item_id: "4.1"
+          description: "Persistir hackatones, equipos y pertenencias"
+        - item_id: "6.1"
+          description: "Implementar denuncias y administración limitada"
+        - item_id: "7.1"
+          description: "Agregar actividad para inicio y Mi agenda"
+  - req_id: "REQ-014"
+    req_description: "Responsive y accesibilidad por teclado"
+    priority: "Cross-cutting"
+    plan_mapping:
+      phase: "Phase-1/8"
+      phase_name: "Foundation and validation"
+      items:
+        - item_id: "1.2"
+          description: "Importar las once pantallas y habilitar contenido estático"
+        - item_id: "3.2"
+          description: "Conectar calendario, ficha y publicación de eventos"
+        - item_id: "4.1"
+          description: "Persistir hackatones, equipos y pertenencias"
+        - item_id: "5.1"
+          description: "Completar publicación, búsqueda, mapa y rutas"
+        - item_id: "6.1"
+          description: "Implementar denuncias y administración limitada"
+        - item_id: "8.1"
+          description: "Verificar recorridos, accesibilidad y regresiones"
+  - req_id: "REQ-015"
+    req_description: "Privacidad de ubicaciones e historiales"
+    priority: "P1"
+    plan_mapping:
+      phase: "Phase-5"
+      phase_name: "User Story 4"
+      items:
+        - item_id: "5.1"
+          description: "Completar publicación, búsqueda, mapa y rutas"
+        - item_id: "5.2"
+          description: "Asegurar decisiones, vencimiento individual, chat y tiempo real"
+  - req_id: "REQ-016"
+    req_description: "No inventar transiciones no aprobadas"
+    priority: "Cross-cutting"
+    plan_mapping:
+      phase: "Phase-1/3/4"
+      phase_name: "Domain alignment and implementation"
+      items:
+        - item_id: "1.1"
+          description: "Alinear especificaciones de dominio"
+        - item_id: "3.1"
+          description: "Persistir eventos y asistencias"
+        - item_id: "4.1"
+          description: "Persistir hackatones, equipos y pertenencias"
+
+missing_requirements: []
+orphan_plan_items: []
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "La aprobación humana del plan y de los detalles 003/004 sigue pendiente antes de implementar."

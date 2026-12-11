@@ -1,0 +1,147 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detalle del viaje y solicitudes — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    </div>
+    <div class="inline-flex items-center gap-1.5">
+      <span class="font-label text-label-sm">Perspectiva:</span>
+      <button type="button" id="persp-passenger" onclick="setPerspective(&#39;passenger&#39;)" class="px-2 py-0.5 rounded-sm bg-navy-ink text-on-navy-ink font-label text-label-sm">Pasajero</button>
+      <button type="button" id="persp-driver" onclick="setPerspective(&#39;driver&#39;)" class="px-2 py-0.5 rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm">Conductor</button>
+    </div>
+  </div>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Inicio</span></a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Calendario</span></a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Mi agenda</span></a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Hackatones</span></a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg"><span>Coche compartido</span></a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Chat</span></a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors"><span>Admin</span></a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          <span class="font-label text-label-md">Álvaro</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md"><span aria-hidden="true">Salir</span><span class="hidden sm:inline">Salir</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+    <!-- Cabecera del viaje -->
+    <section class="rounded-md border border-warm-border bg-warm-cream p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Viaje activo</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">Mañana · 08:15</span>
+        </div>
+        <h1 class="font-headline text-headline-lg text-on-warm-cream" data-design-text-token="headline-lg">Atocha Renfe → Tajamar (Vallecas)</h1>
+        <p class="text-body-md text-light-on-surface-variant">
+          Ruta aproximada: <strong>Atocha Renfe</strong> → <strong>Méndez Álvaro</strong> (parada intermedia) → <strong>Tajamar (Vallecas)</strong> · Conductora: Lucía Martín
+        </p>
+      </div>
+      <div class="flex flex-col items-start md:items-end gap-2 shrink-0">
+        <span class="px-3 py-1 rounded-full bg-light-surface border border-warm-border font-label text-label-md tabular-nums">2 plazas libres de 3</span>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-navy-ink text-on-navy-ink font-label text-label-md hover:opacity-90">
+          
+          <span>Ir al chat del viaje</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Gestión de solicitud como Pasajero / Conductor -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <!-- Panel Pasajero -->
+        <div id="panel-passenger" class="rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-sm">Tu solicitud como pasajero</h2>
+            <span id="my-req-badge" class="px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pendiente</span>
+          </div>
+          <p id="my-req-desc" class="text-body-md text-light-on-surface-variant">
+            Has solicitado 1 plaza con recogida aproximada en <strong>Méndez Álvaro</strong>. Lucía recibirá tu solicitud en su bandeja.
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button id="btn-request" type="button" onclick="setMyReq(&#39;pendiente&#39;)" class="hidden px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">Solicitar plaza</button>
+            <button id="btn-withdraw" type="button" onclick="setMyReq(&#39;retirada&#39;)" class="px-4 py-2.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container">Retirar solicitud</button>
+          </div>
+        </div>
+
+        <!-- Panel Conductor -->
+        <div id="panel-driver" class="hidden rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-4">
+          <h2 class="font-headline text-headline-sm">Gestión de solicitudes (Vista conductor)</h2>
+          <div class="divide-y divide-light-outline-variant">
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-headline text-title-md">Marcos Peña · 2º DAW</h3>
+                <p class="text-body-sm text-light-on-surface-variant">Recogida en Atocha Renfe</p>
+              </div>
+              <div class="flex items-center gap-2" id="driver-actions-1">
+                <button type="button" onclick="driverAction(1, &#39;aceptada&#39;)" class="px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md">Aceptar</button>
+                <button type="button" onclick="driverAction(1, &#39;rechazada&#39;)" class="px-3.5 py-1.5 rounded bg-light-error text-light-on-error font-label text-label-md">Rechazar</button>
+              </div>
+            </div>
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="font-headline text-title-md">Irene Castro · 1º ASIR</h3>
+                <p class="text-body-sm text-light-on-surface-variant">Recogida en Méndez Álvaro</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm w-fit">Aceptada</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Catálogo completo de los 6 estados requeridos -->
+      <aside class="lg:col-span-5 rounded-md border border-light-outline-variant bg-light-surface-container-low p-5 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-sm">Estados de solicitud y viaje</h2>
+        <p class="text-body-sm text-light-on-surface-variant">Representación de todos los estados posibles en TajaCar:</p>
+        <ul class="flex flex-col gap-2.5">
+          <li class="flex items-center justify-between p-2.5 rounded bg-light-surface border border-light-outline-variant">
+            <span class="text-body-sm">Esperando respuesta del conductor</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pendiente</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded bg-light-surface border border-light-outline-variant">
+            <span class="text-body-sm">Plaza confirmada en el viaje</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Aceptada</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded bg-light-surface border border-light-outline-variant">
+            <span class="text-body-sm">El conductor no pudo aceptar</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Rechazada</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded bg-light-surface border border-light-outline-variant">
+            <span class="text-body-sm">Anulada por el pasajero</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-highest text-light-on-surface-variant font-label text-label-sm">Retirada</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded bg-light-surface border border-light-outline-variant">
+            <span class="text-body-sm">Trayecto anulado por el conductor</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm">Cancelada</span>
+          </li>
+          <li class="flex items-center justify-between p-2.5 rounded bg-light-surface border border-light-outline-variant">
+            <span class="text-body-sm">Viaje finalizado o sin cupo</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-navy-ink text-on-navy-ink font-label text-label-sm">Cerrada</span>
+          </li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Inicio</span></a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Calendario</span></a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Hackatones</span></a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="font-label text-label-sm">Coche</span></a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Agenda</span></a>
+  </nav>
+
+
+</body></html>

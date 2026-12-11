@@ -1,0 +1,145 @@
+# Trazabilidad de elementos del plan a tareas
+metadata:
+  generated: "2026-12-10"
+  source_plan: "specs/006-interfaz-plataforma/plan.md"
+  target_tasks: "specs/006-interfaz-plataforma/tasks.md"
+
+summary:
+  total_plan_items: 11
+  covered_plan_items: 11
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 11
+  orphan_tasks: 0
+
+phases:
+  - phase_id: "Phase-1"
+    phase_name: "Foundation"
+    items:
+      - item_id: "1.1"
+        description: "Alinear especificaciones de dominio"
+        tasks:
+          - task_id: "T001"
+            description: "Revisar y completar los requisitos de dominio 003/004 y alinear 005"
+      - item_id: "1.2"
+        description: "Importar las once pantallas y habilitar contenido estático"
+        tasks:
+          - task_id: "T002"
+            description: "Servir estáticos e importar las exportaciones Stitch"
+  - phase_id: "Phase-2"
+    phase_name: "User Story 1 - Acceso y navegación"
+    items:
+      - item_id: "2.1"
+        description: "Conectar identidad de desarrollo y cliente API"
+        tasks:
+          - task_id: "T003"
+            description: "Implementar sesión Development y cliente API"
+  - phase_id: "Phase-3"
+    phase_name: "User Story 2 - Eventos"
+    items:
+      - item_id: "3.1"
+        description: "Persistir eventos y asistencias"
+        tasks:
+          - task_id: "T004"
+            description: "Añadir entidades, migración, endpoints y pruebas de eventos"
+      - item_id: "3.2"
+        description: "Conectar calendario, ficha y publicación de eventos"
+        tasks:
+          - task_id: "T005"
+            description: "Conectar calendario, ficha, publicación y asistencia"
+  - phase_id: "Phase-4"
+    phase_name: "User Story 3 - Hackatones y equipos"
+    items:
+      - item_id: "4.1"
+        description: "Persistir hackatones, equipos y pertenencias"
+        tasks:
+          - task_id: "T006"
+            description: "Añadir persistencia, endpoints, restricciones y UI de hackatones"
+  - phase_id: "Phase-5"
+    phase_name: "User Story 4 - Coche compartido"
+    items:
+      - item_id: "5.1"
+        description: "Completar publicación, búsqueda, mapa y rutas"
+        tasks:
+          - task_id: "T007"
+            description: "Completar publicación, búsqueda, mapa, paradas y rutas"
+      - item_id: "5.2"
+        description: "Asegurar decisiones, vencimiento individual, chat y tiempo real"
+        tasks:
+          - task_id: "T008"
+            description: "Completar permisos, temporizador, conversación y SignalR"
+  - phase_id: "Phase-6"
+    phase_name: "User Story 5 - Denuncias"
+    items:
+      - item_id: "6.1"
+        description: "Implementar denuncias y administración limitada"
+        tasks:
+          - task_id: "T009"
+            description: "Implementar crear/revisar denuncias y la pantalla de administración"
+  - phase_id: "Phase-7"
+    phase_name: "Cross-cutting - Inicio, agenda y validación"
+    items:
+      - item_id: "7.1"
+        description: "Agregar actividad para inicio y Mi agenda"
+        tasks:
+          - task_id: "T010"
+            description: "Conectar consultas agregadas de inicio y Mi agenda"
+      - item_id: "8.1"
+        description: "Verificar recorridos, accesibilidad y regresiones"
+        tasks:
+          - task_id: "T011"
+            description: "Ejecutar validaciones e informar evidencia en las listas humanas"
+
+missing_plan_items: []
+orphan_tasks: []
+upstream_trace:
+  - plan_item: "1.1"
+    source_requirements: ["REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-016"]
+    tasks: ["T001"]
+    full_trace: "REQ-005,REQ-006,REQ-007,REQ-008,REQ-009,REQ-010,REQ-011,REQ-016 -> 1.1 -> T001"
+  - plan_item: "1.2"
+    source_requirements: ["REQ-001", "REQ-013", "REQ-014"]
+    tasks: ["T002"]
+    full_trace: "REQ-001,REQ-013,REQ-014 -> 1.2 -> T002"
+  - plan_item: "2.1"
+    source_requirements: ["REQ-002", "REQ-013"]
+    tasks: ["T003"]
+    full_trace: "REQ-002,REQ-013 -> 2.1 -> T003"
+  - plan_item: "3.1"
+    source_requirements: ["REQ-005", "REQ-006", "REQ-012", "REQ-016"]
+    tasks: ["T004"]
+    full_trace: "REQ-005,REQ-006,REQ-012,REQ-016 -> 3.1 -> T004"
+  - plan_item: "3.2"
+    source_requirements: ["REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-012", "REQ-013", "REQ-014"]
+    tasks: ["T005"]
+    full_trace: "REQ-003,REQ-004,REQ-005,REQ-006,REQ-012,REQ-013,REQ-014 -> 3.2 -> T005"
+  - plan_item: "4.1"
+    source_requirements: ["REQ-007", "REQ-008", "REQ-012", "REQ-013", "REQ-016"]
+    tasks: ["T006"]
+    full_trace: "REQ-007,REQ-008,REQ-012,REQ-013,REQ-016 -> 4.1 -> T006"
+  - plan_item: "5.1"
+    source_requirements: ["REQ-009", "REQ-012", "REQ-015"]
+    tasks: ["T007"]
+    full_trace: "REQ-009,REQ-012,REQ-015 -> 5.1 -> T007"
+  - plan_item: "5.2"
+    source_requirements: ["REQ-009", "REQ-010", "REQ-012", "REQ-015"]
+    tasks: ["T008"]
+    full_trace: "REQ-009,REQ-010,REQ-012,REQ-015 -> 5.2 -> T008"
+  - plan_item: "6.1"
+    source_requirements: ["REQ-011", "REQ-012", "REQ-013"]
+    tasks: ["T009"]
+    full_trace: "REQ-011,REQ-012,REQ-013 -> 6.1 -> T009"
+  - plan_item: "7.1"
+    source_requirements: ["REQ-003", "REQ-004", "REQ-012", "REQ-013"]
+    tasks: ["T010"]
+    full_trace: "REQ-003,REQ-004,REQ-012,REQ-013 -> 7.1 -> T010"
+  - plan_item: "8.1"
+    source_requirements: ["REQ-001", "REQ-002", "REQ-003", "REQ-004", "REQ-005", "REQ-006", "REQ-007", "REQ-008", "REQ-009", "REQ-010", "REQ-011", "REQ-012", "REQ-013", "REQ-014", "REQ-015", "REQ-016"]
+    tasks: ["T011"]
+    full_trace: "REQ-001..REQ-016 -> 8.1 -> T011"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "T001 y las tareas de dominio quedan bloqueadas hasta aprobar el plan y los detalles faltantes de 003/004."
