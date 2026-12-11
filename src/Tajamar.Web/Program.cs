@@ -11,17 +11,24 @@ var connectionString = builder.Configuration.GetConnectionString("Tajamar")
 builder.Services.AddDbContext<TajamarDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddHealthChecks();
 
-if (builder.Environment.IsDevelopment())
+var accesoReal = AccesoReal.RegistrarSiConfigurado(builder.Services, builder.Configuration);
+var pilotoLocal = !accesoReal && builder.Environment.IsDevelopment();
+
+if (pilotoLocal)
 {
     AccesoDesarrollo.Registrar(builder.Services);
-    builder.Services.AddSignalR();
     builder.Services.AddScoped<ActualizacionesReservas>();
     RutasServicio.Registrar(builder.Services, builder.Configuration);
 }
 
+if (accesoReal || pilotoLocal)
+{
+    builder.Services.AddSignalR();
+}
+
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+if (pilotoLocal)
 {
     app.Use(async (context, next) =>
     {
@@ -36,13 +43,22 @@ if (app.Environment.IsDevelopment())
 
         await next(context);
     });
+}
+
+if (accesoReal || pilotoLocal)
+{
     app.UseAuthentication();
     app.UseAuthorization();
 }
 
 app.MapHealthChecks("/health");
 
-if (app.Environment.IsDevelopment())
+if (accesoReal)
+{
+    AccesoEndpoints.Mapear(app);
+}
+
+if (pilotoLocal)
 {
     var api = app.MapGroup("/api");
     api.MapPost("/desarrollo/sesion", AccesoDesarrollo.IniciarSesionAsync);
@@ -65,18 +81,23 @@ if (app.Environment.IsDevelopment())
         ParadasEndpoints.RechazarAsync);
 
     var solicitud = piloto.MapGroup("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}");
-    solicitud.MapGet("", SolicitudesEndpoints.ConsultarAsync);
     solicitud.MapPost("/aceptar", SolicitudesEndpoints.AceptarAsync);
     solicitud.MapPost("/rechazar", SolicitudesEndpoints.RechazarAsync);
     solicitud.MapPost("/retirar", SolicitudesEndpoints.RetirarAsync);
     solicitud.MapPost("/cancelar", SolicitudesEndpoints.CancelarAsync);
 
     var conversacion = piloto.MapGroup("/conversaciones/{conversacionId:int}");
-    conversacion.MapGet("", ConversacionesEndpoints.ConsultarAsync);
     conversacion.MapPost("/mensajes", ConversacionesEndpoints.EnviarAsync);
+}
+
+if (accesoReal || pilotoLocal)
+{
+    var consultas = app.MapGroup("/api").RequireAuthorization(Permisos.UsuarioActivo);
+    consultas.MapGet("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}", SolicitudesEndpoints.ConsultarAsync);
+    consultas.MapGet("/conversaciones/{conversacionId:int}", ConversacionesEndpoints.ConsultarAsync);
 
     app.MapHub<ReservasHub>("/hubs/reservas", opciones => opciones.CloseOnAuthenticationExpiration = true)
-        .RequireAuthorization(AccesoDesarrollo.PoliticaUsuarioActivo);
+        .RequireAuthorization(Permisos.UsuarioActivo);
 }
 
 app.Run();

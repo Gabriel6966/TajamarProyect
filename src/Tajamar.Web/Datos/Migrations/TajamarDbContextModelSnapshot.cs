@@ -22,6 +22,24 @@ namespace Tajamar.Web.Datos.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Tajamar.Web.Acceso.SesionAcceso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ExpiraEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("SesionesAcceso", (string)null);
+                });
+
             modelBuilder.Entity("Tajamar.Web.Reservas.AvisoCierre", b =>
                 {
                     b.Property<int>("Id")
@@ -306,13 +324,29 @@ namespace Tajamar.Web.Datos.Migrations
                     b.Property<bool>("Activo")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("IdUsuarioTajamar")
+                        .HasColumnType("int");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IdUsuarioTajamar")
+                        .IsUnique()
+                        .HasFilter("[IdUsuarioTajamar] IS NOT NULL");
+
                     b.ToTable("UsuariosPrueba");
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Acceso.SesionAcceso", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Tajamar.Web.Reservas.AvisoCierre", b =>

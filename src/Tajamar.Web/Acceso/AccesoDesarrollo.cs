@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Datos;
 
 namespace Tajamar.Web.Acceso;
@@ -24,7 +25,8 @@ internal static class AccesoDesarrollo
             return Results.NotFound();
         }
 
-        if (!await Permisos.EstaActivoAsync(db, sesion.UsuarioId, cancellationToken))
+        if (!await db.UsuariosPrueba.AnyAsync(usuario =>
+                usuario.Id == sesion.UsuarioId && usuario.Activo && usuario.IdUsuarioTajamar == null, cancellationToken))
         {
             return Results.Forbid();
         }

@@ -3,6 +3,7 @@ namespace Tajamar.Web.Reservas;
 public sealed class UsuarioPrueba
 {
     public int Id { get; set; }
+    public int? IdUsuarioTajamar { get; set; }
     public required string Nombre { get; set; }
     public bool Activo { get; set; }
 }
