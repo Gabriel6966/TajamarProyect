@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.WebSockets;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -13,6 +14,38 @@ namespace Tajamar.IntegrationTests;
 
 public sealed partial class SolicitudesSqlServerTests
 {
+    [Fact]
+    public async Task TokenEnQuerySoloSeAceptaEnElHubYRevalidaQueElUsuarioSigaActivo()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = aplicacion.CreateClient();
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var usuario = await db.UsuariosPrueba.SingleAsync(u => u.Id == inactivoId);
+            usuario.Activo = true;
+            await db.SaveChangesAsync();
+        }
+
+        await IniciarSesionAsync(cliente, inactivoId);
+        var token = cliente.DefaultRequestHeaders.Authorization?.Parameter
+            ?? throw new InvalidOperationException("La sesión de prueba no devolvió un token.");
+
+        using var clienteAnonimo = aplicacion.CreateClient();
+        using var accesoApi = await clienteAnonimo.GetAsync(
+            $"/api/trayectos?access_token={Uri.EscapeDataString(token)}");
+        Assert.Equal(HttpStatusCode.Unauthorized, accesoApi.StatusCode);
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            await db.UsuariosPrueba.Where(u => u.Id == inactivoId)
+                .ExecuteUpdateAsync(cambios => cambios.SetProperty(u => u.Activo, false));
+        }
+
+        await Assert.ThrowsAsync<WebSocketException>(
+            () => EscuchaReservas.ConectarAsync(cliente));
+    }
+
     [Fact]
     public async Task UltimaPlazaCierraLasDemasSolicitudesYAvisaUnaVezACadaViajero()
     {
@@ -313,11 +346,16 @@ public sealed partial class SolicitudesSqlServerTests
 
         private EscuchaReservas(HttpClient cliente)
         {
+            var token = cliente.DefaultRequestHeaders.Authorization?.Parameter
+                ?? throw new InvalidOperationException("La sesión de prueba no devolvió un token.");
+            var hubUrl = new Uri(
+                cliente.BaseAddress!,
+                $"/hubs/reservas?access_token={Uri.EscapeDataString(token)}");
             conexion = new HubConnectionBuilder()
-                .WithUrl(new Uri(cliente.BaseAddress!, "/hubs/reservas"), opciones =>
+                .WithUrl(hubUrl, opciones =>
                 {
-                    opciones.Transports = HttpTransportType.LongPolling;
-                    opciones.AccessTokenProvider = () => Task.FromResult(cliente.DefaultRequestHeaders.Authorization?.Parameter);
+                    opciones.Transports = HttpTransportType.WebSockets;
+                    opciones.SkipNegotiation = true;
                 })
                 .Build();
             conexion.On<AvisoRecibido>("SolicitudCerrada", aviso => { Cierres.Writer.TryWrite(aviso); });
