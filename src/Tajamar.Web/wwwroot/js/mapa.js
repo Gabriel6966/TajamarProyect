@@ -1,1 +1,713 @@
-// Leaflet y OpenStreetMap.
+// Leaflet, OpenStreetMap, filtros, publicación, solicitud y paradas para trayectos.html.
+import {
+  aceptarParada,
+  buscarTrayectos,
+  cancelarTrayecto,
+  consultarAvisosCierres,
+  consultarTrayecto,
+  crearSolicitud,
+  obtenerSesion,
+  proponerParada,
+  publicarTrayecto,
+  rechazarParada,
+  registrarConversacionEnSesion,
+  registrarSolicitudEnSesion
+} from "./api.js";
+import {
+  conectarHubReservas,
+  crearElementoTexto,
+  formatearFecha,
+  mostrarAviso,
+  vincularBarraSesion
+} from "./ui.js";
+
+const avisoGlobal = document.getElementById("aviso-global");
+const estadoTiempoReal = document.getElementById("estado-tiempo-real");
+const listaTrayectosEl = document.getElementById("lista-trayectos");
+const detalleContenidoEl = document.getElementById("detalle-contenido");
+const listaAvisosEl = document.getElementById("lista-avisos");
+const modoClicSelect = document.getElementById("modo-clic-mapa");
+
+let mapa = null;
+let capaResultados = null;
+let capaDetalle = null;
+let trayectoSeleccionadoId = null;
+let ultimaLista = [];
+let conexionHub = null;
+
+function inicializarFechaPorDefecto() {
+  const inputSalida = document.getElementById("pub-salida");
+  const manana = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  manana.setMinutes(0, 0, 0);
+  const localIso = new Date(manana.getTime() - manana.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+  inputSalida.value = localIso;
+}
+
+function inicializarMapa() {
+  if (typeof window.L === "undefined") {
+    const contenedor = document.getElementById("mapa");
+    contenedor.textContent = "No se pudo cargar Leaflet. Comprueba tu conexión para ver el mapa.";
+    return;
+  }
+
+  mapa = window.L.map("mapa").setView([40.4168, -3.7038], 11);
+  window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(mapa);
+
+  capaResultados = window.L.layerGroup().addTo(mapa);
+  capaDetalle = window.L.layerGroup().addTo(mapa);
+
+  mapa.on("click", evento => {
+    const lat = evento.latlng.lat.toFixed(6);
+    const lon = evento.latlng.lng.toFixed(6);
+    const modo = modoClicSelect.value;
+
+    if (modo === "origen") {
+      document.getElementById("pub-origen-lat").value = lat;
+      document.getElementById("pub-origen-lon").value = lon;
+      mostrarAviso(avisoGlobal, "info", `Origen seleccionado en mapa (${lat}, ${lon}).`);
+    } else if (modo === "destino") {
+      document.getElementById("pub-destino-lat").value = lat;
+      document.getElementById("pub-destino-lon").value = lon;
+      mostrarAviso(avisoGlobal, "info", `Destino seleccionado en mapa (${lat}, ${lon}).`);
+    } else if (modo === "parada") {
+      const latInput = document.getElementById("parada-lat");
+      const lonInput = document.getElementById("parada-lon");
+      if (latInput && lonInput) {
+        latInput.value = lat;
+        lonInput.value = lon;
+        mostrarAviso(avisoGlobal, "info", `Parada seleccionada en mapa (${lat}, ${lon}).`);
+      } else {
+        mostrarAviso(avisoGlobal, "info", "Abre un trayecto que admita paradas para rellenar su punto.");
+      }
+    }
+  });
+}
+
+function dibujarResultadosEnMapa(trayectos) {
+  if (!mapa || !capaResultados) {
+    return;
+  }
+
+  capaResultados.clearLayers();
+  for (const trayecto of trayectos) {
+    if (trayecto.origenLatitud != null && trayecto.origenLongitud != null) {
+      const marcador = window.L.circleMarker(
+        [trayecto.origenLatitud, trayecto.origenLongitud],
+        { radius: 8, color: "#314b78", fillColor: "#527c58", fillOpacity: 0.85 }
+      );
+      marcador.bindTooltip(
+        `${trayecto.origenZona ?? "Zona aproximada"} · ${trayecto.plazasLibres} plazas`
+      );
+      marcador.on("click", () => cargarDetalleTrayecto(trayecto.id));
+      marcador.addTo(capaResultados);
+    }
+  }
+}
+
+function dibujarDetalleEnMapa(detalle) {
+  if (!mapa || !capaDetalle) {
+    return;
+  }
+
+  capaDetalle.clearLayers();
+  const puntos = [];
+
+  if (detalle.origenLatitud != null && detalle.origenLongitud != null) {
+    const pOrigen = [detalle.origenLatitud, detalle.origenLongitud];
+    puntos.push(pOrigen);
+    window.L.marker(pOrigen).bindTooltip(`Origen aproximado: ${detalle.origenZona ?? "Madrid"}`).addTo(capaDetalle);
+  }
+
+  if (detalle.destinoLatitud != null && detalle.destinoLongitud != null) {
+    const pDestino = [detalle.destinoLatitud, detalle.destinoLongitud];
+    puntos.push(pDestino);
+    window.L.marker(pDestino).bindTooltip("Destino aproximado").addTo(capaDetalle);
+  }
+
+  if (detalle.rutaGeoJson) {
+    try {
+      const geo = JSON.parse(detalle.rutaGeoJson);
+      window.L.geoJSON(geo, {
+        style: { color: "#314b78", weight: 4, opacity: 0.85 }
+      }).addTo(capaDetalle);
+    } catch {
+      // Ignora geometrías no válidas sin romper la vista.
+    }
+  }
+
+  if (Array.isArray(detalle.paradas)) {
+    for (const parada of detalle.paradas) {
+      const p = [parada.latitud, parada.longitud];
+      puntos.push(p);
+      window.L.circleMarker(p, {
+        radius: 7,
+        color: parada.estado === "Aceptada" ? "#184429" : "#4651c5",
+        fillColor: parada.estado === "Aceptada" ? "#527c58" : "#a9ceae",
+        fillOpacity: 0.9
+      })
+        .bindTooltip(`Parada (${parada.estado}): ${parada.zonaAproximada}`)
+        .addTo(capaDetalle);
+    }
+  }
+
+  if (puntos.length > 0) {
+    mapa.fitBounds(window.L.latLngBounds(puntos), { padding: [30, 30], maxZoom: 13 });
+  }
+}
+
+function renderizarListaTrayectos(trayectos) {
+  ultimaLista = trayectos;
+  listaTrayectosEl.replaceChildren();
+
+  if (!obtenerSesion()) {
+    listaTrayectosEl.appendChild(
+      crearElementoTexto("li", "Inicia sesión arriba para buscar trayectos disponibles.", "texto-suave")
+    );
+    dibujarResultadosEnMapa([]);
+    return;
+  }
+
+  if (trayectos.length === 0) {
+    listaTrayectosEl.appendChild(
+      crearElementoTexto("li", "No hay trayectos publicados que cumplan los filtros.", "texto-suave")
+    );
+    dibujarResultadosEnMapa([]);
+    return;
+  }
+
+  for (const trayecto of trayectos) {
+    const li = document.createElement("li");
+    li.className =
+      trayecto.id === trayectoSeleccionadoId ? "item-lista seleccionado" : "item-lista";
+
+    const titulo = crearElementoTexto(
+      "strong",
+      `Trayecto #${trayecto.id} · ${trayecto.origenZona ?? "Sin zona"} (${trayecto.sentido})`
+    );
+    const meta = crearElementoTexto(
+      "p",
+      `Salida: ${formatearFecha(trayecto.salida)} · Plazas libres: ${trayecto.plazasLibres} · ` +
+        `Paradas: ${trayecto.admiteParadas ? "Sí" : "No"}` +
+        (trayecto.duracionEstimadaMinutos != null
+          ? ` · Duración aprox.: ${trayecto.duracionEstimadaMinutos} min`
+          : ""),
+      "texto-suave"
+    );
+
+    const acciones = document.createElement("div");
+    acciones.className = "acciones";
+    acciones.style.marginTop = ".5rem";
+
+    const btnVer = crearElementoTexto("button", "Ver detalle y mapa", "boton");
+    btnVer.type = "button";
+    btnVer.addEventListener("click", () => cargarDetalleTrayecto(trayecto.id));
+    acciones.appendChild(btnVer);
+
+    li.append(titulo, meta, acciones);
+    listaTrayectosEl.appendChild(li);
+  }
+
+  dibujarResultadosEnMapa(trayectos);
+}
+
+function renderizarDetalleTrayecto(detalle) {
+  detalleContenidoEl.replaceChildren();
+
+  if (!detalle) {
+    detalleContenidoEl.appendChild(
+      crearElementoTexto(
+        "p",
+        "Selecciona un trayecto de la lista o introduce su ID para consultar ruta, paradas y solicitar plaza.",
+        "texto-suave"
+      )
+    );
+    return;
+  }
+
+  const sesion = obtenerSesion();
+  const esConductor = sesion ? detalle.conductorId === sesion.usuarioId : false;
+
+  const cabecera = crearElementoTexto(
+    "h3",
+    `Trayecto #${detalle.id} · ${detalle.origenZona ?? "Madrid"} (${detalle.sentido})`
+  );
+  cabecera.style.margin = "0";
+
+  const estadoTexto = detalle.cancelado
+    ? "Cancelado por el conductor"
+    : detalle.plazasLibres <= 0
+      ? "Completo"
+      : "Publicado";
+  const resumen = crearElementoTexto(
+    "p",
+    `Estado: ${estadoTexto} · Salida: ${formatearFecha(detalle.salida)} · ` +
+      `Plazas libres: ${detalle.plazasLibres} · Paradas: ${detalle.admiteParadas ? "Admite" : "No admite"}` +
+      (detalle.duracionEstimadaMinutos != null
+        ? ` · Duración aprox.: ${detalle.duracionEstimadaMinutos} min`
+        : ""),
+    "texto-suave"
+  );
+
+  const coords = crearElementoTexto(
+    "p",
+    `Origen aprox.: (${detalle.origenLatitud ?? "-"}, ${detalle.origenLongitud ?? "-"}) · ` +
+      `Destino aprox.: (${detalle.destinoLatitud ?? "-"}, ${detalle.destinoLongitud ?? "-"})`,
+    "texto-suave"
+  );
+
+  const acciones = document.createElement("div");
+  acciones.className = "acciones";
+
+  if (!esConductor && !detalle.cancelado) {
+    const btnSolicitar = crearElementoTexto("button", "Solicitar plaza", "boton boton-verde");
+    btnSolicitar.type = "button";
+    btnSolicitar.addEventListener("click", async () => {
+      try {
+        const res = await crearSolicitud(detalle.id);
+        registrarSolicitudEnSesion({
+          trayectoId: detalle.id,
+          solicitudId: res.solicitudId,
+          conversacionId: res.conversacionId,
+          estado: res.estado
+        });
+        mostrarAviso(
+          avisoGlobal,
+          "ok",
+          `Solicitud #${res.solicitudId} creada (${res.estado}). Se abrió el chat privado #${res.conversacionId}.`
+        );
+        await cargarDetalleTrayecto(detalle.id);
+      } catch (error) {
+        mostrarAviso(avisoGlobal, "error", error.message);
+      }
+    });
+    acciones.appendChild(btnSolicitar);
+  }
+
+  if (esConductor && !detalle.cancelado) {
+    const btnCancelar = crearElementoTexto("button", "Cancelar trayecto", "boton boton-peligro");
+    btnCancelar.type = "button";
+    btnCancelar.addEventListener("click", async () => {
+      try {
+        const res = await cancelarTrayecto(detalle.id);
+        mostrarAviso(
+          avisoGlobal,
+          "ok",
+          `Trayecto #${res.trayectoId} cancelado. Solicitudes afectadas: ${res.solicitudesCerradas}.`
+        );
+        await Promise.all([cargarTrayectos(), cargarDetalleTrayecto(detalle.id), cargarAvisos()]);
+      } catch (error) {
+        mostrarAviso(avisoGlobal, "error", error.message);
+      }
+    });
+    acciones.appendChild(btnCancelar);
+  }
+
+  if (detalle.grupoId) {
+    registrarConversacionEnSesion({
+      conversacionId: detalle.grupoId,
+      etiqueta: `Grupo · Trayecto #${detalle.id}`,
+      trayectoId: detalle.id,
+      solicitudId: null
+    });
+    const enlaceGrupo = crearElementoTexto("a", `Abrir chat de grupo (#${detalle.grupoId})`, "boton");
+    enlaceGrupo.href = `/chat.html?conversacionId=${detalle.grupoId}&trayectoId=${detalle.id}`;
+    acciones.appendChild(enlaceGrupo);
+  }
+
+  const enlaceChat = crearElementoTexto("a", "Ir a Chat y solicitudes", "boton boton-secundario");
+  enlaceChat.href = `/chat.html?trayectoId=${detalle.id}`;
+  acciones.appendChild(enlaceChat);
+
+  detalleContenidoEl.append(cabecera, resumen, coords, acciones);
+
+  // Paradas registradas visibles según permiso del usuario.
+  const tituloParadas = crearElementoTexto("h4", "Paradas del trayecto");
+  tituloParadas.style.margin = ".5rem 0 0 0";
+  detalleContenidoEl.appendChild(tituloParadas);
+
+  const listaParadas = document.createElement("ul");
+  listaParadas.className = "lista-items";
+  if (!Array.isArray(detalle.paradas) || detalle.paradas.length === 0) {
+    listaParadas.appendChild(
+      crearElementoTexto("li", "No hay paradas visibles en este trayecto.", "texto-suave")
+    );
+  } else {
+    for (const parada of detalle.paradas) {
+      const item = document.createElement("li");
+      item.className = "item-lista";
+      item.appendChild(
+        crearElementoTexto(
+          "strong",
+          `Parada #${parada.id} · ${parada.zonaAproximada} (${parada.estado})`
+        )
+      );
+      item.appendChild(
+        crearElementoTexto(
+          "p",
+          `Solicitud #${parada.solicitudId} · (${parada.latitud}, ${parada.longitud})` +
+            (parada.orden != null ? ` · Orden ${parada.orden}` : ""),
+          "texto-suave"
+        )
+      );
+
+      if (esConductor && parada.estado === "Propuesta" && !detalle.cancelado) {
+        const contBotones = document.createElement("div");
+        contBotones.className = "acciones";
+        contBotones.style.marginTop = ".5rem";
+
+        const btnAceptar = crearElementoTexto("button", "Aceptar parada", "boton boton-verde");
+        btnAceptar.type = "button";
+        btnAceptar.addEventListener("click", async () => {
+          try {
+            const res = await aceptarParada(detalle.id, parada.id);
+            mostrarAviso(
+              avisoGlobal,
+              "ok",
+              `Parada #${res.id} aceptada (${res.estadoRuta}).`
+            );
+            await cargarDetalleTrayecto(detalle.id);
+          } catch (error) {
+            mostrarAviso(avisoGlobal, "error", error.message);
+          }
+        });
+
+        const btnRechazar = crearElementoTexto("button", "Rechazar parada", "boton boton-peligro");
+        btnRechazar.type = "button";
+        btnRechazar.addEventListener("click", async () => {
+          try {
+            const res = await rechazarParada(detalle.id, parada.id);
+            mostrarAviso(avisoGlobal, "info", `Parada #${res.id} rechazada.`);
+            await cargarDetalleTrayecto(detalle.id);
+          } catch (error) {
+            mostrarAviso(avisoGlobal, "error", error.message);
+          }
+        });
+
+        contBotones.append(btnAceptar, btnRechazar);
+        item.appendChild(contBotones);
+      }
+
+      listaParadas.appendChild(item);
+    }
+  }
+  detalleContenidoEl.appendChild(listaParadas);
+
+  if (!esConductor && detalle.admiteParadas && !detalle.cancelado) {
+    const tituloProp = crearElementoTexto("h4", "Proponer parada sobre tu solicitud");
+    tituloProp.style.margin = ".5rem 0 0 0";
+
+    const formParada = document.createElement("form");
+    formParada.className = "pila";
+
+    const fila = document.createElement("div");
+    fila.className = "fila-campos";
+
+    const gSol = document.createElement("div");
+    gSol.className = "grupo-campo";
+    const lSol = crearElementoTexto("label", "Solicitud ID *");
+    lSol.htmlFor = "parada-solicitud-id";
+    const iSol = document.createElement("input");
+    iSol.id = "parada-solicitud-id";
+    iSol.className = "campo";
+    iSol.type = "number";
+    iSol.min = "1";
+    iSol.required = true;
+    gSol.append(lSol, iSol);
+
+    const gZona = document.createElement("div");
+    gZona.className = "grupo-campo";
+    const lZona = crearElementoTexto("label", "Zona aproximada *");
+    lZona.htmlFor = "parada-zona";
+    const iZona = document.createElement("input");
+    iZona.id = "parada-zona";
+    iZona.className = "campo";
+    iZona.type = "text";
+    iZona.maxLength = 120;
+    iZona.required = true;
+    iZona.placeholder = "Ej. Méndez Álvaro";
+    gZona.append(lZona, iZona);
+
+    const gLat = document.createElement("div");
+    gLat.className = "grupo-campo";
+    const lLat = crearElementoTexto("label", "Latitud *");
+    lLat.htmlFor = "parada-lat";
+    const iLat = document.createElement("input");
+    iLat.id = "parada-lat";
+    iLat.className = "campo";
+    iLat.type = "number";
+    iLat.step = "0.000001";
+    iLat.value = "40.395500";
+    iLat.required = true;
+    gLat.append(lLat, iLat);
+
+    const gLon = document.createElement("div");
+    gLon.className = "grupo-campo";
+    const lLon = crearElementoTexto("label", "Longitud *");
+    lLon.htmlFor = "parada-lon";
+    const iLon = document.createElement("input");
+    iLon.id = "parada-lon";
+    iLon.className = "campo";
+    iLon.type = "number";
+    iLon.step = "0.000001";
+    iLon.value = "-3.677500";
+    iLon.required = true;
+    gLon.append(lLon, iLon);
+
+    fila.append(gSol, gZona, gLat, gLon);
+
+    const btnProponer = crearElementoTexto("button", "Proponer parada", "boton boton-verde");
+    btnProponer.type = "submit";
+    formParada.append(fila, btnProponer);
+
+    formParada.addEventListener("submit", async evento => {
+      evento.preventDefault();
+      try {
+        const res = await proponerParada(detalle.id, Number(iSol.value), {
+          latitud: Number(iLat.value),
+          longitud: Number(iLon.value),
+          zonaAproximada: iZona.value
+        });
+        mostrarAviso(avisoGlobal, "ok", `Parada #${res.id} propuesta (${res.estado}).`);
+        await cargarDetalleTrayecto(detalle.id);
+      } catch (error) {
+        mostrarAviso(avisoGlobal, "error", error.message);
+      }
+    });
+
+    detalleContenidoEl.append(tituloProp, formParada);
+  }
+
+  dibujarDetalleEnMapa(detalle);
+}
+
+async function cargarTrayectos() {
+  if (!obtenerSesion()) {
+    renderizarListaTrayectos([]);
+    return;
+  }
+
+  const filtros = {
+    sentido: document.getElementById("filtro-sentido").value,
+    fecha: document.getElementById("filtro-fecha").value,
+    zona: document.getElementById("filtro-zona").value.trim(),
+    eventoId: document.getElementById("filtro-evento-id").value,
+    soloTajamar: document.getElementById("filtro-solo-tajamar").checked ? "true" : ""
+  };
+
+  if (document.getElementById("filtro-area-mapa").checked && mapa) {
+    const limites = mapa.getBounds();
+    filtros.minLat = limites.getSouth().toFixed(6);
+    filtros.maxLat = limites.getNorth().toFixed(6);
+    filtros.minLon = limites.getWest().toFixed(6);
+    filtros.maxLon = limites.getEast().toFixed(6);
+  }
+
+  try {
+    const trayectos = await buscarTrayectos(filtros);
+    renderizarListaTrayectos(trayectos);
+  } catch (error) {
+    mostrarAviso(avisoGlobal, "error", error.message);
+  }
+}
+
+async function cargarDetalleTrayecto(trayectoId) {
+  if (!obtenerSesion() || !trayectoId) {
+    return;
+  }
+
+  trayectoSeleccionadoId = Number(trayectoId);
+  renderizarListaTrayectos(ultimaLista);
+  try {
+    const detalle = await consultarTrayecto(trayectoSeleccionadoId);
+    renderizarDetalleTrayecto(detalle);
+  } catch (error) {
+    renderizarDetalleTrayecto(null);
+    mostrarAviso(avisoGlobal, "error", error.message);
+  }
+}
+
+async function cargarAvisos() {
+  listaAvisosEl.replaceChildren();
+  if (!obtenerSesion()) {
+    listaAvisosEl.appendChild(
+      crearElementoTexto("li", "Conecta una sesión para consultar tus avisos.", "texto-suave")
+    );
+    return;
+  }
+
+  try {
+    const avisos = await consultarAvisosCierres();
+    if (!Array.isArray(avisos) || avisos.length === 0) {
+      listaAvisosEl.appendChild(
+        crearElementoTexto("li", "No tienes avisos de cierres o cancelaciones.", "texto-suave")
+      );
+      return;
+    }
+
+    for (const aviso of avisos) {
+      const li = document.createElement("li");
+      li.className = "item-lista";
+      li.appendChild(
+        crearElementoTexto(
+          "strong",
+          `Aviso #${aviso.id} · Trayecto #${aviso.trayectoId} · Solicitud #${aviso.solicitudId}`
+        )
+      );
+      li.appendChild(
+        crearElementoTexto("p", `Registrado: ${formatearFecha(aviso.creadoEn)}`, "texto-suave")
+      );
+      listaAvisosEl.appendChild(li);
+    }
+  } catch (error) {
+    mostrarAviso(avisoGlobal, "error", error.message);
+  }
+}
+
+async function iniciarTiempoReal() {
+  if (conexionHub) {
+    try {
+      await conexionHub.stop();
+    } catch {
+      // Sin efecto si ya estaba cerrada.
+    }
+    conexionHub = null;
+  }
+
+  conexionHub = await conectarHubReservas({
+    alCambiarEstado: texto => {
+      estadoTiempoReal.textContent = texto;
+    },
+    alReconectar: async () => {
+      await Promise.all([
+        cargarTrayectos(),
+        trayectoSeleccionadoId ? cargarDetalleTrayecto(trayectoSeleccionadoId) : Promise.resolve(),
+        cargarAvisos()
+      ]);
+    },
+    manejadores: {
+      RutaActualizada: async evento => {
+        mostrarAviso(
+          avisoGlobal,
+          "info",
+          `Ruta actualizada en el trayecto #${evento.trayectoId} (${evento.estadoRuta}).`
+        );
+        await cargarTrayectos();
+        if (trayectoSeleccionadoId === evento.trayectoId) {
+          await cargarDetalleTrayecto(evento.trayectoId);
+        }
+      },
+      TrayectoCancelado: async evento => {
+        mostrarAviso(
+          avisoGlobal,
+          "info",
+          `El conductor ha cancelado el trayecto #${evento.trayectoId}.`
+        );
+        await Promise.all([cargarTrayectos(), cargarAvisos()]);
+        if (trayectoSeleccionadoId === evento.trayectoId) {
+          await cargarDetalleTrayecto(evento.trayectoId);
+        }
+      },
+      SolicitudAceptada: async evento => {
+        mostrarAviso(
+          avisoGlobal,
+          "ok",
+          `Tu solicitud #${evento.solicitudId} ha sido aceptada (grupo #${evento.grupoId}).`
+        );
+        if (trayectoSeleccionadoId === evento.trayectoId) {
+          await cargarDetalleTrayecto(evento.trayectoId);
+        }
+      },
+      SolicitudCerrada: async evento => {
+        mostrarAviso(
+          avisoGlobal,
+          "info",
+          `La solicitud #${evento.solicitudId} del trayecto #${evento.trayectoId} se ha cerrado.`
+        );
+        await cargarAvisos();
+      }
+    }
+  });
+}
+
+document.getElementById("form-filtros").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  mostrarAviso(avisoGlobal, "info", "");
+  await cargarTrayectos();
+});
+
+document.getElementById("btn-limpiar-filtros").addEventListener("click", async () => {
+  document.getElementById("form-filtros").reset();
+  mostrarAviso(avisoGlobal, "info", "");
+  await cargarTrayectos();
+});
+
+document.getElementById("form-abrir-trayecto").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const id = Number(document.getElementById("detalle-id-manual").value);
+  if (id > 0) {
+    await cargarDetalleTrayecto(id);
+  }
+});
+
+document.getElementById("form-publicar").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  mostrarAviso(avisoGlobal, "info", "");
+  const salidaBruta = document.getElementById("pub-salida").value;
+  const salidaIso = salidaBruta ? new Date(salidaBruta).toISOString() : "";
+
+  try {
+    const creado = await publicarTrayecto({
+      capacidad: Number(document.getElementById("pub-capacidad").value),
+      salida: salidaIso,
+      sentido: Number(document.getElementById("pub-sentido").value),
+      eventoId: null,
+      admiteParadas: document.getElementById("pub-admite-paradas").checked,
+      origenZona: document.getElementById("pub-origen-zona").value,
+      origenLatitud: Number(document.getElementById("pub-origen-lat").value),
+      origenLongitud: Number(document.getElementById("pub-origen-lon").value),
+      destinoLatitud: Number(document.getElementById("pub-destino-lat").value),
+      destinoLongitud: Number(document.getElementById("pub-destino-lon").value)
+    });
+
+    mostrarAviso(
+      avisoGlobal,
+      "ok",
+      `Trayecto #${creado.id} publicado (${creado.sentido}, ${creado.origenZona}).`
+    );
+    await Promise.all([cargarTrayectos(), cargarDetalleTrayecto(creado.id)]);
+  } catch (error) {
+    mostrarAviso(avisoGlobal, "error", error.message);
+  }
+});
+
+document.getElementById("btn-refrescar-avisos").addEventListener("click", cargarAvisos);
+
+inicializarFechaPorDefecto();
+inicializarMapa();
+
+vincularBarraSesion({
+  formulario: document.getElementById("form-sesion"),
+  inputUsuarioId: document.getElementById("sesion-usuario-id"),
+  botonCerrar: document.getElementById("btn-cerrar-sesion"),
+  estadoElemento: document.getElementById("estado-sesion"),
+  avisoElemento: avisoGlobal,
+  alCambiarSesion: async sesion => {
+    trayectoSeleccionadoId = null;
+    renderizarDetalleTrayecto(null);
+    await Promise.all([cargarTrayectos(), cargarAvisos(), iniciarTiempoReal()]);
+    if (!sesion && capaDetalle) {
+      capaDetalle.clearLayers();
+    }
+  }
+});
+
+if (obtenerSesion()) {
+  await Promise.all([cargarTrayectos(), cargarAvisos(), iniciarTiempoReal()]);
+} else {
+  renderizarListaTrayectos([]);
+}

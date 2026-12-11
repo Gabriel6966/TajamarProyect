@@ -211,9 +211,9 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
             var trayecto = await db.Trayectos.SingleAsync(t => t.Id == trayectoId);
             Assert.True(trayecto.Cancelado);
             Assert.False(trayecto.Publicado);
-            Assert.Equal(EstadoSolicitud.Cerrada,
+            Assert.Equal(EstadoSolicitud.Cancelada,
                 await db.Solicitudes.Where(s => s.Id == aceptadaId).Select(s => s.Estado).SingleAsync());
-            Assert.Equal(EstadoSolicitud.Cerrada,
+            Assert.Equal(EstadoSolicitud.Cancelada,
                 await db.Solicitudes.Where(s => s.Id == pendienteId).Select(s => s.Estado).SingleAsync());
             Assert.All(await db.AvisosCierre.OrderBy(a => a.SolicitudId).ToListAsync(), aviso =>
                 Assert.Contains((aviso.SolicitudId, aviso.DestinatarioId),

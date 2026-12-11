@@ -115,7 +115,7 @@ internal static class PublicacionEndpoints
 
         foreach (var solicitud in solicitudesAfectadas)
         {
-            solicitud.Estado = EstadoSolicitud.Cerrada;
+            solicitud.Estado = EstadoSolicitud.Cancelada;
             db.AvisosCierre.Add(new AvisoCierre
             {
                 SolicitudId = solicitud.Id,
