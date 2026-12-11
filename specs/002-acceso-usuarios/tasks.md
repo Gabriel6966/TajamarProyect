@@ -10,9 +10,10 @@ Leer primero la especificación y el plan técnico. Cada tarea de código comien
 
 - [x] T004 **Documentar el contrato de acceso real.** En la prueba manual en Swagger, un alumno activo inició sesión y la consulta de su perfil devolvió HTTP `200`. [Contrato y evidencia](plan.md#confirmaciones-para-el-acceso-real).
 
-## En revisión
+## Estado de la implementación
 
-- [ ] T003 **Identidad y permisos comunes.** Implementación local y pruebas listas para revisión. La aplicación de la política a una operación administrativa real queda pendiente de T012. [Comprobaciones de T003](#comprobaciones-de-t003).
+- [x] T003 **Identidad y permisos comunes.** Fusionada en `dev` en `85092ca`. La prueba de una operación administrativa real corresponde a T012. [PR #13](https://github.com/Gabriel6966/TajamarProyect/pull/13) · [Comprobaciones de T003](#comprobaciones-de-t003).
+- [ ] T005 **Acceso real.** Implementación local y comprobaciones automatizada y manual de AC-05 completadas. Pendiente de revisión y fusión. [Comprobaciones de T005](#comprobaciones-de-t005).
 
 ## Tareas y evidencias previstas
 
@@ -23,8 +24,8 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 | T002 | Documentar la identidad interna, los consumidores y la matriz aprobada por Gabriel. | T001, revisión y fusión del diseño en `dev` cumplidas en el PR #8. | AC-01 a AC-03. Revisión documental aprobada y fusionada en el PR #10. Identificador, nombre, estado y rol descritos en el contrato interno. |
 | T003 | Identidad y políticas comunes en `Acceso/`. Leer el actor y el rol reconocido de la sesión autenticada y comprobar el estado activo en SQL Server. La sesión de desarrollo emite solo el identificador y los roles de prueba se proporcionan en el host de integración. | T002 documentada y fusionada. | AC-01, AC-02 y AC-04 comprobados. AC-03 comprobado en las políticas del servidor y en los recursos existentes. [Comprobaciones de T003](#comprobaciones-de-t003). |
 | T004 | Obtener y registrar las confirmaciones de Tajamar para integrar el acceso real. | T001. Puede avanzar por separado del acceso local. | AC-05. [Contrato de la API y prueba manual](plan.md#confirmaciones-para-el-acceso-real), sin datos de credenciales. |
-| T005 | Pendiente. Integrar el inicio y cierre de la sesión real en `Acceso/` y concretar el vínculo de la identidad externa con el `UsuarioId` interno. | T003 pendiente y contrato de T004 documentado. | AC-05. En el entorno autorizado, evidencia de inicio válido para una cuenta activa, rechazo por autenticación inválida o falta de actividad y cierre efectivo. |
-| T006 | Conectar `login.html` y revisar su recorrido con David. | T005 y coordinación de la pantalla. | AC-06. Registro del recorrido con teclado, errores, destino al entrar y acceso protegido tras el cierre de sesión. |
+| T005 | Integrar el inicio y cierre reales en Acceso/, la vinculación única con el UsuarioId interno y la sesión revocable en SQL. | T003 fusionada, contrato de T004 documentado y migración aprobada con Adriana. | AC-05. Pruebas automatizadas con proveedor simulado y comprobación manual con la API de pruebas real superadas. [Resultados](#comprobaciones-de-t005). |
+| T006 | Conectar el acceso en Angular y revisar el recorrido con David. | T005 validada y coordinación de la pantalla. | AC-06. Registro del recorrido con teclado, errores, destino al entrar y acceso protegido tras el cierre de sesión. |
 | T007 | Aplicar la decisión de desactivación a sesiones y conexiones abiertas. | T003 y D01. La variante de sesión real requiere T005. | AC-07. Secuencia reproducible con la misma sesión antes y después de la desactivación, nueva petición y reconexión. |
 | T008 | Aplicar y verificar el tratamiento acordado para las reservas de la cuenta desactivada. | T003, D02 y coordinación con Álvaro. | AC-08. Estados y aforo antes y después para solicitudes pendientes y aceptadas, como conductor y como viajero. |
 | T009 | Aplicar y verificar el tratamiento acordado para el chat abierto y su historial. | T007, D03 y coordinación con Álvaro. Considerar T008 si la decisión sobre reservas cambia las membresías. | AC-09. Lectura, envío, recepción e historial desde las cuentas afectadas y las aún autorizadas. |
@@ -67,6 +68,23 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 | AC-03 | En el servicio de autorización se concedió la política administrativa solo al administrador activo con rol reconocido. Alumno y Profesor pudieron solicitar y consultar su conversación. Un administrador ajeno recibió `403` al intentar aceptar la solicitud y `404` al leer o escribir en el chat. La sesión de desarrollo ignoró el rol presentado por el cliente. Queda por probar una operación HTTP administrativa real cuando se incorpore en T012. |
 | AC-04 | El inicio local en `Development` desde loopback obtuvo `200` con el ID existente. En `Production` y desde una IP fuera de loopback en `Development` obtuvo `404`. |
 
+## Comprobaciones de T005
+
+- Rama `feat/002-t005-acceso-real` creada desde `dev` limpio en `85092cae4c63145d616be6e39305d774d6cdac39`, verificado también en `origin/dev`. Gabriel aprobó la integración y confirmó el visto bueno de Adriana a la migración. [Decisiones de T005](plan.md#integración-t005).
+- `dotnet build Tajamar.slnx --no-restore` pasó con 0 avisos y 0 errores. `dotnet test Tajamar.slnx --no-restore --filter "FullyQualifiedName~AccesoRealTests"` pasó 18 de 18 casos. La suite completa con `dotnet test Tajamar.slnx --no-build --no-restore` pasó 85 de 85 casos, sin fallos ni omisiones. Se usaron bases temporales en `MSSQLLocalDB`. Pasó `git diff --check`. [Pruebas de T005](../../tests/Tajamar.IntegrationTests/AccesoRealTests.cs).
+
+| Criterio | Resultado observado |
+|---|---|
+| AC-05 · Intercambio e identidad | El proveedor simulado recibió el inicio y la consulta de perfil por separado. Una cuenta activa obtuvo `204` y los dos recursos propios respondieron `200` con el mismo actor interno. Cuatro accesos concurrentes y uno posterior usaron una sola cuenta nueva. Una coincidencia numérica con un ID del piloto conservó ambas cuentas separadas. |
+| AC-05 · Rechazos | Credenciales incorrectas, cuenta inactiva y token rechazado o caducado devolvieron `401`. Perfiles ausentes o inválidos, token ausente o inválido y errores de disponibilidad devolvieron `503`. En todos los casos se comprobó que la sesión no se creó y el acceso de desarrollo quedó deshabilitado. |
+| AC-05 · Protección y cierre | Se comprobaron HTTPS, CSRF en inicio y cierre, atributos de la cookie, caducidad SQL y sustitución de sesión al volver a entrar. Tras salir, la fila SQL se eliminó y la cookie anterior obtuvo `401` al consultar la solicitud y el chat y al reconectar a SignalR. |
+| AC-05 · Migración | Se migró una base temporal desde `20261208175317_AmpliarModeloCocheCompartido` con datos previos. Se conservaron IDs, estado de la reserva, membresía, estado del chat e historial. El índice rechazó un identificador externo duplicado. La prueba comprobó la concordancia del modelo con el snapshot. |
+| AC-01 a AC-04 · Regresión | Ambos recursos rechazaron al actor ajeno. El rol administrativo simulado del proveedor no concedió el permiso de administrador. Una desactivación local bloqueó nuevas peticiones y nuevos inicios. Pasaron los casos anteriores de acceso, reservas y conversaciones incluidos en la suite completa. |
+
+**Verificación manual de AC-05 (11 de diciembre de 2026).** Se ejecutó el servidor de nuestra aplicación en una copia aislada, con la API autorizada de pruebas de Tajamar y una base temporal de LocalDB. El titular introdujo personalmente las credenciales de una cuenta autorizada; no se registraron credenciales, tokens ni datos personales. La API devolvió HTTP 200 en login y perfil, y nuestra aplicación devolvió 204 al iniciar y cerrar sesión. Sin sesión, las consultas de reservas y chat devolvieron 401; con sesión, devolvieron 404 para recursos deliberadamente inexistentes; tras cerrar sesión, ambas rechazaron la sesión anterior con 401. La base temporal se eliminó.
+
+**Alcance de la evidencia.** Esta comprobación usó el servidor de la app, no Swagger ni Angular. La cobertura de titularidad y membresía con recursos existentes y los casos de error corresponden a las pruebas automatizadas con Tajamar simulado. T004 conserva la evidencia del contrato. Las conexiones ya abiertas al desactivar una cuenta se comprueban en T007 y la operación administrativa real en T012.
+
 ## Coordinación de acuerdos compartidos
 
 - Revisar con Adriana (P2) y Álvaro las decisiones de Evento y el detalle del plazo del conductor. [Evento](../../docs/acuerdos/evento.md).
@@ -74,6 +92,6 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 
 ## Relevo
 
-- **Última tarea terminada** T004, contrato de acceso real documentado a partir de la prueba manual.
-- **Siguiente paso** Revisar la implementación local y los resultados de T003. [Comprobaciones de T003](#comprobaciones-de-t003).
-- **Pendientes** La prueba HTTP de una operación administrativa real corresponde a T012. T005 espera la revisión de T003 y cubre la integración del acceso real, los casos de error y el cierre de sesión. [Contrato y evidencia](plan.md#confirmaciones-para-el-acceso-real).
+- **Último avance.** T005 implementada localmente y verificada con pruebas automatizadas y una prueba manual contra la API de Tajamar. [Comprobaciones de T005](#comprobaciones-de-t005).
+- **Siguiente paso.** Completar la revisión local y preparar el PR de T005 hacia dev. T006 sigue aparte y cubrirá la pantalla Angular.
+- **Pendientes posteriores.** Coordinar T006 con David. T007 cubre las conexiones abiertas y T012 la operación administrativa real. El acuerdo de las 24 horas sigue en su trabajo separado.

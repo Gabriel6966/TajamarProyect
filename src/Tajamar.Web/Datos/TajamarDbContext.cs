@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tajamar.Web.Acceso;
 using Tajamar.Web.Reservas;
 
 namespace Tajamar.Web.Datos;
@@ -6,6 +7,7 @@ namespace Tajamar.Web.Datos;
 public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options) : DbContext(options)
 {
     public DbSet<UsuarioPrueba> UsuariosPrueba => Set<UsuarioPrueba>();
+    internal DbSet<SesionAcceso> SesionesAcceso => Set<SesionAcceso>();
     public DbSet<Trayecto> Trayectos => Set<Trayecto>();
     public DbSet<Solicitud> Solicitudes => Set<Solicitud>();
     public DbSet<Parada> Paradas => Set<Parada>();
