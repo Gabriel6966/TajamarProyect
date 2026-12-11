@@ -10,6 +10,10 @@ Leer primero la especificación y el plan técnico. Cada tarea de código comien
 
 - [x] T004 **Documentar el contrato de acceso real.** En la prueba manual en Swagger, un alumno activo inició sesión y la consulta de su perfil devolvió HTTP `200`. [Contrato y evidencia](plan.md#confirmaciones-para-el-acceso-real).
 
+## En revisión
+
+- [ ] T003 **Identidad y permisos comunes.** Implementación local y pruebas listas para revisión. La aplicación de la política a una operación administrativa real queda pendiente de T012. [Comprobaciones de T003](#comprobaciones-de-t003).
+
 ## Tareas y evidencias previstas
 
 La tabla recoge la evidencia documental disponible y las pruebas previstas para las tareas pendientes. Las decisiones D01 a D05 indican el alcance aprobado por Gabriel y qué detalles quedan por acordar. [Decisiones de diseño](spec.md#decisiones-de-diseño).
@@ -17,7 +21,7 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 | Tarea | Trabajo | Dependencias | Criterios y evidencia esperada |
 |---|---|---|---|
 | T002 | Documentar la identidad interna, los consumidores y la matriz aprobada por Gabriel. | T001, revisión y fusión del diseño en `dev` cumplidas en el PR #8. | AC-01 a AC-03. Revisión documental aprobada y fusionada en el PR #10. Identificador, nombre, estado y rol descritos en el contrato interno. |
-| T003 | Pendiente. Concretar de dónde se obtiene `Rol` y cómo se asigna a los datos de desarrollo existentes. Implementar después la identidad y las políticas comunes en `Acceso/`, mantener el inicio local del piloto y comprobar el comportamiento con los datos de pruebas existentes. | T002 documentada y fusionada. Aviso previo si afecta a archivos comunes. | AC-01 a AC-04. Decisión sobre `Rol` registrada y resultados de las pruebas de actor derivado de sesión, estado, matriz de roles y límites del acceso de desarrollo. |
+| T003 | Identidad y políticas comunes en `Acceso/`. Leer el actor y el rol reconocido de la sesión autenticada y comprobar el estado activo en SQL Server. La sesión de desarrollo emite solo el identificador y los roles de prueba se proporcionan en el host de integración. | T002 documentada y fusionada. | AC-01, AC-02 y AC-04 comprobados. AC-03 comprobado en las políticas del servidor y en los recursos existentes. [Comprobaciones de T003](#comprobaciones-de-t003). |
 | T004 | Obtener y registrar las confirmaciones de Tajamar para integrar el acceso real. | T001. Puede avanzar por separado del acceso local. | AC-05. [Contrato de la API y prueba manual](plan.md#confirmaciones-para-el-acceso-real), sin datos de credenciales. |
 | T005 | Pendiente. Integrar el inicio y cierre de la sesión real en `Acceso/` y concretar el vínculo de la identidad externa con el `UsuarioId` interno. | T003 pendiente y contrato de T004 documentado. | AC-05. En el entorno autorizado, evidencia de inicio válido para una cuenta activa, rechazo por autenticación inválida o falta de actividad y cierre efectivo. |
 | T006 | Conectar `login.html` y revisar su recorrido con David. | T005 y coordinación de la pantalla. | AC-06. Registro del recorrido con teclado, errores, destino al entrar y acceso protegido tras el cierre de sesión. |
@@ -50,6 +54,19 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 - [x] Gabriel aprueba la matriz de T002 y confirma `UsuarioId` de tipo `int` para el contrato interno. [Matriz de permisos](identidad-y-permisos.md#matriz-de-permisos).
 - [x] `DavidRehak99` aprobó formalmente la revisión documental de T002. Se fusionó en `dev` en `c5b289aed4fbfbe9c893228c82612df4fbdbb3f7`. [PR #10](https://github.com/Gabriel6966/TajamarProyect/pull/10).
 
+## Comprobaciones de T003
+
+- Rama `feat/002-t003-identidad-permisos` desde `dev` en `c06eeaf9371c2f5753529c6deef93e927b4df387`. [PR #12](https://github.com/Gabriel6966/TajamarProyect/pull/12).
+- Los roles se leen de la misma identidad autenticada que aporta el ID. `Administrador` exige una asignación explícita y una cuenta activa. La decisión de Gabriel deja `Rol` fuera del esquema y de la configuración manual de desarrollo. El host de pruebas aporta las identidades con rol.
+- `dotnet build Tajamar.slnx --no-restore` pasó con 0 avisos y 0 errores. `dotnet test` con los filtros de Acceso, Solicitudes, Trayectos y Conversaciones superó 42 de 42 casos sobre bases temporales en `MSSQLLocalDB`. Pasaron 16 de Acceso, 20 de Solicitudes, 1 de Trayectos y 5 de Conversaciones. Pasó `git diff --check`. [Pruebas de Acceso](../../tests/Tajamar.IntegrationTests/AccesoTests.cs).
+
+| Criterio | Resultado observado |
+|---|---|
+| AC-01 | Las peticiones anónimas para solicitar plaza y enviar un mensaje recibieron `401`. Una misma sesión registró su ID como viajero y autor aunque el cuerpo indicara otro usuario. Se guardó una solicitud y un mensaje. |
+| AC-02 | La lectura con la cuenta activa obtuvo `200`. Tras desactivarla, un nuevo inicio de sesión y las lecturas y escrituras con el token anterior recibieron `403`. Se conservó la solicitud pendiente y se denegó la escritura del mensaje. La política administrativa rechazó también al administrador inactivo. |
+| AC-03 | En el servicio de autorización se concedió la política administrativa solo al administrador activo con rol reconocido. Alumno y Profesor pudieron solicitar y consultar su conversación. Un administrador ajeno recibió `403` al intentar aceptar la solicitud y `404` al leer o escribir en el chat. La sesión de desarrollo ignoró el rol presentado por el cliente. Queda por probar una operación HTTP administrativa real cuando se incorpore en T012. |
+| AC-04 | El inicio local en `Development` desde loopback obtuvo `200` con el ID existente. En `Production` y desde una IP fuera de loopback en `Development` obtuvo `404`. |
+
 ## Coordinación de acuerdos compartidos
 
 - Revisar con Adriana (P2) y Álvaro las decisiones de Evento y el detalle del plazo del conductor. [Evento](../../docs/acuerdos/evento.md).
@@ -58,5 +75,5 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 ## Relevo
 
 - **Última tarea terminada** T004, contrato de acceso real documentado a partir de la prueba manual.
-- **Siguiente paso** T003 sigue sin iniciar. Al retomarla, concretar con el equipo el origen y la asignación de `Rol` en los datos de desarrollo. [Decisiones para el equipo](identidad-y-permisos.md#decisiones-que-gabriel-lleva-al-equipo).
-- **Bloqueos** T005 espera a que se complete T003. Al integrar el acceso real quedan por verificar los casos de error y el cierre de sesión. [Contrato y evidencia](plan.md#confirmaciones-para-el-acceso-real).
+- **Siguiente paso** Revisar la implementación local y los resultados de T003. [Comprobaciones de T003](#comprobaciones-de-t003).
+- **Pendientes** La prueba HTTP de una operación administrativa real corresponde a T012. T005 espera la revisión de T003 y cubre la integración del acceso real, los casos de error y el cierre de sesión. [Contrato y evidencia](plan.md#confirmaciones-para-el-acceso-real).
