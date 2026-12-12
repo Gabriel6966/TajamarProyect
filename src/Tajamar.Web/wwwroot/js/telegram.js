@@ -7,7 +7,7 @@ export async function pintarTelegram() {
   const { disponible, conectado } = await peticion("/api/telegram");
   $("telegram").hidden = !disponible;
   $("telegram-estado").textContent = conectado
-    ? "Conectado. Te avisaremos si un evento al que vas cambia de hora o se cancela."
+    ? "Conectado. Te avisaremos si un evento al que vas cambia de hora o se cancela, y te lo recordaremos 24 horas antes."
     : "Si quieres, te avisamos también por Telegram.";
   $("telegram-conectar").hidden = conectado;
   $("telegram-quitar").hidden = !conectado;

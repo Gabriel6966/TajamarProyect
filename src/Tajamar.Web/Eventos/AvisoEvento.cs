@@ -3,7 +3,8 @@ namespace Tajamar.Web.Eventos;
 public enum TipoAvisoEvento
 {
     CambioHora,
-    Cancelacion
+    Cancelacion,
+    Recordatorio
 }
 
 public sealed class AvisoEvento
@@ -14,4 +15,5 @@ public sealed class AvisoEvento
     public TipoAvisoEvento Tipo { get; set; }
     public DateTimeOffset CreadoEn { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? TelegramEnviadoEn { get; set; }
+    public DateTimeOffset? PushEnviadoEn { get; set; }
 }

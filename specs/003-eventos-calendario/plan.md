@@ -33,6 +33,14 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 **Telegram** (`AC-21`): tabla `VinculosTelegram` (una por usuario, código de un solo uso de 10 minutos) y rutas `GET`, `DELETE /api/telegram` y `POST /api/telegram/codigo`. Un servicio en segundo plano consulta el bot y envía los avisos pendientes cada 5 segundos. El bot se configura con `Telegram__Token` y `Telegram__Bot`; sin ellos, la opción no aparece. Migración `AnadirTelegram`.
 
+**Recordatorios** (`AC-17`): un servicio en segundo plano revisa cada minuto los eventos de las próximas 24 horas y crea un aviso de tipo `Recordatorio` por asistente. Se guarda en `AvisosEvento`; no necesita migración.
+
+## Aplicación instalable
+
+`manifest.webmanifest`, iconos en `img/` y `service-worker.js`, registrado por `js/pwa.js`. El service worker solo guarda `sin-conexion.html`.
+
+**Notificaciones push** (`AC-22`): tabla `SuscripcionesPush` (migración `AnadirPush`) y rutas `GET`, `POST /api/push`, `POST /api/push/estado` y `/api/push/baja`. Se envían sin contenido, firmadas con claves VAPID; no hacen falta paquetes nuevos. La clave privada se toma de `Push__ClavePrivada` o se crea en `%LOCALAPPDATA%/TajaCar/push.key`. En producción conviene fijarla: si cambia, hay que volver a activar las notificaciones. Solo se aceptan direcciones de Google, Mozilla, Apple y Microsoft.
+
 ## Pantallas
 
 | Archivo | Script |
@@ -52,6 +60,6 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 ## Pendiente
 
-- Avisos a conductores (`AC-20`): acordar con P4 la clave foránea `Trayecto.EventoId` y cómo se notifica a los conductores.
+- P4: permitir publicar trayectos hacia un evento (hoy responde `409`) y añadir la clave foránea `Trayecto.EventoId`. Los avisos a sus conductores (`AC-20`) ya están hechos.
 - Cada persona elige si quiere Telegram o notificaciones; hay que guardar esa preferencia.
-- Recordatorios, Telegram, PWA y push (`AC-17`, `AC-18`): `Notificaciones/` y `service-worker.js` están vacíos.
+- Las notificaciones push no se han probado en un móvil: hace falta publicar la web con HTTPS.

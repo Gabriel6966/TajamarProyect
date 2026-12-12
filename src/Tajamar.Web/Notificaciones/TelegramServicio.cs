@@ -83,7 +83,7 @@ public sealed class TelegramServicio(HttpClient http, TelegramOpciones opciones)
                 vinculo.CodigoCaduca = null;
                 await db.SaveChangesAsync(cancellationToken);
                 await EnviarAsync(chatId,
-                    "Conectado. Te avisaré si cambia la hora o se cancela un evento al que vas. Escribe /parar para dejarlo.",
+                    "Conectado. Te avisaré si cambia la hora o se cancela un evento al que vas, y te lo recordaré 24 horas antes. Escribe /parar para dejarlo.",
                     cancellationToken);
                 return;
             }
@@ -96,11 +96,14 @@ public sealed class TelegramServicio(HttpClient http, TelegramOpciones opciones)
     // Envía los avisos creados desde que cada persona se conectó y que aún no han salido.
     public async Task EnviarPendientesAsync(TajamarDbContext db, CancellationToken cancellationToken)
     {
+        var ahora = DateTimeOffset.UtcNow;
         var pendientes = await (
             from aviso in db.AvisosEvento
             join vinculo in db.VinculosTelegram on aviso.DestinatarioId equals vinculo.UsuarioId
             join evento in db.Eventos on aviso.EventoId equals evento.Id
             where aviso.TelegramEnviadoEn == null && vinculo.ChatId != null && aviso.CreadoEn >= vinculo.VinculadoEn
+                // Un recordatorio atrasado o de un evento cancelado ya no sirve.
+                && (aviso.Tipo != TipoAvisoEvento.Recordatorio || (!evento.Cancelado && evento.FechaHora > ahora))
             orderby aviso.Id
             select new { Aviso = aviso, vinculo.ChatId, evento.Nombre, evento.FechaHora })
             .Take(20)
@@ -136,6 +139,8 @@ public sealed class TelegramServicio(HttpClient http, TelegramOpciones opciones)
 
         var madrid = TimeZoneInfo.ConvertTime(fechaHora, TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid"));
         var cuando = madrid.ToString("d 'de' MMMM 'a las' HH:mm", CultureInfo.GetCultureInfo("es-ES"));
-        return $"«{nombre}» ha cambiado de hora: ahora es el {cuando}.";
+        return tipo == TipoAvisoEvento.Recordatorio
+            ? $"Recordatorio: «{nombre}» es el {cuando}."
+            : $"«{nombre}» ha cambiado de hora: ahora es el {cuando}.";
     }
 }

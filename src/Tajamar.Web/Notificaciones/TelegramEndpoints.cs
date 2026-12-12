@@ -14,6 +14,9 @@ internal static class TelegramEndpoints
         servicios.AddSingleton(opciones);
         // Sin registros de HttpClient, para que el token no aparezca en la consola.
         servicios.AddHttpClient<TelegramServicio>().RemoveAllLoggers();
+        servicios.AddPush(configuracion);
+        // Los recordatorios salen en «Mi agenda» aunque no haya bot.
+        servicios.AddHostedService<RecordatoriosTrabajo>();
         if (opciones.Configurado)
         {
             servicios.AddHostedService<TelegramTrabajo>();
