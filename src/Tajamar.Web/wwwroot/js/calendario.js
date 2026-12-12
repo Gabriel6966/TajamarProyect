@@ -1,5 +1,6 @@
 // Vistas mes, semana, día y agenda.
 import { ErrorApi, iniciarSesionDesarrollo, solicitarApi } from "./api.js";
+import { pedirSesion } from "./sesion.js";
 
 const ZONA = "Europe/Madrid";
 const $ = id => document.getElementById(id);
@@ -182,8 +183,12 @@ async function cargar() {
   } catch (error) {
     eventos = [];
     const sinSesion = error instanceof ErrorApi && error.status === 401;
-    $("acceso").classList.toggle("hidden", !sinSesion);
-    avisar(sinSesion ? "Inicia sesión para ver los eventos." : error.message);
+    if (sinSesion) {
+      await pedirSesion($("aviso"), $("acceso"));
+      $("acceso").classList.toggle("hidden", $("acceso").hidden);
+    } else {
+      avisar(error.message);
+    }
   }
   pintar();
 }

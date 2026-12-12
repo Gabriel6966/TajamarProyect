@@ -213,7 +213,8 @@ internal static class EventosEndpoints
             e.Id, e.CreadorId, e.Nombre, e.Direccion, e.FechaHora, e.Web, e.EsHackaton,
             e.Latitud, e.Longitud, e.Finalizado, e.Cancelado,
             db.Asistencias.Count(a => a.EventoId == e.Id),
-            db.Asistencias.Any(a => a.EventoId == e.Id && a.UsuarioId == usuarioId)));
+            db.Asistencias.Any(a => a.EventoId == e.Id && a.UsuarioId == usuarioId),
+            e.CreadorId == usuarioId));
 
     private static bool EsWebValida(string web) =>
         web.Length <= 500 && Uri.TryCreate(web, UriKind.Absolute, out var uri) &&
@@ -239,7 +240,7 @@ internal static class EventosEndpoints
     private sealed record EventoDetalle(
         int Id, int CreadorId, string Nombre, string Direccion, DateTimeOffset FechaHora, string? Web,
         bool EsHackaton, decimal? Latitud, decimal? Longitud, bool Finalizado, bool Cancelado,
-        int Asistentes, bool Asisto);
+        int Asistentes, bool Asisto, bool EsMio);
 
     private sealed record EventoGuardado(Evento Evento, bool PosibleDuplicado);
 }
