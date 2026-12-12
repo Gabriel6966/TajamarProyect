@@ -206,15 +206,21 @@ internal static class EventosEndpoints
     internal static IResult TokenNoValido() =>
         Results.BadRequest(new { Mensaje = "Falta el token de seguridad o no es válido." });
 
+    // Un evento queda finalizado al acabar su día en Madrid: todo lo anterior a hoy.
+    internal static DateTimeOffset InicioDeHoy() => DiaEnMadrid(DateTimeOffset.UtcNow).Inicio;
+
     // El contador se calcula contando asistencias; no se guarda aparte.
     private static IQueryable<EventoDetalle> ConAsistencia(
-        TajamarDbContext db, IQueryable<Evento> eventos, int usuarioId) =>
-        eventos.Select(e => new EventoDetalle(
+        TajamarDbContext db, IQueryable<Evento> eventos, int usuarioId)
+    {
+        var hoy = InicioDeHoy();
+        return eventos.Select(e => new EventoDetalle(
             e.Id, e.CreadorId, e.Nombre, e.Direccion, e.FechaHora, e.Web, e.EsHackaton,
-            e.Latitud, e.Longitud, e.Finalizado, e.Cancelado,
+            e.Latitud, e.Longitud, e.Finalizado || e.FechaHora < hoy, e.Cancelado,
             db.Asistencias.Count(a => a.EventoId == e.Id),
             db.Asistencias.Any(a => a.EventoId == e.Id && a.UsuarioId == usuarioId),
             e.CreadorId == usuarioId));
+    }
 
     private static bool EsWebValida(string web) =>
         web.Length <= 500 && Uri.TryCreate(web, UriKind.Absolute, out var uri) &&

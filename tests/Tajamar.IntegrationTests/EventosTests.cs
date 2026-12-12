@@ -221,6 +221,28 @@ public sealed class EventosTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UnEventoDeUnDiaAnteriorEstaFinalizadoYNoAdmiteAsistencia()
+    {
+        int pasadoId;
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var pasado = Nuevo(true, null, DateTimeOffset.UtcNow.AddDays(-2));
+            db.Eventos.Add(pasado);
+            await db.SaveChangesAsync();
+            pasadoId = pasado.Id;
+        }
+
+        var futuroId = await CrearEventoAsync(cancelado: false);
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+
+        Assert.True((await cliente.GetFromJsonAsync<Estado>($"/api/eventos/{pasadoId}"))!.Finalizado);
+        Assert.False((await cliente.GetFromJsonAsync<Estado>($"/api/eventos/{futuroId}"))!.Finalizado);
+        using var alta = await cliente.PutAsync($"/api/eventos/{pasadoId}/asistencia", null);
+        Assert.Equal(HttpStatusCode.Conflict, alta.StatusCode);
+    }
+
+    [Fact]
     public async Task LaCreadoraEditaYCancelaSuEvento()
     {
         await using var aplicacion = CrearAplicacion();
@@ -322,6 +344,8 @@ public sealed class EventosTests : IAsyncLifetime
     private sealed record Sesion(string AccessToken);
 
     private sealed record Propiedad(bool EsMio);
+
+    private sealed record Estado(bool Finalizado);
 
     private sealed record Resumen(int Asistentes, bool Asisto);
 

@@ -22,7 +22,7 @@ internal static class AsistenciaEndpoints
             return Results.NotFound();
         }
 
-        if (evento.Cancelado || evento.Finalizado)
+        if (evento.Cancelado || evento.Finalizado || evento.FechaHora < EventosEndpoints.InicioDeHoy())
         {
             return Results.Conflict(new { Mensaje = "El evento está cancelado o ha finalizado." });
         }
