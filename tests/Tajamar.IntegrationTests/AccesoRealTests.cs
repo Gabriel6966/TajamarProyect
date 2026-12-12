@@ -414,8 +414,8 @@ public sealed class MigracionAccesoRealTests
         await using var baseTemporal = await BaseSqlTemporal.CrearAsync();
         await using var db = baseTemporal.AbrirContexto();
         await db.GetService<IMigrator>().MigrateAsync("20261208175317_AmpliarModeloCocheCompartido");
-        var migracion = Assert.Single(await db.Database.GetPendingMigrationsAsync());
-        Assert.EndsWith("_AccesoRealTajamar", migracion);
+        var pendientes = await db.Database.GetPendingMigrationsAsync();
+        Assert.EndsWith("_AccesoRealTajamar", pendientes.First());
 
         await db.Database.ExecuteSqlRawAsync("""
             INSERT INTO [UsuariosPrueba] ([Nombre], [Activo]) VALUES (N'Conductor simulado', 1);

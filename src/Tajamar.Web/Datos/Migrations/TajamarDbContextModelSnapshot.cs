@@ -40,6 +40,63 @@ namespace Tajamar.Web.Datos.Migrations
                     b.ToTable("SesionesAcceso", (string)null);
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Eventos.Evento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Cancelado")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("CreadorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Direccion")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("EsHackaton")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("FechaHora")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("Finalizado")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal?>("Latitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("Longitud")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Web")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreadorId");
+
+                    b.HasIndex("FechaHora");
+
+                    b.ToTable("Eventos", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Eventos_Web", "[EsHackaton] = 1 OR LEN(TRIM(ISNULL([Web], N''))) > 0");
+                        });
+                });
+
             modelBuilder.Entity("Tajamar.Web.Reservas.AvisoCierre", b =>
                 {
                     b.Property<int>("Id")
@@ -345,6 +402,15 @@ namespace Tajamar.Web.Datos.Migrations
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Eventos.Evento", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("CreadorId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
