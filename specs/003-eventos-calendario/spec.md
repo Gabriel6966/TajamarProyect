@@ -35,6 +35,7 @@ Queda fuera: el acceso de usuarios (`002`), las fichas y equipos de hackatón (`
 | **AC-13** | Se abre «Mi agenda». | Muestra los eventos a los que la persona ha dicho que asistirá. |
 | **AC-14** | En una ficha se elige añadir al calendario. | Se puede descargar un `.ics` o abrir Google Calendar u Outlook.com. Como el evento no tiene hora de fin, se supone una hora de duración. |
 | **AC-15** | Se pulsa «Salir» en una pantalla de eventos. | La sesión se cierra. Con el acceso de Tajamar se vuelve al login. |
+| **AC-19** | Termina el día en que se celebra un evento (hora de Madrid). | El evento figura como **Finalizado** y ya no admite nuevas asistencias. |
 
 ## Criterios pendientes
 
@@ -43,7 +44,6 @@ Queda fuera: el acceso de usuarios (`002`), las fichas y equipos de hackatón (`
 | **AC-16** | Cambia la hora o se cancela un evento. | Se avisa en la aplicación a los asistentes y a los conductores con trayectos vinculados. |
 | **AC-17** | Se acerca un evento al que la persona asistirá y ha marcado Telegram o las notificaciones. | Recibe el recordatorio por las opciones que marcó. Si no marcó ninguna, no recibe nada. |
 | **AC-18** | Se instala la aplicación en el móvil. | Se puede abrir como aplicación y, si la persona lo marca, recibir notificaciones. |
-| **AC-19** | Termina el día en que se celebra un evento (hora de Madrid). | El evento pasa a **Finalizado** y ya no admite nuevas asistencias. |
 
 ## Accesibilidad
 

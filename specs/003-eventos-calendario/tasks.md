@@ -36,4 +36,4 @@
 - [ ] T010 **Recordatorios y Telegram.** `AC-17`. Opcional para cada persona: solo si lo marca.
 - [ ] T011 **Aplicación instalable y notificaciones push.** `AC-17`, `AC-18`.
 - [ ] T012 **Datos de ejemplo para la demostración.**
-- [ ] T013 **Finalizar eventos al acabar el día.** `AC-19`. Depende de T003.
+- [x] T013 **Finalizar eventos al acabar el día.** `AC-19`. Depende de T003. Prueba en `EventosTests.cs`.
