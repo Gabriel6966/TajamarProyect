@@ -4,6 +4,10 @@
 
   **Estado (2026-12-12).** Migración `AnadirEventos` generada. `dotnet test Tajamar.slnx` en LocalDB: 91/91, incluidas las 6 de `EventosTests`. Ajustada `MigracionAccesoRealTests` para admitir migraciones posteriores.
 
-- [ ] T002 **Publicar, listar y consultar eventos.** `GET /api/eventos?desde&hasta`, `GET /api/eventos/{id}` y `POST /api/eventos` con aviso de posible duplicado (misma web y mismo día en Europe/Madrid). Depende de T001.
+- [x] T002 **Publicar, listar y consultar eventos.** `GET /api/eventos?desde&hasta`, `GET /api/eventos/{id}` y `POST /api/eventos` con aviso de posible duplicado (misma web y mismo día en Europe/Madrid). Depende de T001.
 
-  **Estado (2026-12-12).** Código y pruebas escritos, pendientes de ejecutar. La comprobación CSRF del acceso real no tiene prueba automática.
+  **Estado (2026-12-12).** `dotnet test Tajamar.slnx` en LocalDB: 95/95, incluidas las 10 de `EventosTests`. La comprobación CSRF del acceso real no tiene prueba automática.
+
+- [ ] T003 **Asistiré y contador.** Tabla `Asistencias`, `PUT` y `DELETE /api/eventos/{id}/asistencia`, y campos `asistentes` y `asisto` al listar y consultar. Depende de T002.
+
+  **Estado (2026-12-12).** Código y pruebas escritos. Pendiente de generar la migración `AnadirAsistencias` y ejecutar las pruebas.

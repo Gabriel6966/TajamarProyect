@@ -13,10 +13,13 @@ internal static class EventosEndpoints
         eventos.MapGet("", ListarAsync);
         eventos.MapGet("/{eventoId:int}", ConsultarAsync);
         eventos.MapPost("", CrearAsync);
+        eventos.MapPut("/{eventoId:int}/asistencia", AsistenciaEndpoints.ApuntarseAsync);
+        eventos.MapDelete("/{eventoId:int}/asistencia", AsistenciaEndpoints.BorrarseAsync);
     }
 
     private static async Task<IResult> ListarAsync(
-        DateTimeOffset? desde, DateTimeOffset? hasta, TajamarDbContext db, CancellationToken cancellationToken)
+        DateTimeOffset? desde, DateTimeOffset? hasta, HttpContext http, TajamarDbContext db,
+        CancellationToken cancellationToken)
     {
         if (desde > hasta)
         {
@@ -34,25 +37,26 @@ internal static class EventosEndpoints
             consulta = consulta.Where(e => e.FechaHora < hasta.Value);
         }
 
-        return Results.Ok(await consulta.OrderBy(e => e.FechaHora).ThenBy(e => e.Id).ToListAsync(cancellationToken));
+        var ordenados = consulta.OrderBy(e => e.FechaHora).ThenBy(e => e.Id);
+        return Results.Ok(await ConAsistencia(db, ordenados, AccesoDesarrollo.ObtenerUsuarioId(http.User))
+            .ToListAsync(cancellationToken));
     }
 
     private static async Task<IResult> ConsultarAsync(
-        int eventoId, TajamarDbContext db, CancellationToken cancellationToken)
+        int eventoId, HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
     {
-        var evento = await db.Eventos.AsNoTracking()
-            .SingleOrDefaultAsync(e => e.Id == eventoId, cancellationToken);
+        var evento = await ConAsistencia(
+                db, db.Eventos.Where(e => e.Id == eventoId), AccesoDesarrollo.ObtenerUsuarioId(http.User))
+            .SingleOrDefaultAsync(cancellationToken);
         return evento is null ? Results.NotFound() : Results.Ok(evento);
     }
 
     private static async Task<IResult> CrearAsync(
         NuevoEvento nuevo, HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
     {
-        // Con el acceso real la sesión va en una cookie y hay que comprobar el token CSRF.
-        var antiforgery = http.RequestServices.GetService<IAntiforgery>();
-        if (antiforgery is not null && !await antiforgery.IsRequestValidAsync(http))
+        if (!await TokenValidoAsync(http))
         {
-            return Results.BadRequest(new { Mensaje = "Falta el token de seguridad o no es válido." });
+            return TokenNoValido();
         }
 
         var nombre = nuevo.Nombre?.Trim();
@@ -109,6 +113,25 @@ internal static class EventosEndpoints
         return Results.Created($"/api/eventos/{evento.Id}", new EventoCreado(evento, posibleDuplicado));
     }
 
+    // Con el acceso real la sesión va en una cookie y hay que comprobar el token CSRF.
+    internal static async Task<bool> TokenValidoAsync(HttpContext http)
+    {
+        var antiforgery = http.RequestServices.GetService<IAntiforgery>();
+        return antiforgery is null || await antiforgery.IsRequestValidAsync(http);
+    }
+
+    internal static IResult TokenNoValido() =>
+        Results.BadRequest(new { Mensaje = "Falta el token de seguridad o no es válido." });
+
+    // El contador se calcula contando asistencias; no se guarda aparte.
+    private static IQueryable<EventoDetalle> ConAsistencia(
+        TajamarDbContext db, IQueryable<Evento> eventos, int usuarioId) =>
+        eventos.Select(e => new EventoDetalle(
+            e.Id, e.CreadorId, e.Nombre, e.Direccion, e.FechaHora, e.Web, e.EsHackaton,
+            e.Latitud, e.Longitud, e.Finalizado, e.Cancelado,
+            db.Asistencias.Count(a => a.EventoId == e.Id),
+            db.Asistencias.Any(a => a.EventoId == e.Id && a.UsuarioId == usuarioId)));
+
     private static bool EsWebValida(string web) =>
         web.Length <= 500 && Uri.TryCreate(web, UriKind.Absolute, out var uri) &&
         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
@@ -129,6 +152,11 @@ internal static class EventosEndpoints
         bool EsHackaton,
         decimal? Latitud,
         decimal? Longitud);
+
+    private sealed record EventoDetalle(
+        int Id, int CreadorId, string Nombre, string Direccion, DateTimeOffset FechaHora, string? Web,
+        bool EsHackaton, decimal? Latitud, decimal? Longitud, bool Finalizado, bool Cancelado,
+        int Asistentes, bool Asisto);
 
     private sealed record EventoCreado(Evento Evento, bool PosibleDuplicado);
 }

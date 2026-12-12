@@ -155,6 +155,81 @@ public sealed class EventosTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
 
+    [Fact]
+    public async Task AsistirDosVecesCuentaUnaYPermiteBorrarse()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+        var ruta = $"/api/eventos/{eventoId}/asistencia";
+
+        for (var intento = 0; intento < 2; intento++)
+        {
+            using var alta = await cliente.PutAsync(ruta, content: null);
+            Assert.Equal(HttpStatusCode.OK, alta.StatusCode);
+            Assert.Equal(new Resumen(1, true), await alta.Content.ReadFromJsonAsync<Resumen>());
+        }
+
+        Assert.Equal(new Resumen(1, true), await cliente.GetFromJsonAsync<Resumen>($"/api/eventos/{eventoId}"));
+        var lista = await cliente.GetFromJsonAsync<Resumen[]>("/api/eventos");
+        Assert.Equal(new Resumen(1, true), Assert.Single(lista!));
+
+        using var baja = await cliente.DeleteAsync(ruta);
+        Assert.Equal(new Resumen(0, false), await baja.Content.ReadFromJsonAsync<Resumen>());
+    }
+
+    [Fact]
+    public async Task CadaUsuarioCuentaUnaVezAunqueEnvieALaVez()
+    {
+        int otroId;
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var otro = new UsuarioPrueba { Nombre = "Otra asistente", Activo = true };
+            db.UsuariosPrueba.Add(otro);
+            await db.SaveChangesAsync();
+            otroId = otro.Id;
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        using var otroCliente = await ClienteConSesionAsync(aplicacion, otroId);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+        var ruta = $"/api/eventos/{eventoId}/asistencia";
+
+        var envios = await Task.WhenAll(
+            cliente.PutAsync(ruta, null), cliente.PutAsync(ruta, null), otroCliente.PutAsync(ruta, null));
+
+        Assert.All(envios, respuesta => Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode));
+        await using var lectura = baseTemporal.AbrirContexto();
+        Assert.Equal(2, await lectura.Asistencias.CountAsync());
+    }
+
+    [Fact]
+    public async Task NoPermiteAsistirAUnEventoCanceladoOInexistente()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        var eventoId = await CrearEventoAsync(cancelado: true);
+
+        using var cancelado = await cliente.PutAsync($"/api/eventos/{eventoId}/asistencia", null);
+        using var inexistente = await cliente.PutAsync($"/api/eventos/{eventoId + 1000}/asistencia", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, cancelado.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Empty(await db.Asistencias.ToListAsync());
+    }
+
+    private async Task<int> CrearEventoAsync(bool cancelado)
+    {
+        await using var db = baseTemporal.AbrirContexto();
+        var evento = Nuevo(true, null, DateTimeOffset.UtcNow.AddDays(1));
+        evento.Cancelado = cancelado;
+        db.Eventos.Add(evento);
+        await db.SaveChangesAsync();
+        return evento.Id;
+    }
+
     private AplicacionPruebas CrearAplicacion()
     {
         var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion);
@@ -162,10 +237,10 @@ public sealed class EventosTests : IAsyncLifetime
         return aplicacion;
     }
 
-    private async Task<HttpClient> ClienteConSesionAsync(AplicacionPruebas aplicacion)
+    private async Task<HttpClient> ClienteConSesionAsync(AplicacionPruebas aplicacion, int? usuarioId = null)
     {
         var cliente = aplicacion.CreateClient();
-        using var respuesta = await cliente.PostAsJsonAsync("/api/desarrollo/sesion", new { UsuarioId = creadorId });
+        using var respuesta = await cliente.PostAsJsonAsync("/api/desarrollo/sesion", new { UsuarioId = usuarioId ?? creadorId });
         respuesta.EnsureSuccessStatusCode();
         var sesion = await respuesta.Content.ReadFromJsonAsync<Sesion>();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion!.AccessToken);
@@ -184,6 +259,8 @@ public sealed class EventosTests : IAsyncLifetime
     }
 
     private sealed record Sesion(string AccessToken);
+
+    private sealed record Resumen(int Asistentes, bool Asisto);
 
     private sealed record PeticionEvento(
         string? Nombre, string? Direccion, DateTimeOffset? FechaHora, string? Web,
