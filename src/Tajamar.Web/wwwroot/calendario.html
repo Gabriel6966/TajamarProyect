@@ -6,9 +6,6 @@
   <link rel="stylesheet" href="/css/stitch.css" />
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
-    </div>
-    <a href="/evento.html#publicar" class="font-label text-label-sm text-light-primary hover:underline">+ Publicar evento</a>
-  </div>
 
   <!-- Cabecera compartida -->
   <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
@@ -47,11 +44,10 @@
       <div class="flex items-center gap-3 shrink-0">
         <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
           
-          <span class="font-label text-label-md" data-design-text-token="label-md">Álvaro</span>
+          <span class="font-label text-label-md" data-design-text-token="label-md">Mi cuenta</span>
         </div>
         <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
-          <span aria-hidden="true">Salir</span>
-          <span class="hidden sm:inline" data-design-text-token="label-md">Salir</span>
+          <span>Salir</span>
         </a>
       </div>
     </div>
@@ -74,12 +70,16 @@
         </div>
       </div>
 
+      <div class="flex flex-wrap items-center gap-3">
       <!-- Selector de vista: Mensual, Semanal, Diaria, Agenda -->
       <div role="tablist" aria-label="Vistas del calendario" class="inline-flex flex-wrap items-center gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
-        <button role="tab" aria-selected="true" onclick="switchView(&#39;mensual&#39;, this)" class="cal-tab px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Mensual</button>
-        <button role="tab" aria-selected="false" onclick="switchView(&#39;semanal&#39;, this)" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Semanal</button>
-        <button role="tab" aria-selected="false" onclick="switchView(&#39;diaria&#39;, this)" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Diaria</button>
-        <button role="tab" aria-selected="false" onclick="switchView(&#39;agenda&#39;, this)" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Agenda</button>
+        <button role="tab" aria-selected="true" data-vista="mensual" class="cal-tab px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Mensual</button>
+        <button role="tab" aria-selected="false" data-vista="semanal" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Semanal</button>
+        <button role="tab" aria-selected="false" data-vista="diaria" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Diaria</button>
+        <button role="tab" aria-selected="false" data-vista="agenda" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Agenda</button>
+        <button role="tab" aria-selected="false" data-vista="todo" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Todo</button>
+      </div>
+        <a href="/evento.html#publicar" class="inline-flex items-center px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">+ Publicar evento</a>
       </div>
     </div>
 
@@ -267,4 +267,5 @@
   </nav>
 
 
+  <script type="module" src="/js/calendario.js"></script>
 </body></html>
