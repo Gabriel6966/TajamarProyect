@@ -8,6 +8,6 @@
 
   **Estado (2026-12-12).** `dotnet test Tajamar.slnx` en LocalDB: 95/95, incluidas las 10 de `EventosTests`. La comprobación CSRF del acceso real no tiene prueba automática.
 
--   **Estado (2026-12-12).** Migración `AnadirAsistencias` generada. `dotnet test Tajamar.slnx` en LocalDB: 98/98, incluidas las 13 de `EventosTests`.
+- [x] T003 **Asistiré y contador.** Tabla `Asistencias`, `PUT` y `DELETE /api/eventos/{id}/asistencia`, y campos `asistentes` y `asisto` al listar y consultar. Depende de T002.
 
-  **Estado (2026-12-12).** Código y pruebas escritos. Pendiente de generar la migración `AnadirAsistencias` y ejecutar las pruebas.
+  **Estado (2026-12-12).** Migración `AnadirAsistencias` generada. `dotnet test Tajamar.slnx` en LocalDB: 98/98, incluidas las 13 de `EventosTests`.
