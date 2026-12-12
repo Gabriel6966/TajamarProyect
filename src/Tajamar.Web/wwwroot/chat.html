@@ -20,15 +20,16 @@
       </nav>
     </header>
 
-    <section class="tarjeta-acceso barra-sesion" aria-label="Sesión de desarrollo">
-      <form id="form-sesion" class="acciones">
+    <section class="tarjeta-acceso barra-sesion" aria-label="Sesión">
+      <form id="form-sesion" class="acciones oculto" data-solo-piloto>
         <div class="grupo-campo">
           <label for="sesion-usuario-id">Usuario ID (desarrollo)</label>
           <input id="sesion-usuario-id" class="campo" type="number" min="1" step="1" value="1" required />
         </div>
         <button type="submit" class="boton">Conectar sesión</button>
       </form>
-      <button id="btn-cerrar-sesion" type="button" class="boton boton-secundario">Cerrar sesión</button>
+      <button id="btn-cerrar-sesion" type="button" class="boton boton-secundario oculto" data-solo-piloto>Cerrar sesión</button>
+      <a id="chat-ir-login" class="boton boton-secundario oculto" href="/login.html">Ir al inicio de sesión</a>
       <span id="estado-sesion" class="insignia">Sin sesión iniciada</span>
       <span id="estado-tiempo-real" class="texto-suave">Tiempo real pendiente</span>
     </section>
@@ -39,14 +40,14 @@
       <section class="tarjeta pila" aria-labelledby="titulo-conversacion">
         <div class="cabecera" style="margin-bottom: 0;">
           <h2 id="titulo-conversacion" style="margin: 0;">Conversación activa</h2>
-          <form id="form-abrir-conversacion" class="acciones">
+          <form id="form-abrir-conversacion" class="acciones oculto" data-solo-piloto>
             <label for="input-conversacion-id" class="oculto">Conversación ID</label>
             <input id="input-conversacion-id" class="campo" style="width: 130px;" type="number" min="1" placeholder="ID chat" required />
             <button type="submit" class="boton">Abrir chat</button>
           </form>
         </div>
 
-        <div id="selector-conversaciones" class="acciones" aria-label="Conversaciones recientes"></div>
+        <div id="selector-conversaciones" class="acciones" aria-label="Conversaciones disponibles"></div>
 
         <div id="aviso-solo-lectura" class="aviso aviso-info oculto">
           Esta conversación está en modo solo lectura. El historial sigue disponible para sus participantes.
@@ -62,20 +63,20 @@
         </div>
 
         <div id="lista-mensajes" class="mensajes-caja" aria-live="polite">
-          <p class="texto-suave">Selecciona o introduce un ID de conversación para consultar su historial.</p>
+          <p class="texto-suave">Selecciona una conversación para consultar su historial.</p>
         </div>
 
         <form id="form-enviar-mensaje" class="pila">
           <div class="grupo-campo">
             <label for="input-mensaje">Nuevo mensaje (máximo 1.000 caracteres)</label>
-            <textarea id="input-mensaje" class="campo" rows="3" maxlength="1000" placeholder="Escribe un mensaje..."></textarea>
+            <textarea id="input-mensaje" class="campo" rows="3" maxlength="1000" placeholder="Escribe un mensaje..." disabled></textarea>
             <span id="contador-mensaje" class="contador">0 / 1000 caracteres</span>
           </div>
           <button id="btn-enviar-mensaje" type="submit" class="boton boton-verde" disabled>Enviar mensaje</button>
         </form>
       </section>
 
-      <div class="pila">
+      <div class="pila oculto" data-solo-piloto>
         <section class="tarjeta pila" aria-labelledby="titulo-solicitudes">
           <h2 id="titulo-solicitudes" style="margin: 0;">Solicitudes independientes</h2>
           <p class="texto-suave">

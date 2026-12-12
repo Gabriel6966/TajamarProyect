@@ -12,6 +12,23 @@ internal static class ConversacionesEndpoints
     internal const int LimiteMensajesPorDefecto = 50;
     internal const int LimiteMensajesMaximo = 100;
 
+    internal static async Task<IResult> ListarAsync(
+        ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
+        var conversaciones = await DelParticipante(db, usuarioId)
+            .OrderByDescending(conversacion => conversacion.Id)
+            .Select(conversacion => new
+            {
+                ConversacionId = conversacion.Id,
+                conversacion.TrayectoId,
+                conversacion.SolicitudId
+            })
+            .ToListAsync(cancellationToken);
+
+        return Results.Ok(new { Modo = "real", UsuarioId = usuarioId, Conversaciones = conversaciones });
+    }
+
     internal static async Task<IResult> ConsultarAsync(
         int conversacionId, int? antesDeId, int? limite, ClaimsPrincipal usuario, TajamarDbContext db,
         CancellationToken cancellationToken)
@@ -30,7 +47,7 @@ internal static class ConversacionesEndpoints
         }
 
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
-        var conversacion = await DelParticipante(db, conversacionId, usuarioId)
+        var conversacion = await DelParticipante(db, usuarioId).Where(c => c.Id == conversacionId)
             .Select(c => new
             {
                 c.Id,
@@ -84,7 +101,7 @@ internal static class ConversacionesEndpoints
         ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
-        var autorizadas = DelParticipante(db, conversacionId, usuarioId);
+        var autorizadas = DelParticipante(db, usuarioId).Where(c => c.Id == conversacionId);
         var trayectoId = await autorizadas.Select(c => c.TrayectoId ?? (int?)c.Solicitud!.TrayectoId)
             .SingleOrDefaultAsync(cancellationToken);
         if (trayectoId is null)
@@ -108,6 +125,12 @@ internal static class ConversacionesEndpoints
         if (conversacion.EscrituraCerrada)
         {
             return Results.Conflict(new { Mensaje = "La conversación está en modo de solo lectura." });
+        }
+
+        // Si la baja ganó el bloqueo de la cuenta, el mensaje no se persiste.
+        if (!await Permisos.BloquearCuentaActivaAsync(db, usuarioId, cancellationToken))
+        {
+            return Results.Forbid();
         }
 
         var texto = mensaje.Texto?.Trim();
@@ -139,8 +162,8 @@ internal static class ConversacionesEndpoints
         });
     }
 
-    private static IQueryable<Conversacion> DelParticipante(TajamarDbContext db, int conversacionId, int usuarioId) =>
-        db.Conversaciones.Where(c => c.Id == conversacionId && c.Miembros.Any(m => m.UsuarioId == usuarioId));
+    private static IQueryable<Conversacion> DelParticipante(TajamarDbContext db, int usuarioId) =>
+        db.Conversaciones.Where(c => c.Miembros.Any(m => m.UsuarioId == usuarioId));
 
     internal sealed record NuevoMensaje(string? Texto);
     private sealed record MensajeResumen(int Id, int AutorId, string Texto, DateTimeOffset EnviadoEn);

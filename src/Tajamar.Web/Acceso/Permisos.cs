@@ -26,6 +26,12 @@ internal static class Permisos
     internal static Task<bool> EstaActivoAsync(TajamarDbContext db, int usuarioId, CancellationToken cancellationToken) =>
         db.UsuariosPrueba.AnyAsync(usuario => usuario.Id == usuarioId && usuario.Activo, cancellationToken);
 
+    internal static Task<bool> BloquearCuentaActivaAsync(
+        TajamarDbContext db, int usuarioId, CancellationToken cancellationToken) =>
+        db.UsuariosPrueba
+            .FromSql($"SELECT * FROM [UsuariosPrueba] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {usuarioId}")
+            .AnyAsync(usuario => usuario.Activo, cancellationToken);
+
     private static async Task<bool> UsuarioSigueActivoAsync(AuthorizationHandlerContext contexto)
     {
         if (contexto.Resource is not HttpContext http || Usuario.DesdeSesion(contexto.User) is not { } usuario)
