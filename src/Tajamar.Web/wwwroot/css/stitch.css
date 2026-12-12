@@ -335,4 +335,5 @@ h1, h2, h3, h4 { margin: 0; }
 button { border: 0; background-color: transparent; cursor: pointer; }
 .cal-tab.bg-light-primary { background-color: var(--light-primary); }
 .cal-tab:not(.bg-light-primary):hover { background-color: var(--light-surface-container-high); }
-.cal-panel.hidden { display: none; }
+.cal-panel.hidden, #acceso.hidden { display: none; }
+.line-through { text-decoration: line-through; }

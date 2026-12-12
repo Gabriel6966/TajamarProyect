@@ -83,17 +83,25 @@
       </div>
     </div>
 
+    <!-- Avisos y acceso de prueba -->
+    <p id="aviso" role="status" class="hidden rounded border border-warm-border bg-warm-cream p-3 text-body-md"></p>
+    <form id="acceso" class="hidden flex flex-wrap items-center gap-3">
+      <label for="acceso-usuario" class="font-label text-label-lg">Usuario de prueba</label>
+      <input id="acceso-usuario" type="number" min="1" value="1" required class="rounded border border-light-outline-variant px-3 py-2 w-40">
+      <button type="submit" class="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Entrar</button>
+    </form>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <!-- Área principal del calendario -->
       <div class="lg:col-span-8 flex flex-col gap-4">
         <div class="flex items-center justify-between">
-          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Diciembre de 2026</h2>
+          <h2 id="titulo-mes" class="font-headline text-headline-md text-light-on-surface"></h2>
           <div class="flex items-center gap-2">
-            <button type="button" class="px-3 py-1.5 rounded bg-light-surface-container-highest text-light-on-surface font-label text-label-md">Hoy</button>
-            <button type="button" aria-label="Anterior" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
+            <button type="button" id="btn-hoy" class="px-3 py-1.5 rounded bg-light-surface-container-highest text-light-on-surface font-label text-label-md">Hoy</button>
+            <button type="button" id="btn-anterior" aria-label="Anterior" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
               <span aria-hidden="true">‹</span>
             </button>
-            <button type="button" aria-label="Siguiente" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
+            <button type="button" id="btn-siguiente" aria-label="Siguiente" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
               <span aria-hidden="true">›</span>
             </button>
           </div>
@@ -102,143 +110,33 @@
         <!-- Vista Mensual -->
         <div id="view-mensual" class="cal-panel rounded-md border border-light-outline-variant overflow-x-auto">
           <div class="min-w-[640px]">
-          <div class="grid grid-cols-7 bg-navy-ink text-on-navy-ink text-center py-2 font-label text-label-md">
-            <span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span>sáb</span><span>dom</span>
-          </div>
-          <div class="grid grid-cols-7 divide-x divide-y divide-light-outline-variant bg-light-surface tabular-nums">
-            <div class="min-h-24 p-2 text-body-sm text-light-on-surface-variant">30</div>
-            <div class="min-h-24 p-2 text-body-sm">1</div>
-            <div class="min-h-24 p-2 text-body-sm">2</div>
-            <div class="min-h-24 p-2 text-body-sm">3</div>
-            <div class="min-h-24 p-2 text-body-sm">4</div>
-            <div class="min-h-24 p-2 text-body-sm">5</div>
-            <div class="min-h-24 p-2 text-body-sm">6</div>
-
-            <div class="min-h-24 p-2 text-body-sm">7</div>
-            <div class="min-h-24 p-2 text-body-sm">8</div>
-            <div class="min-h-24 p-2 text-body-sm">9</div>
-            <div class="min-h-24 p-2 bg-warm-sand/60 text-body-sm font-bold flex flex-col gap-1">
-              <span>10 (Hoy)</span>
-              <a href="/evento.html" class="px-1.5 py-0.5 rounded bg-navy-ink text-on-navy-ink text-label-sm truncate">Taller Git</a>
+            <div class="grid grid-cols-7 bg-navy-ink text-on-navy-ink text-center py-2 font-label text-label-md">
+              <span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span>sáb</span><span>dom</span>
             </div>
-            <div class="min-h-24 p-2 text-body-sm">11</div>
-            <div class="min-h-24 p-2 text-body-sm">12</div>
-            <div class="min-h-24 p-2 text-body-sm">13</div>
-
-            <div class="min-h-24 p-2 text-body-sm">14</div>
-            <div class="min-h-24 p-2 text-body-sm flex flex-col gap-1">
-              <span>15</span>
-              <a href="/evento.html" class="px-1.5 py-0.5 rounded bg-navy-ink text-on-navy-ink text-label-sm truncate">Ciberseguridad</a>
-            </div>
-            <div class="min-h-24 p-2 text-body-sm">16</div>
-            <div class="min-h-24 p-2 text-body-sm">17</div>
-            <div class="min-h-24 p-2 text-body-sm flex flex-col gap-1">
-              <span>18</span>
-              <a href="/hackaton.html" class="px-1.5 py-0.5 rounded bg-coral-accent text-on-coral-accent text-label-sm font-semibold truncate">Hackatón Movilidad</a>
-            </div>
-            <div class="min-h-24 p-2 text-body-sm flex flex-col gap-1">
-              <span>19</span>
-              <a href="/hackaton.html" class="px-1.5 py-0.5 rounded bg-coral-accent text-on-coral-accent text-label-sm font-semibold truncate">Final Hackatón</a>
-            </div>
-            <div class="min-h-24 p-2 text-body-sm">20</div>
-
-            <div class="min-h-24 p-2 text-body-sm flex flex-col gap-1">
-              <span>21</span>
-              <a href="/evento.html" class="px-1.5 py-0.5 rounded bg-navy-ink text-on-navy-ink text-label-sm truncate">Power Platform</a>
-            </div>
-            <div class="min-h-24 p-2 text-body-sm">22</div>
-            <div class="min-h-24 p-2 text-body-sm">23</div>
-            <div class="min-h-24 p-2 text-body-sm">24</div>
-            <div class="min-h-24 p-2 text-body-sm">25</div>
-            <div class="min-h-24 p-2 text-body-sm">26</div>
-            <div class="min-h-24 p-2 text-body-sm">27</div>
-          </div>
+            <div id="rejilla-mes" class="grid grid-cols-7 divide-x divide-y divide-light-outline-variant bg-light-surface tabular-nums"></div>
           </div>
         </div>
 
         <!-- Vista Semanal -->
         <div id="view-semanal" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
-          <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Semana del 14 al 20 de diciembre</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="rounded border border-light-outline-variant p-3 flex flex-col gap-1">
-              <span class="font-label text-label-sm text-light-on-surface-variant">Martes 15 dic · 16:30</span>
-              <a href="/evento.html" class="font-headline text-title-md text-navy-ink hover:underline">Charla Ciberseguridad Cloud</a>
-              <span class="text-body-sm text-light-on-surface-variant">Evento general · Aula Magna</span>
-            </div>
-            <div class="rounded border border-coral-accent bg-warm-cream p-3 flex flex-col gap-1">
-              <span class="font-label text-label-sm text-light-tertiary">Viernes 18 – Sábado 19 dic</span>
-              <a href="/hackaton.html" class="font-headline text-title-md text-light-on-surface hover:underline">Hackatón Movilidad Sostenible</a>
-              <span class="text-body-sm text-light-on-surface-variant">Hackatón · Edificio Principal</span>
-            </div>
-          </div>
+          <h3 id="semana-titulo" class="font-headline text-title-md text-light-on-surface"></h3>
+          <div id="semana-lista" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
 
         <!-- Vista Diaria -->
         <div id="view-diaria" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
-          <h3 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Viernes, 18 de diciembre de 2026</h3>
-          <div class="flex flex-col gap-3">
-            <div class="flex items-start gap-4 p-3 rounded bg-warm-cream border border-warm-border">
-              <span class="font-label text-label-lg tabular-nums text-light-tertiary">09:00</span>
-              <div class="flex flex-col gap-1">
-                <a href="/hackaton.html" class="font-headline text-title-md text-light-on-surface hover:underline">Apertura Hackatón Movilidad Sostenible</a>
-                <p class="text-body-sm text-light-on-surface-variant">Presentación de retos, confirmación de equipos y reparto de aulas.</p>
-              </div>
-            </div>
-            <div class="flex items-start gap-4 p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
-              <span class="font-label text-label-lg tabular-nums text-navy-ink">11:00</span>
-              <div class="flex flex-col gap-1">
-                <a href="/evento.html" class="font-headline text-title-md text-light-on-surface hover:underline">Taller Git y Flujos Colaborativos</a>
-                <p class="text-body-sm text-light-on-surface-variant">Lab 204 · Evento general</p>
-              </div>
-            </div>
-          </div>
+          <h3 id="dia-titulo" class="font-headline text-title-md text-light-on-surface"></h3>
+          <div id="dia-lista" class="flex flex-col gap-3"></div>
         </div>
 
         <!-- Vista Agenda -->
-        <div id="view-agenda" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface divide-y divide-light-outline-variant">
-          <a href="/evento.html" class="p-4 flex items-center justify-between gap-4 hover:bg-light-surface-container-low">
-            <div>
-              <span class="font-label text-label-sm text-navy-ink">15 DIC · 16:30 · EVENTO GENERAL</span>
-              <h4 class="font-headline text-title-md text-light-on-surface">Charla Ciberseguridad en Entornos Cloud</h4>
-            </div>
-            <span aria-hidden="true">›</span>
-          </a>
-          <a href="/hackaton.html" class="p-4 flex items-center justify-between gap-4 hover:bg-light-surface-container-low">
-            <div>
-              <span class="font-label text-label-sm text-light-tertiary">18–19 DIC · 09:00 · HACKATÓN</span>
-              <h4 class="font-headline text-title-md text-light-on-surface">Hackatón Movilidad Sostenible Madrid</h4>
-            </div>
-            <span aria-hidden="true">›</span>
-          </a>
-          <a href="/evento.html" class="p-4 flex items-center justify-between gap-4 hover:bg-light-surface-container-low">
-            <div>
-              <span class="font-label text-label-sm text-navy-ink">21 DIC · 10:00 · EVENTO GENERAL</span>
-              <h4 class="font-headline text-title-md text-light-on-surface">Jornada Power Platform</h4>
-            </div>
-            <span aria-hidden="true">›</span>
-          </a>
-        </div>
+        <div id="view-agenda" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4"></div>
       </div>
 
-      <!-- Panel lateral: Presentaciones y eventos cercanos -->
+      <!-- Panel lateral: próximos eventos -->
       <aside class="lg:col-span-4 flex flex-col gap-4">
-        <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Próximas citas</h2>
-        <div class="flex flex-col gap-3">
-          <a href="/evento.html" class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 flex items-center gap-4 hover:border-light-primary transition-colors">
-            <span class="font-headline text-headline-md text-navy-ink tabular-nums">21</span>
-            <div class="flex flex-col">
-              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Power Platform</span>
-              <span class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Salón de Actos · 10:00</span>
-            </div>
-          </a>
-          <a href="/hackaton.html" class="rounded-md border border-warm-border bg-warm-cream p-4 flex items-center gap-4 hover:border-coral-accent transition-colors">
-            <span class="font-headline text-headline-md text-light-tertiary tabular-nums">18</span>
-            <div class="flex flex-col">
-              <span class="font-headline text-title-md text-on-warm-cream" data-design-text-token="title-md">Hackatón Movilidad</span>
-              <span class="text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Ronda de equipos abierta</span>
-            </div>
-          </a>
-        </div>
+        <h2 class="font-headline text-headline-md text-light-on-surface">Próximas citas</h2>
+        <div id="proximas" class="flex flex-col gap-3"></div>
       </aside>
     </div>
   </main>
