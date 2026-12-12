@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Notificaciones;
 
 namespace Tajamar.Web.Eventos;
 
@@ -11,12 +12,14 @@ internal static class EventosEndpoints
     {
         var eventos = app.MapGroup("/api/eventos").RequireAuthorization(Permisos.UsuarioActivo);
         eventos.MapGet("", ListarAsync);
+        eventos.MapGet("/avisos", AvisosEventoEndpoints.ListarAsync);
         eventos.MapGet("/{eventoId:int}", ConsultarAsync);
         eventos.MapPost("", CrearAsync);
         eventos.MapPut("/{eventoId:int}", EditarAsync);
         eventos.MapPost("/{eventoId:int}/cancelar", CancelarAsync);
         eventos.MapPut("/{eventoId:int}/asistencia", AsistenciaEndpoints.ApuntarseAsync);
         eventos.MapDelete("/{eventoId:int}/asistencia", AsistenciaEndpoints.BorrarseAsync);
+        app.MapTelegram();
     }
 
     private static async Task<IResult> ListarAsync(
@@ -89,12 +92,18 @@ internal static class EventosEndpoints
             return rechazo!;
         }
 
+        var fechaAnterior = evento.FechaHora;
         if (Aplicar(evento, cambios) is { } error)
         {
             return Results.BadRequest(new { Mensaje = error });
         }
 
         var posibleDuplicado = await HayPosibleDuplicadoAsync(db, evento, cancellationToken);
+        if (evento.FechaHora != fechaAnterior)
+        {
+            await AvisosEventoEndpoints.AvisarAsync(db, evento, TipoAvisoEvento.CambioHora, cancellationToken);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return Results.Ok(new EventoGuardado(evento, posibleDuplicado));
     }
@@ -110,6 +119,7 @@ internal static class EventosEndpoints
         }
 
         evento.Cancelado = true;
+        await AvisosEventoEndpoints.AvisarAsync(db, evento, TipoAvisoEvento.Cancelacion, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return Results.NoContent();
     }

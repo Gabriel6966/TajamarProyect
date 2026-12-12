@@ -1,6 +1,7 @@
 // Mi agenda: eventos a los que el usuario ha dicho que asistirá.
 import { ErrorApi, iniciarSesionDesarrollo } from "./api.js";
 import { pedirSesion, peticion } from "./sesion.js";
+import { pintarTelegram } from "./telegram.js";
 
 const $ = id => document.getElementById(id);
 
@@ -59,10 +60,34 @@ function pintar(eventos) {
   $("eventos-pasados-bloque").hidden = !pasados.length;
 }
 
+const fechaCorta = instante => new Intl.DateTimeFormat("es-ES", {
+  timeZone: "Europe/Madrid", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"
+}).format(new Date(instante));
+
+function pintarAvisos(avisos) {
+  $("avisos-lista").replaceChildren(...avisos.map(aviso => {
+    const enlace = crear("a",
+      "rounded border border-warm-border bg-warning-container text-on-warning-container p-3 flex flex-col gap-1", "");
+    enlace.href = `/evento.html?id=${Number(aviso.eventoId)}`;
+    enlace.append(
+      crear("span", "font-label text-label-lg", aviso.tipo === "Cancelacion"
+        ? `Se ha cancelado «${aviso.nombre}».`
+        : `«${aviso.nombre}» ha cambiado de hora: ahora es el ${fechaCorta(aviso.fechaHora)}.`),
+      crear("span", "text-body-sm", `Aviso del ${fechaCorta(aviso.creadoEn)}`)
+    );
+    const elemento = document.createElement("li");
+    elemento.append(enlace);
+    return elemento;
+  }));
+  $("avisos").hidden = !avisos.length;
+}
+
 async function cargar() {
   $("acceso").hidden = true;
   try {
     pintar(await peticion("/api/eventos"));
+    pintarAvisos(await peticion("/api/eventos/avisos"));
+    await pintarTelegram();
     avisar("");
   } catch (error) {
     if (error instanceof ErrorApi && error.status === 401) {

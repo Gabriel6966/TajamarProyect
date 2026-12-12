@@ -243,6 +243,37 @@ public sealed class EventosTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AvisaALosAsistentesAlCambiarLaHoraYAlCancelar()
+    {
+        int asistenteId;
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var asistente = new UsuarioPrueba { Nombre = "Asistente", Activo = true };
+            db.UsuariosPrueba.Add(asistente);
+            await db.SaveChangesAsync();
+            asistenteId = asistente.Id;
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var creadora = await ClienteConSesionAsync(aplicacion);
+        using var asistenteCliente = await ClienteConSesionAsync(aplicacion, asistenteId);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+        var ruta = $"/api/eventos/{eventoId}";
+        (await creadora.PutAsync($"{ruta}/asistencia", null)).EnsureSuccessStatusCode();
+        (await asistenteCliente.PutAsync($"{ruta}/asistencia", null)).EnsureSuccessStatusCode();
+
+        var cambios = Peticion("2027-05-20T19:00:00+02:00");
+        (await creadora.PutAsJsonAsync(ruta, cambios)).EnsureSuccessStatusCode();
+        // Cambiar solo el nombre no avisa.
+        (await creadora.PutAsJsonAsync(ruta, cambios with { Nombre = "Otro nombre" })).EnsureSuccessStatusCode();
+        (await creadora.PostAsync($"{ruta}/cancelar", null)).EnsureSuccessStatusCode();
+
+        var avisos = await asistenteCliente.GetFromJsonAsync<Aviso[]>("/api/eventos/avisos");
+        Assert.Equal(new[] { "Cancelacion", "CambioHora" }, avisos!.Select(a => a.Tipo));
+        Assert.Empty((await creadora.GetFromJsonAsync<Aviso[]>("/api/eventos/avisos"))!);
+    }
+
+    [Fact]
     public async Task LaCreadoraEditaYCancelaSuEvento()
     {
         await using var aplicacion = CrearAplicacion();
@@ -346,6 +377,8 @@ public sealed class EventosTests : IAsyncLifetime
     private sealed record Propiedad(bool EsMio);
 
     private sealed record Estado(bool Finalizado);
+
+    private sealed record Aviso(string Tipo);
 
     private sealed record Resumen(int Asistentes, bool Asisto);
 

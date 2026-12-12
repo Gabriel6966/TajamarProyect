@@ -32,8 +32,10 @@
 
   **Estado (2026-12-12).** Portada comprobada a mano con el login real. PR #20.
 
-- [ ] T009 **Avisos por cambio o cancelación.** `AC-16`. Depende de T004 y del vínculo `Trayecto.EventoId` (P4).
+- [x] T009 **Avisos a asistentes por cambio de hora o cancelación.** `AC-16`. Depende de T004. Prueba en `EventosTests.cs`.
+- [ ] T014 **Avisos a conductores.** `AC-20`. Depende del vínculo `Trayecto.EventoId` (P4).
 - [ ] T010 **Recordatorios y Telegram.** `AC-17`. Opcional para cada persona: solo si lo marca.
 - [ ] T011 **Aplicación instalable y notificaciones push.** `AC-17`, `AC-18`.
 - [ ] T012 **Datos de ejemplo para la demostración.**
 - [x] T013 **Finalizar eventos al acabar el día.** `AC-19`. Depende de T003. Prueba en `EventosTests.cs`.
+- [x] T015 **Avisos por Telegram.** `AC-21`. Depende de T009. Pruebas en `TelegramTests.cs`.

@@ -36,12 +36,14 @@ Queda fuera: el acceso de usuarios (`002`), las fichas y equipos de hackatón (`
 | **AC-14** | En una ficha se elige añadir al calendario. | Se puede descargar un `.ics` o abrir Google Calendar u Outlook.com. Como el evento no tiene hora de fin, se supone una hora de duración. |
 | **AC-15** | Se pulsa «Salir» en una pantalla de eventos. | La sesión se cierra. Con el acceso de Tajamar se vuelve al login. |
 | **AC-19** | Termina el día en que se celebra un evento (hora de Madrid). | El evento figura como **Finalizado** y ya no admite nuevas asistencias. |
+| **AC-16** | Cambia la hora o se cancela un evento. | Cada asistente, salvo quien lo creó, ve un aviso en «Mi agenda». |
+| **AC-21** | Una persona conecta Telegram desde «Mi agenda» y después cambia la hora o se cancela un evento al que va. | Recibe el aviso en su chat una sola vez. Puede dejar de recibirlos desde la aplicación o con `/parar`. |
 
 ## Criterios pendientes
 
 | ID | Situación | Resultado esperado |
 | --- | --- | --- |
-| **AC-16** | Cambia la hora o se cancela un evento. | Se avisa en la aplicación a los asistentes y a los conductores con trayectos vinculados. |
+| **AC-20** | Cambia la hora o se cancela un evento con trayectos vinculados. | Se avisa en la aplicación a sus conductores (pendiente del vínculo `Trayecto.EventoId`, `005`). |
 | **AC-17** | Se acerca un evento al que la persona asistirá y ha marcado Telegram o las notificaciones. | Recibe el recordatorio por las opciones que marcó. Si no marcó ninguna, no recibe nada. |
 | **AC-18** | Se instala la aplicación en el móvil. | Se puede abrir como aplicación y, si la persona lo marca, recibir notificaciones. |
 
