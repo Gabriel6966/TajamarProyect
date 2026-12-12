@@ -1,5 +1,6 @@
 // Mi agenda: eventos a los que el usuario ha dicho que asistirá.
-import { ErrorApi, iniciarSesionDesarrollo, obtenerSesion, solicitarApi } from "./api.js";
+import { ErrorApi, iniciarSesionDesarrollo } from "./api.js";
+import { pedirSesion, peticion } from "./sesion.js";
 
 const $ = id => document.getElementById(id);
 
@@ -60,19 +61,15 @@ function pintar(eventos) {
 
 async function cargar() {
   $("acceso").hidden = true;
-  if (!obtenerSesion()) {
-    $("acceso").hidden = false;
-    avisar("Inicia sesión para ver tu agenda.");
-    return;
-  }
-
   try {
-    pintar(await solicitarApi("/api/eventos"));
+    pintar(await peticion("/api/eventos"));
     avisar("");
   } catch (error) {
-    const sinSesion = error instanceof ErrorApi && error.status === 401;
-    $("acceso").hidden = !sinSesion;
-    avisar(sinSesion ? "Inicia sesión para ver tu agenda." : error.message);
+    if (error instanceof ErrorApi && error.status === 401) {
+      await pedirSesion($("aviso"), $("acceso"));
+    } else {
+      avisar(error.message);
+    }
   }
 }
 

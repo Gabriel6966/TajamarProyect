@@ -1,5 +1,6 @@
 // Ficha, publicación, edición y asistencia de un evento.
-import { ErrorApi, iniciarSesionDesarrollo, obtenerSesion, solicitarApi } from "./api.js";
+import { ErrorApi, iniciarSesionDesarrollo } from "./api.js";
+import { pedirSesion, peticion } from "./sesion.js";
 import { crearIcs, enlaceGoogle, enlaceOutlook } from "./exportar.js";
 
 const ZONA = "Europe/Madrid";
@@ -17,9 +18,11 @@ function avisar(mensaje) {
 }
 
 function mostrarError(error) {
-  const sinSesion = error instanceof ErrorApi && error.status === 401;
-  $("acceso").hidden = !sinSesion;
-  avisar(sinSesion ? "Inicia sesión para continuar." : error.message);
+  if (error instanceof ErrorApi && error.status === 401) {
+    pedirSesion($("aviso"), $("acceso"));
+    return;
+  }
+  avisar(error.message);
 }
 
 // Fecha y hora de un instante tal como se ven en Madrid.
@@ -64,7 +67,7 @@ function pintarFicha() {
   $("btn-asistir").hidden = cerrado;
   $("btn-asistir").textContent = evento.asisto ? "✓ Asistiré (quitar)" : "Asistiré";
   $("ficha-propietario").hidden =
-    evento.cancelado || obtenerSesion()?.usuarioId !== evento.creadorId;
+    evento.cancelado || !evento.esMio;
 
   $("ficha-exportar").hidden = evento.cancelado;
   $("link-google").href = enlaceGoogle(evento);
@@ -104,19 +107,15 @@ async function cargar() {
   avisar("");
   $("acceso").hidden = true;
 
-  if (!obtenerSesion()) {
-    $("acceso").hidden = false;
-    avisar("Inicia sesión para continuar.");
-    return;
-  }
-
-  if (!eventoId) {
-    mostrarFormulario();
-    return;
-  }
-
   try {
-    evento = await solicitarApi(`/api/eventos/${eventoId}`);
+    if (!eventoId) {
+      // Consulta vacía: solo comprueba que hay sesión antes de mostrar el formulario.
+      await peticion("/api/eventos?desde=2100-01-01T00:00:00Z");
+      mostrarFormulario();
+      return;
+    }
+
+    evento = await peticion(`/api/eventos/${eventoId}`);
     pintarFicha();
   } catch (error) {
     mostrarError(error);
@@ -126,7 +125,7 @@ async function cargar() {
 $("btn-asistir").addEventListener("click", async () => {
   $("btn-asistir").disabled = true;
   try {
-    const estado = await solicitarApi(`/api/eventos/${eventoId}/asistencia`,
+    const estado = await peticion(`/api/eventos/${eventoId}/asistencia`,
       { method: evento.asisto ? "DELETE" : "PUT" });
     evento = { ...evento, asistentes: estado.asistentes, asisto: estado.asisto };
     avisar("");
@@ -155,7 +154,7 @@ $("btn-editar").addEventListener("click", () => {
 $("btn-cancelar-evento").addEventListener("click", async () => {
   if (!confirm("¿Cancelar este evento? No se puede deshacer.")) return;
   try {
-    await solicitarApi(`/api/eventos/${eventoId}/cancelar`, { method: "POST" });
+    await peticion(`/api/eventos/${eventoId}/cancelar`, { method: "POST" });
     await cargar();
     avisar("Evento cancelado.");
   } catch (error) {
@@ -179,7 +178,7 @@ formulario.addEventListener("submit", async envio => {
   };
 
   try {
-    const guardado = await solicitarApi(eventoId ? `/api/eventos/${eventoId}` : "/api/eventos",
+    const guardado = await peticion(eventoId ? `/api/eventos/${eventoId}` : "/api/eventos",
       { method: eventoId ? "PUT" : "POST", body });
     const resultado = guardado.posibleDuplicado ? "duplicado" : "guardado";
     location.assign(`/evento.html?id=${guardado.evento.id}&aviso=${resultado}`);

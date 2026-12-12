@@ -263,6 +263,10 @@ public sealed class EventosTests : IAsyncLifetime
         using var tercero = await ClienteConSesionAsync(aplicacion, otroId);
         var eventoId = await CrearEventoAsync(cancelado: false);
 
+        using var creadora = await ClienteConSesionAsync(aplicacion);
+        Assert.True((await creadora.GetFromJsonAsync<Propiedad>($"/api/eventos/{eventoId}"))!.EsMio);
+        Assert.False((await tercero.GetFromJsonAsync<Propiedad>($"/api/eventos/{eventoId}"))!.EsMio);
+
         using var edicion = await tercero.PutAsJsonAsync(
             $"/api/eventos/{eventoId}", Peticion("2027-05-20T19:00:00+02:00"));
         using var cancelacion = await tercero.PostAsync($"/api/eventos/{eventoId}/cancelar", null);
@@ -316,6 +320,8 @@ public sealed class EventosTests : IAsyncLifetime
     }
 
     private sealed record Sesion(string AccessToken);
+
+    private sealed record Propiedad(bool EsMio);
 
     private sealed record Resumen(int Asistentes, bool Asisto);
 
