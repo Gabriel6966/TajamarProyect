@@ -37,6 +37,6 @@
 - [x] T010 **Recordatorios 24 horas antes.** `AC-17`. En «Mi agenda» y, si la persona lo conectó, por Telegram. Depende de T015. Prueba en `RecordatoriosTests.cs`.
 - [x] T011 **Aplicación instalable.** `AC-18`.
 - [x] T016 **Notificaciones push.** `AC-22`. Depende de T009 y T011. Pruebas en `PushTests.cs`.
-- [ ] T012 **Datos de ejemplo para la demostración.**
+- [x] T012 **Datos de ejemplo para la demostración.** `scripts/datos-demo.sql`, eventos inventados con fechas a partir de hoy.
 - [x] T013 **Finalizar eventos al acabar el día.** `AC-19`. Depende de T003. Prueba en `EventosTests.cs`.
 - [x] T015 **Avisos por Telegram.** `AC-21`. Depende de T009. Pruebas en `TelegramTests.cs`.
