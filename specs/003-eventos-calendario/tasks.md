@@ -15,3 +15,24 @@
 - [x] T004 **Editar y cancelar eventos.** `PUT /api/eventos/{id}` y `POST /api/eventos/{id}/cancelar`, solo para quien creó el evento. Depende de T002. Los avisos a asistentes y conductores quedan para una tarea posterior.
 
   **Estado (2026-12-12).** `dotnet test Tajamar.slnx` en LocalDB: 100/100, incluidas las 15 de `EventosTests`.
+
+- [x] T005 **Calendario, ficha y «Mi agenda».** `calendario.html`, `evento.html` y `agenda.html` con datos reales. `AC-11`, `AC-13`. Depende de T003 y T004.
+
+  **Estado (2026-12-12).** Comprobado a mano.
+
+- [x] T006 **Añadir al calendario.** `.ics`, Google Calendar y Outlook.com. `AC-14`. Depende de T005.
+
+  **Estado (2026-12-12).** Comprobado a mano.
+
+- [x] T007 **Acceso de Tajamar en las pantallas.** `js/sesion.js`, campo `esMio`, redirección al login y «Salir». `AC-05`, `AC-09`, `AC-15`. Depende de `002`.
+
+  **Estado (2026-12-12).** Con el login real se comprobó a mano ver el calendario, «Asistiré» y publicar.
+
+- [x] T008 **Portada y estilo.** `index.html` con los próximos eventos y estilo parecido a TechTalks Tajamar. `AC-12`.
+
+  **Estado (2026-12-12).** Portada comprobada a mano con el login real. PR #20.
+
+- [ ] T009 **Avisos por cambio o cancelación.** `AC-16`. Depende de T004 y del vínculo `Trayecto.EventoId` (P4).
+- [ ] T010 **Recordatorios y Telegram.** `AC-17`. Pendiente de confirmar si es obligatorio.
+- [ ] T011 **Aplicación instalable y notificaciones push.** `AC-17`, `AC-18`.
+- [ ] T012 **Datos de ejemplo para la demostración.**

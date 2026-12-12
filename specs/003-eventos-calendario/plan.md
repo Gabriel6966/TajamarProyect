@@ -1,1 +1,50 @@
-<!-- Cómo se resuelve: datos, endpoints, permisos y pruebas. -->
+# Plan técnico 003
+
+Implementa [la especificación 003](spec.md) con Minimal APIs, EF Core y SQL Server, y pantallas en HTML, CSS y JavaScript.
+
+## Datos
+
+| Tabla | Contenido | Reglas |
+| --- | --- | --- |
+| `Eventos` | Nombre (200), dirección (300), fecha y hora con desfase, web (500), tipo, coordenadas opcionales, finalizado y cancelado. | La web es obligatoria si no es hackatón. Índice por fecha. |
+| `Asistencias` | Evento, usuario y fecha de alta. | Clave compuesta: una por persona y evento. El contador se calcula, no se guarda. |
+
+Migraciones: `AnadirEventos` y `AnadirAsistencias` (`--context TajamarDbContext`).
+
+## API
+
+Todas las rutas exigen una cuenta activa.
+
+| Método y ruta | Qué hace | Respuestas |
+| --- | --- | --- |
+| `GET /api/eventos?desde&hasta` | Lista por fecha, incluidos los cancelados. | `200`, `400` si el periodo está al revés |
+| `GET /api/eventos/{id}` | Ficha con asistentes, `asisto` y `esMio`. | `200`, `404` |
+| `POST /api/eventos` | Publica e indica si puede estar duplicado. | `201`, `400` |
+| `PUT /api/eventos/{id}` | Edita (solo la creadora). | `200`, `400`, `403`, `404`, `409` |
+| `POST /api/eventos/{id}/cancelar` | Cancela (solo la creadora). | `204`, `400`, `403`, `404`, `409` |
+| `PUT /api/eventos/{id}/asistencia` | Asistiré. | `200`, `400`, `404`, `409` |
+| `DELETE /api/eventos/{id}/asistencia` | Retira la asistencia. | `200`, `400`, `404` |
+
+Con el acceso de Tajamar la sesión va en una cookie y las peticiones que cambian datos llevan el token CSRF (`X-CSRF-TOKEN`); si falta, responden `400`.
+
+## Pantallas
+
+| Archivo | Script |
+| --- | --- |
+| `index.html` | `js/portada.js` |
+| `calendario.html` | `js/calendario.js` |
+| `evento.html` | `js/evento.js`, `js/exportar.js` |
+| `agenda.html` | `js/agenda.js` |
+
+`js/sesion.js` resuelve las dos formas de acceso (Tajamar y usuario de prueba). Los textos escritos por usuarios se insertan con `textContent`. El estilo está en `css/stitch.css`, con letras de Google Fonts.
+
+## Pruebas
+
+- `tests/Tajamar.IntegrationTests/EventosTests.cs`: modelo, publicación, duplicados, asistencia, permisos y cancelación, sobre bases temporales de LocalDB.
+- Las pantallas no tienen pruebas automáticas en el repositorio; se comprueban a mano.
+- El token CSRF de las rutas de eventos con el acceso real no tiene prueba automática.
+
+## Pendiente
+
+- Avisos (`AC-16`): acordar con P4 la clave foránea `Trayecto.EventoId` y cómo se notifica a los conductores.
+- Recordatorios, Telegram, PWA y push (`AC-17`, `AC-18`): `Notificaciones/` y `service-worker.js` están vacíos.
