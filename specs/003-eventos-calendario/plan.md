@@ -54,6 +54,6 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 ## Pendiente
 
-- Avisos a conductores (`AC-20`): acordar con P4 la clave foránea `Trayecto.EventoId` y cómo se notifica a los conductores.
+- P4: permitir publicar trayectos hacia un evento (hoy responde `409`) y añadir la clave foránea `Trayecto.EventoId`. Los avisos a sus conductores (`AC-20`) ya están hechos.
 - Cada persona elige si quiere Telegram o notificaciones; hay que guardar esa preferencia.
 - PWA y notificaciones push (`AC-18`): `service-worker.js` está vacío.

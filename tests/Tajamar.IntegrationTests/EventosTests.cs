@@ -246,21 +246,39 @@ public sealed class EventosTests : IAsyncLifetime
     public async Task AvisaALosAsistentesAlCambiarLaHoraYAlCancelar()
     {
         int asistenteId;
+        int conductorId;
         await using (var db = baseTemporal.AbrirContexto())
         {
             var asistente = new UsuarioPrueba { Nombre = "Asistente", Activo = true };
             db.UsuariosPrueba.Add(asistente);
             await db.SaveChangesAsync();
             asistenteId = asistente.Id;
+            var conductor = new UsuarioPrueba { Nombre = "Conductor", Activo = true };
+            db.UsuariosPrueba.Add(conductor);
+            await db.SaveChangesAsync();
+            conductorId = conductor.Id;
         }
 
         await using var aplicacion = CrearAplicacion();
         using var creadora = await ClienteConSesionAsync(aplicacion);
+        using var conductorCliente = await ClienteConSesionAsync(aplicacion, conductorId);
         using var asistenteCliente = await ClienteConSesionAsync(aplicacion, asistenteId);
         var eventoId = await CrearEventoAsync(cancelado: false);
         var ruta = $"/api/eventos/{eventoId}";
         (await creadora.PutAsync($"{ruta}/asistencia", null)).EnsureSuccessStatusCode();
         (await asistenteCliente.PutAsync($"{ruta}/asistencia", null)).EnsureSuccessStatusCode();
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            db.Trayectos.Add(new Trayecto
+            {
+                ConductorId = conductorId,
+                Capacidad = 3,
+                Salida = DateTimeOffset.UtcNow.AddDays(1),
+                Publicado = true,
+                EventoId = eventoId
+            });
+            await db.SaveChangesAsync();
+        }
 
         var cambios = Peticion("2027-05-20T19:00:00+02:00");
         (await creadora.PutAsJsonAsync(ruta, cambios)).EnsureSuccessStatusCode();
@@ -271,6 +289,9 @@ public sealed class EventosTests : IAsyncLifetime
         var avisos = await asistenteCliente.GetFromJsonAsync<Aviso[]>("/api/eventos/avisos");
         Assert.Equal(new[] { "Cancelacion", "CambioHora" }, avisos!.Select(a => a.Tipo));
         Assert.Empty((await creadora.GetFromJsonAsync<Aviso[]>("/api/eventos/avisos"))!);
+        // El conductor no asiste, pero lleva gente a ese evento.
+        var delConductor = await conductorCliente.GetFromJsonAsync<Aviso[]>("/api/eventos/avisos");
+        Assert.Equal(new[] { "Cancelacion", "CambioHora" }, delConductor!.Select(a => a.Tipo));
     }
 
     [Fact]

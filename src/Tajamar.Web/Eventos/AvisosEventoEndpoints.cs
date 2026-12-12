@@ -6,15 +6,22 @@ namespace Tajamar.Web.Eventos;
 
 internal static class AvisosEventoEndpoints
 {
-    // Deja un aviso a cada asistente, salvo a quien creó el evento. No guarda: lo hace quien llama,
+    // Deja un aviso a cada asistente y a cada conductor que lleva gente al evento, salvo a quien lo creó. No guarda: lo hace quien llama,
     // para que el cambio y sus avisos se graben juntos.
     internal static async Task AvisarAsync(
         TajamarDbContext db, Evento evento, TipoAvisoEvento tipo, CancellationToken cancellationToken)
     {
-        var destinatarios = await db.Asistencias
-            .Where(a => a.EventoId == evento.Id && a.UsuarioId != evento.CreadorId)
+        var asistentes = await db.Asistencias
+            .Where(a => a.EventoId == evento.Id)
             .Select(a => a.UsuarioId)
             .ToListAsync(cancellationToken);
+        var conductores = await db.Trayectos
+            .Where(t => t.EventoId == evento.Id && t.Publicado && !t.Cancelado)
+            .Select(t => t.ConductorId)
+            .ToListAsync(cancellationToken);
+
+        // Quien asiste y además conduce recibe un solo aviso.
+        var destinatarios = asistentes.Union(conductores).Where(id => id != evento.CreadorId);
 
         db.AvisosEvento.AddRange(destinatarios.Select(id =>
             new AvisoEvento { EventoId = evento.Id, DestinatarioId = id, Tipo = tipo }));

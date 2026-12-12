@@ -33,7 +33,7 @@
   **Estado (2026-12-12).** Portada comprobada a mano con el login real. PR #20.
 
 - [x] T009 **Avisos a asistentes por cambio de hora o cancelación.** `AC-16`. Depende de T004. Prueba en `EventosTests.cs`.
-- [ ] T014 **Avisos a conductores.** `AC-20`. Depende del vínculo `Trayecto.EventoId` (P4).
+- [x] T014 **Avisos a conductores.** `AC-20`. Depende de T009. Prueba en `EventosTests.cs`. Falta que P4 permita publicar trayectos hacia un evento para verlo en pantalla.
 - [x] T010 **Recordatorios 24 horas antes.** `AC-17`. En «Mi agenda» y, si la persona lo conectó, por Telegram. Depende de T015. Prueba en `RecordatoriosTests.cs`.
 - [ ] T011 **Aplicación instalable y notificaciones push.** `AC-18`.
 - [ ] T012 **Datos de ejemplo para la demostración.**
