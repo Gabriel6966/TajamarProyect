@@ -1,1 +1,137 @@
-<!-- Detalle de evento. -->
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evento — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Inicio</span>
+        </a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          <span>Calendario</span>
+        </a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Mi agenda</span>
+        </a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Hackatones</span>
+        </a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Coche compartido</span>
+        </a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Chat</span>
+        </a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Admin</span>
+        </a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          
+          <span class="font-label text-label-md">Mi cuenta</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span>Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+    <a href="/calendario.html" class="font-label text-label-lg text-light-primary hover:underline w-fit">← Volver al calendario</a>
+
+    <!-- Avisos y acceso de prueba -->
+    <p id="aviso" role="status" hidden class="rounded border border-warm-border bg-warm-cream p-3 text-body-md"></p>
+    <form id="acceso" hidden class="flex flex-wrap items-center gap-3">
+      <label for="acceso-usuario" class="font-label text-label-lg">Usuario de prueba</label>
+      <input id="acceso-usuario" type="number" min="1" value="1" required class="rounded border border-light-outline-variant px-3 py-2 w-40">
+      <button type="submit" class="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Entrar</button>
+    </form>
+
+    <!-- Ficha del evento -->
+    <section id="panel-ficha" hidden class="flex flex-col gap-6">
+      <article class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream p-6 md:p-8 flex flex-col gap-6">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <span id="ficha-tipo" class="px-3 py-1 rounded-full bg-navy-ink text-on-navy-ink font-label text-label-sm w-fit"></span>
+            <h1 id="ficha-nombre" class="font-headline text-headline-lg text-on-warm-cream"></h1>
+          </div>
+          <button id="btn-asistir" type="button" class="shrink-0 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90"></button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-warm-border">
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Fecha</span><span id="ficha-fecha" class="font-label text-label-lg"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Hora</span><span id="ficha-hora" class="font-label text-label-lg tabular-nums"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Ubicación</span><span id="ficha-direccion" class="font-label text-label-lg"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Asistentes</span><span id="ficha-asistentes" class="font-label text-label-lg tabular-nums"></span></div>
+        </div>
+
+        <a id="ficha-web" hidden target="_blank" rel="noopener noreferrer" class="font-label text-label-lg text-light-primary hover:underline w-fit">Web del evento ↗</a>
+
+        <div id="ficha-propietario" hidden class="flex flex-wrap gap-3">
+          <button id="btn-editar" type="button" class="px-4 py-2 rounded border border-light-primary text-light-primary font-label text-label-lg">Editar</button>
+          <button id="btn-cancelar-evento" type="button" class="px-4 py-2 rounded border border-light-error text-light-tertiary font-label text-label-lg">Cancelar evento</button>
+        </div>
+      </article>
+
+      <section class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-5 flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm text-light-on-surface">¿Necesitas transporte para este evento?</h2>
+        <a href="/trayectos.html" class="inline-flex px-4 py-2.5 rounded bg-navy-ink text-on-navy-ink font-label text-label-lg hover:opacity-90 w-fit">Buscar coche compartido</a>
+      </section>
+    </section>
+
+    <!-- Publicar o editar -->
+    <section id="panel-publicar" hidden class="rounded-md border border-light-outline-variant bg-light-surface p-6 md:p-8 flex flex-col gap-6">
+      <h1 id="form-titulo" class="font-headline text-headline-md text-light-on-surface">Publicar nuevo evento</h1>
+      <form id="form-evento" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span class="font-label text-label-md">Nombre</span>
+          <input name="nombre" type="text" required maxlength="200" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Fecha</span>
+          <input name="fecha" type="date" required class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md">Hora (de Madrid)</span>
+          <input name="hora" type="time" required class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span class="font-label text-label-md">Dirección</span>
+          <input name="direccion" type="text" required maxlength="300" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+        </label>
+        <label class="flex items-center gap-2 md:col-span-2">
+          <input name="esHackaton" type="checkbox">
+          <span class="font-label text-label-md">Es un hackatón</span>
+        </label>
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span id="web-etiqueta" class="font-label text-label-md">Web del evento</span>
+          <input name="web" type="url" required maxlength="500" placeholder="https://..." class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+        </label>
+        <div class="md:col-span-2 flex justify-end pt-2">
+          <button id="form-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Publicar evento</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Inicio</span></a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="font-label text-label-sm">Calendario</span></a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Hackatones</span></a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Coche</span></a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Agenda</span></a>
+  </nav>
+
+
+  <script type="module" src="/js/evento.js"></script>
+</body></html>

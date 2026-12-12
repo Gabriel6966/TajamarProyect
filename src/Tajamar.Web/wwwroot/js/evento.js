@@ -1,0 +1,194 @@
+// Ficha, publicación, edición y asistencia de un evento.
+import { ErrorApi, iniciarSesionDesarrollo, obtenerSesion, solicitarApi } from "./api.js";
+
+const ZONA = "Europe/Madrid";
+const $ = id => document.getElementById(id);
+const formulario = $("form-evento");
+const campos = formulario.elements;
+
+const parametro = Number(new URLSearchParams(location.search).get("id"));
+const eventoId = Number.isInteger(parametro) && parametro > 0 ? parametro : null;
+let evento = null;
+
+function avisar(mensaje) {
+  $("aviso").textContent = mensaje;
+  $("aviso").hidden = !mensaje;
+}
+
+function mostrarError(error) {
+  const sinSesion = error instanceof ErrorApi && error.status === 401;
+  $("acceso").hidden = !sinSesion;
+  avisar(sinSesion ? "Inicia sesión para continuar." : error.message);
+}
+
+// Fecha y hora de un instante tal como se ven en Madrid.
+function enMadrid(instante) {
+  const partes = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONA, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+  }).formatToParts(instante).map(p => [p.type, p.value]));
+  return { fecha: `${partes.year}-${partes.month}-${partes.day}`, hora: `${partes.hour}:${partes.minute}` };
+}
+
+// Convierte una fecha y hora de Madrid a ISO con su desfase (verano o invierno).
+function aIso(fecha, hora) {
+  const comoUtc = Date.parse(`${fecha}T${hora}:00Z`);
+  const desfase = instante => {
+    const local = enMadrid(new Date(instante));
+    return Date.parse(`${local.fecha}T${local.hora}:00Z`) - instante;
+  };
+  const minutos = desfase(comoUtc - desfase(comoUtc)) / 60000;
+  const signo = minutos < 0 ? "-" : "+";
+  const dos = n => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  return `${fecha}T${hora}:00${signo}${dos(minutos / 60)}:${dos(Math.abs(minutos) % 60)}`;
+}
+
+function pintarFicha() {
+  const instante = new Date(evento.fechaHora);
+  const estado = evento.cancelado ? " · Cancelado" : evento.finalizado ? " · Finalizado" : "";
+  $("ficha-tipo").textContent = `${evento.esHackaton ? "Hackatón" : "Evento general"}${estado}`;
+  $("ficha-nombre").textContent = evento.nombre;
+  $("ficha-fecha").textContent = new Intl.DateTimeFormat("es-ES",
+    { timeZone: ZONA, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(instante);
+  $("ficha-hora").textContent = enMadrid(instante).hora;
+  $("ficha-direccion").textContent = evento.direccion;
+  $("ficha-asistentes").textContent =
+    evento.asistentes === 1 ? "1 persona" : `${evento.asistentes} personas`;
+
+  const web = /^https?:\/\//i.test(evento.web ?? "") ? evento.web : null;
+  $("ficha-web").hidden = !web;
+  if (web) $("ficha-web").href = web;
+
+  const cerrado = evento.cancelado || evento.finalizado;
+  $("btn-asistir").hidden = cerrado;
+  $("btn-asistir").textContent = evento.asisto ? "✓ Asistiré (quitar)" : "Asistiré";
+  $("ficha-propietario").hidden =
+    evento.cancelado || obtenerSesion()?.usuarioId !== evento.creadorId;
+
+  $("panel-ficha").hidden = false;
+  $("panel-publicar").hidden = true;
+}
+
+// En un hackatón la web es opcional.
+function ajustarWeb() {
+  const hackaton = campos.esHackaton.checked;
+  campos.web.required = !hackaton;
+  $("web-etiqueta").textContent = hackaton ? "Web del evento (opcional)" : "Web del evento";
+}
+
+function mostrarFormulario() {
+  formulario.reset();
+  const editando = evento !== null;
+  $("form-titulo").textContent = editando ? "Editar evento" : "Publicar nuevo evento";
+  $("form-enviar").textContent = editando ? "Guardar cambios" : "Publicar evento";
+  if (editando) {
+    const local = enMadrid(new Date(evento.fechaHora));
+    campos.nombre.value = evento.nombre;
+    campos.direccion.value = evento.direccion;
+    campos.fecha.value = local.fecha;
+    campos.hora.value = local.hora;
+    campos.web.value = evento.web ?? "";
+    campos.esHackaton.checked = evento.esHackaton;
+  }
+  ajustarWeb();
+  $("panel-publicar").hidden = false;
+  $("panel-ficha").hidden = true;
+}
+
+async function cargar() {
+  avisar("");
+  $("acceso").hidden = true;
+
+  if (!obtenerSesion()) {
+    $("acceso").hidden = false;
+    avisar("Inicia sesión para continuar.");
+    return;
+  }
+
+  if (!eventoId) {
+    mostrarFormulario();
+    return;
+  }
+
+  try {
+    evento = await solicitarApi(`/api/eventos/${eventoId}`);
+    pintarFicha();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+$("btn-asistir").addEventListener("click", async () => {
+  $("btn-asistir").disabled = true;
+  try {
+    const estado = await solicitarApi(`/api/eventos/${eventoId}/asistencia`,
+      { method: evento.asisto ? "DELETE" : "PUT" });
+    evento = { ...evento, asistentes: estado.asistentes, asisto: estado.asisto };
+    avisar("");
+    pintarFicha();
+  } catch (error) {
+    mostrarError(error);
+  } finally {
+    $("btn-asistir").disabled = false;
+  }
+});
+
+$("btn-editar").addEventListener("click", () => {
+  avisar("");
+  mostrarFormulario();
+});
+
+$("btn-cancelar-evento").addEventListener("click", async () => {
+  if (!confirm("¿Cancelar este evento? No se puede deshacer.")) return;
+  try {
+    await solicitarApi(`/api/eventos/${eventoId}/cancelar`, { method: "POST" });
+    await cargar();
+    avisar("Evento cancelado.");
+  } catch (error) {
+    mostrarError(error);
+  }
+});
+
+campos.esHackaton.addEventListener("change", ajustarWeb);
+
+formulario.addEventListener("submit", async envio => {
+  envio.preventDefault();
+  $("form-enviar").disabled = true;
+  const body = {
+    nombre: campos.nombre.value,
+    direccion: campos.direccion.value,
+    fechaHora: aIso(campos.fecha.value, campos.hora.value),
+    web: campos.web.value || null,
+    esHackaton: campos.esHackaton.checked,
+    latitud: evento?.latitud ?? null,
+    longitud: evento?.longitud ?? null
+  };
+
+  try {
+    const guardado = await solicitarApi(eventoId ? `/api/eventos/${eventoId}` : "/api/eventos",
+      { method: eventoId ? "PUT" : "POST", body });
+    const resultado = guardado.posibleDuplicado ? "duplicado" : "guardado";
+    location.assign(`/evento.html?id=${guardado.evento.id}&aviso=${resultado}`);
+  } catch (error) {
+    mostrarError(error);
+    $("form-enviar").disabled = false;
+  }
+});
+
+$("acceso").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  try {
+    await iniciarSesionDesarrollo($("acceso-usuario").value);
+    await cargar();
+  } catch (error) {
+    avisar(error.message);
+  }
+});
+
+await cargar();
+
+const aviso = new URLSearchParams(location.search).get("aviso");
+if (evento && aviso === "guardado") avisar("Evento guardado.");
+if (evento && aviso === "duplicado") {
+  avisar("Evento guardado. Ojo: ya hay otro con la misma web ese día.");
+}

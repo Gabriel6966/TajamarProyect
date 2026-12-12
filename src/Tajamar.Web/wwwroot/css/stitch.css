@@ -337,3 +337,6 @@ button { border: 0; background-color: transparent; cursor: pointer; }
 .cal-tab:not(.bg-light-primary):hover { background-color: var(--light-surface-container-high); }
 .cal-panel.hidden, #acceso.hidden { display: none; }
 .line-through { text-decoration: line-through; }
+
+/* El atributo hidden gana a las clases de maquetación */
+[hidden] { display: none !important; }
