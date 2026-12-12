@@ -3,7 +3,8 @@ namespace Tajamar.Web.Eventos;
 public enum TipoAvisoEvento
 {
     CambioHora,
-    Cancelacion
+    Cancelacion,
+    Recordatorio
 }
 
 public sealed class AvisoEvento

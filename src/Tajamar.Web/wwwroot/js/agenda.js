@@ -64,15 +64,19 @@ const fechaCorta = instante => new Intl.DateTimeFormat("es-ES", {
   timeZone: "Europe/Madrid", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"
 }).format(new Date(instante));
 
+function textoAviso({ tipo, nombre, fechaHora }) {
+  if (tipo === "Cancelacion") return `Se ha cancelado «${nombre}».`;
+  if (tipo === "Recordatorio") return `Recordatorio: «${nombre}» es el ${fechaCorta(fechaHora)}.`;
+  return `«${nombre}» ha cambiado de hora: ahora es el ${fechaCorta(fechaHora)}.`;
+}
+
 function pintarAvisos(avisos) {
   $("avisos-lista").replaceChildren(...avisos.map(aviso => {
     const enlace = crear("a",
       "rounded border border-warm-border bg-warning-container text-on-warning-container p-3 flex flex-col gap-1", "");
     enlace.href = `/evento.html?id=${Number(aviso.eventoId)}`;
     enlace.append(
-      crear("span", "font-label text-label-lg", aviso.tipo === "Cancelacion"
-        ? `Se ha cancelado «${aviso.nombre}».`
-        : `«${aviso.nombre}» ha cambiado de hora: ahora es el ${fechaCorta(aviso.fechaHora)}.`),
+      crear("span", "font-label text-label-lg", textoAviso(aviso)),
       crear("span", "text-body-sm", `Aviso del ${fechaCorta(aviso.creadoEn)}`)
     );
     const elemento = document.createElement("li");

@@ -33,6 +33,8 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 **Telegram** (`AC-21`): tabla `VinculosTelegram` (una por usuario, código de un solo uso de 10 minutos) y rutas `GET`, `DELETE /api/telegram` y `POST /api/telegram/codigo`. Un servicio en segundo plano consulta el bot y envía los avisos pendientes cada 5 segundos. El bot se configura con `Telegram__Token` y `Telegram__Bot`; sin ellos, la opción no aparece. Migración `AnadirTelegram`.
 
+**Recordatorios** (`AC-17`): un servicio en segundo plano revisa cada minuto los eventos de las próximas 24 horas y crea un aviso de tipo `Recordatorio` por asistente. Se guarda en `AvisosEvento`; no necesita migración.
+
 ## Pantallas
 
 | Archivo | Script |
@@ -54,4 +56,4 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 - Avisos a conductores (`AC-20`): acordar con P4 la clave foránea `Trayecto.EventoId` y cómo se notifica a los conductores.
 - Cada persona elige si quiere Telegram o notificaciones; hay que guardar esa preferencia.
-- Recordatorios, Telegram, PWA y push (`AC-17`, `AC-18`): `Notificaciones/` y `service-worker.js` están vacíos.
+- PWA y notificaciones push (`AC-18`): `service-worker.js` está vacío.

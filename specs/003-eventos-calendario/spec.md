@@ -12,7 +12,7 @@ Los datos y las relaciones del evento siguen [el acuerdo «Evento»](../../docs/
 2. Marcar o retirar la asistencia y ver cuántas personas asisten.
 3. Calendario, ficha del evento, portada y «Mi agenda».
 4. Añadir un evento a un calendario externo (`.ics`, Google Calendar y Outlook.com).
-5. Avisos y recordatorios (pendientes).
+5. Avisos y recordatorios.
 
 Queda fuera: el acceso de usuarios (`002`), las fichas y equipos de hackatón (`004`), los trayectos (`005`) y la moderación.
 
@@ -38,13 +38,13 @@ Queda fuera: el acceso de usuarios (`002`), las fichas y equipos de hackatón (`
 | **AC-19** | Termina el día en que se celebra un evento (hora de Madrid). | El evento figura como **Finalizado** y ya no admite nuevas asistencias. |
 | **AC-16** | Cambia la hora o se cancela un evento. | Cada asistente, salvo quien lo creó, ve un aviso en «Mi agenda». |
 | **AC-21** | Una persona conecta Telegram desde «Mi agenda» y después cambia la hora o se cancela un evento al que va. | Recibe el aviso en su chat una sola vez. Puede dejar de recibirlos desde la aplicación o con `/parar`. |
+| **AC-17** | Faltan 24 horas o menos para un evento al que la persona asistirá. | Ve un recordatorio en «Mi agenda» y, si conectó Telegram, lo recibe también allí. Solo una vez por fecha del evento. |
 
 ## Criterios pendientes
 
 | ID | Situación | Resultado esperado |
 | --- | --- | --- |
 | **AC-20** | Cambia la hora o se cancela un evento con trayectos vinculados. | Se avisa en la aplicación a sus conductores (pendiente del vínculo `Trayecto.EventoId`, `005`). |
-| **AC-17** | Se acerca un evento al que la persona asistirá y ha marcado Telegram o las notificaciones. | Recibe el recordatorio por las opciones que marcó. Si no marcó ninguna, no recibe nada. |
 | **AC-18** | Se instala la aplicación en el móvil. | Se puede abrir como aplicación y, si la persona lo marca, recibir notificaciones. |
 
 ## Accesibilidad
