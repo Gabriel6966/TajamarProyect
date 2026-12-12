@@ -11,3 +11,7 @@
 - [x] T003 **Asistiré y contador.** Tabla `Asistencias`, `PUT` y `DELETE /api/eventos/{id}/asistencia`, y campos `asistentes` y `asisto` al listar y consultar. Depende de T002.
 
   **Estado (2026-12-12).** Migración `AnadirAsistencias` generada. `dotnet test Tajamar.slnx` en LocalDB: 98/98, incluidas las 13 de `EventosTests`.
+
+- [x] T004 **Editar y cancelar eventos.** `PUT /api/eventos/{id}` y `POST /api/eventos/{id}/cancelar`, solo para quien creó el evento. Depende de T002. Los avisos a asistentes y conductores quedan para una tarea posterior.
+
+  **Estado (2026-12-12).** `dotnet test Tajamar.slnx` en LocalDB: 100/100, incluidas las 15 de `EventosTests`.

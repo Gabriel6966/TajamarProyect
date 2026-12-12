@@ -220,6 +220,63 @@ public sealed class EventosTests : IAsyncLifetime
         Assert.Empty(await db.Asistencias.ToListAsync());
     }
 
+    [Fact]
+    public async Task LaCreadoraEditaYCancelaSuEvento()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+        var ruta = $"/api/eventos/{eventoId}";
+        var cambios = Peticion("2027-05-20T19:00:00+02:00") with { Nombre = "Nombre nuevo" };
+
+        using var edicion = await cliente.PutAsJsonAsync(ruta, cambios);
+        Assert.Equal(HttpStatusCode.OK, edicion.StatusCode);
+        // Editarse a sí mismo no cuenta como duplicado.
+        Assert.False((await edicion.Content.ReadFromJsonAsync<Creado>())!.PosibleDuplicado);
+
+        using var cancelacion = await cliente.PostAsync($"{ruta}/cancelar", null);
+        Assert.Equal(HttpStatusCode.NoContent, cancelacion.StatusCode);
+        using var repetida = await cliente.PostAsync($"{ruta}/cancelar", null);
+        Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
+        using var tarde = await cliente.PutAsJsonAsync(ruta, cambios);
+        Assert.Equal(HttpStatusCode.Conflict, tarde.StatusCode);
+
+        await using var db = baseTemporal.AbrirContexto();
+        var guardado = await db.Eventos.SingleAsync();
+        Assert.Equal("Nombre nuevo", guardado.Nombre);
+        Assert.True(guardado.Cancelado);
+    }
+
+    [Fact]
+    public async Task OtraPersonaNoPuedeEditarNiCancelar()
+    {
+        int otroId;
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var otro = new UsuarioPrueba { Nombre = "Tercera persona", Activo = true };
+            db.UsuariosPrueba.Add(otro);
+            await db.SaveChangesAsync();
+            otroId = otro.Id;
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var tercero = await ClienteConSesionAsync(aplicacion, otroId);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+
+        using var edicion = await tercero.PutAsJsonAsync(
+            $"/api/eventos/{eventoId}", Peticion("2027-05-20T19:00:00+02:00"));
+        using var cancelacion = await tercero.PostAsync($"/api/eventos/{eventoId}/cancelar", null);
+        using var inexistente = await tercero.PostAsync($"/api/eventos/{eventoId + 1000}/cancelar", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, edicion.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, cancelacion.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+        await using var lectura = baseTemporal.AbrirContexto();
+        var guardado = await lectura.Eventos.SingleAsync();
+        Assert.Equal("Charla de prueba", guardado.Nombre);
+        Assert.False(guardado.Cancelado);
+    }
+
     private async Task<int> CrearEventoAsync(bool cancelado)
     {
         await using var db = baseTemporal.AbrirContexto();

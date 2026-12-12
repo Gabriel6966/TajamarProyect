@@ -13,6 +13,8 @@ internal static class EventosEndpoints
         eventos.MapGet("", ListarAsync);
         eventos.MapGet("/{eventoId:int}", ConsultarAsync);
         eventos.MapPost("", CrearAsync);
+        eventos.MapPut("/{eventoId:int}", EditarAsync);
+        eventos.MapPost("/{eventoId:int}/cancelar", CancelarAsync);
         eventos.MapPut("/{eventoId:int}/asistencia", AsistenciaEndpoints.ApuntarseAsync);
         eventos.MapDelete("/{eventoId:int}/asistencia", AsistenciaEndpoints.BorrarseAsync);
     }
@@ -59,58 +61,139 @@ internal static class EventosEndpoints
             return TokenNoValido();
         }
 
-        var nombre = nuevo.Nombre?.Trim();
-        var direccion = nuevo.Direccion?.Trim();
-        var web = string.IsNullOrWhiteSpace(nuevo.Web) ? null : nuevo.Web.Trim();
+        var evento = new Evento
+        {
+            CreadorId = AccesoDesarrollo.ObtenerUsuarioId(http.User),
+            Nombre = string.Empty,
+            Direccion = string.Empty
+        };
+        if (Aplicar(evento, nuevo) is { } error)
+        {
+            return Results.BadRequest(new { Mensaje = error });
+        }
+
+        var posibleDuplicado = await HayPosibleDuplicadoAsync(db, evento, cancellationToken);
+        db.Eventos.Add(evento);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return Results.Created($"/api/eventos/{evento.Id}", new EventoGuardado(evento, posibleDuplicado));
+    }
+
+    private static async Task<IResult> EditarAsync(
+        int eventoId, NuevoEvento cambios, HttpContext http, TajamarDbContext db,
+        CancellationToken cancellationToken)
+    {
+        var (evento, rechazo) = await BuscarPropioAsync(eventoId, http, db, cancellationToken);
+        if (evento is null)
+        {
+            return rechazo!;
+        }
+
+        if (Aplicar(evento, cambios) is { } error)
+        {
+            return Results.BadRequest(new { Mensaje = error });
+        }
+
+        var posibleDuplicado = await HayPosibleDuplicadoAsync(db, evento, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.Ok(new EventoGuardado(evento, posibleDuplicado));
+    }
+
+    // Cancelar conserva el registro y sus asistencias.
+    private static async Task<IResult> CancelarAsync(
+        int eventoId, HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        var (evento, rechazo) = await BuscarPropioAsync(eventoId, http, db, cancellationToken);
+        if (evento is null)
+        {
+            return rechazo!;
+        }
+
+        evento.Cancelado = true;
+        await db.SaveChangesAsync(cancellationToken);
+        return Results.NoContent();
+    }
+
+    // Solo quien creó el evento puede editarlo o cancelarlo, también si es administrador.
+    private static async Task<(Evento? Evento, IResult? Rechazo)> BuscarPropioAsync(
+        int eventoId, HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        if (!await TokenValidoAsync(http))
+        {
+            return (null, TokenNoValido());
+        }
+
+        var evento = await db.Eventos.SingleOrDefaultAsync(e => e.Id == eventoId, cancellationToken);
+        if (evento is null)
+        {
+            return (null, Results.NotFound());
+        }
+
+        // StatusCode y no Forbid: responde 403 con cualquiera de los dos accesos.
+        if (evento.CreadorId != AccesoDesarrollo.ObtenerUsuarioId(http.User))
+        {
+            return (null, Results.StatusCode(StatusCodes.Status403Forbidden));
+        }
+
+        return evento.Cancelado
+            ? (null, Results.Conflict(new { Mensaje = "El evento está cancelado." }))
+            : (evento, null);
+    }
+
+    // Valida los datos y, si son correctos, los copia al evento. Devuelve el error si no lo son.
+    private static string? Aplicar(Evento evento, NuevoEvento datos)
+    {
+        var nombre = datos.Nombre?.Trim();
+        var direccion = datos.Direccion?.Trim();
+        var web = string.IsNullOrWhiteSpace(datos.Web) ? null : datos.Web.Trim();
 
         if (string.IsNullOrEmpty(nombre) || nombre.Length > 200 ||
             string.IsNullOrEmpty(direccion) || direccion.Length > 300 ||
-            nuevo.FechaHora is not { } fechaHora)
+            datos.FechaHora is not { } fechaHora)
         {
-            return Results.BadRequest(new { Mensaje = "Nombre, dirección y fecha son obligatorios." });
+            return "Nombre, dirección y fecha son obligatorios.";
         }
 
-        if (web is null && !nuevo.EsHackaton)
+        if (web is null && !datos.EsHackaton)
         {
-            return Results.BadRequest(new { Mensaje = "La web es obligatoria en los eventos." });
+            return "La web es obligatoria en los eventos.";
         }
 
         if (web is not null && !EsWebValida(web))
         {
-            return Results.BadRequest(new { Mensaje = "La web debe empezar por http o https." });
+            return "La web debe empezar por http o https.";
         }
 
-        if (nuevo.Latitud.HasValue != nuevo.Longitud.HasValue ||
-            nuevo.Latitud is < -90 or > 90 || nuevo.Longitud is < -180 or > 180)
+        if (datos.Latitud.HasValue != datos.Longitud.HasValue ||
+            datos.Latitud is < -90 or > 90 || datos.Longitud is < -180 or > 180)
         {
-            return Results.BadRequest(new { Mensaje = "Las coordenadas no son válidas." });
+            return "Las coordenadas no son válidas.";
         }
 
-        // El duplicado avisa, pero no impide publicar.
-        var posibleDuplicado = false;
-        if (web is not null)
+        evento.Nombre = nombre;
+        evento.Direccion = direccion;
+        evento.FechaHora = fechaHora;
+        evento.Web = web;
+        evento.EsHackaton = datos.EsHackaton;
+        evento.Latitud = datos.Latitud;
+        evento.Longitud = datos.Longitud;
+        return null;
+    }
+
+    // El duplicado avisa, pero no impide guardar.
+    private static async Task<bool> HayPosibleDuplicadoAsync(
+        TajamarDbContext db, Evento evento, CancellationToken cancellationToken)
+    {
+        if (evento.Web is null)
         {
-            var (inicio, fin) = DiaEnMadrid(fechaHora);
-            posibleDuplicado = await db.Eventos.AnyAsync(
-                e => !e.Cancelado && e.Web == web && e.FechaHora >= inicio && e.FechaHora < fin,
-                cancellationToken);
+            return false;
         }
 
-        var evento = new Evento
-        {
-            CreadorId = AccesoDesarrollo.ObtenerUsuarioId(http.User),
-            Nombre = nombre,
-            Direccion = direccion,
-            FechaHora = fechaHora,
-            Web = web,
-            EsHackaton = nuevo.EsHackaton,
-            Latitud = nuevo.Latitud,
-            Longitud = nuevo.Longitud
-        };
-        db.Eventos.Add(evento);
-        await db.SaveChangesAsync(cancellationToken);
-
-        return Results.Created($"/api/eventos/{evento.Id}", new EventoCreado(evento, posibleDuplicado));
+        var (inicio, fin) = DiaEnMadrid(evento.FechaHora);
+        return await db.Eventos.AnyAsync(
+            e => e.Id != evento.Id && !e.Cancelado && e.Web == evento.Web &&
+                e.FechaHora >= inicio && e.FechaHora < fin,
+            cancellationToken);
     }
 
     // Con el acceso real la sesión va en una cookie y hay que comprobar el token CSRF.
@@ -158,5 +241,5 @@ internal static class EventosEndpoints
         bool EsHackaton, decimal? Latitud, decimal? Longitud, bool Finalizado, bool Cancelado,
         int Asistentes, bool Asisto);
 
-    private sealed record EventoCreado(Evento Evento, bool PosibleDuplicado);
+    private sealed record EventoGuardado(Evento Evento, bool PosibleDuplicado);
 }
