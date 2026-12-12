@@ -58,6 +58,38 @@ namespace Tajamar.Web.Datos.Migrations
                     b.ToTable("Asistencias", (string)null);
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Eventos.AvisoEvento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DestinatarioId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EventoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("TelegramEnviadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinatarioId");
+
+                    b.HasIndex("EventoId");
+
+                    b.ToTable("AvisosEvento", (string)null);
+                });
+
             modelBuilder.Entity("Tajamar.Web.Eventos.Evento", b =>
                 {
                     b.Property<int>("Id")
@@ -113,6 +145,37 @@ namespace Tajamar.Web.Datos.Migrations
                         {
                             t.HasCheckConstraint("CK_Eventos_Web", "[EsHackaton] = 1 OR LEN(TRIM(ISNULL([Web], N''))) > 0");
                         });
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Notificaciones.VinculoTelegram", b =>
+                {
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset?>("CodigoCaduca")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("VinculadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("UsuarioId");
+
+                    b.HasIndex("ChatId")
+                        .IsUnique()
+                        .HasFilter("[ChatId] IS NOT NULL");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasFilter("[Codigo] IS NOT NULL");
+
+                    b.ToTable("VinculosTelegram", (string)null);
                 });
 
             modelBuilder.Entity("Tajamar.Web.Reservas.AvisoCierre", b =>
@@ -439,11 +502,35 @@ namespace Tajamar.Web.Datos.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Eventos.AvisoEvento", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("DestinatarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Tajamar.Web.Eventos.Evento", null)
+                        .WithMany()
+                        .HasForeignKey("EventoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Tajamar.Web.Eventos.Evento", b =>
                 {
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
                         .WithMany()
                         .HasForeignKey("CreadorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Notificaciones.VinculoTelegram", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithOne()
+                        .HasForeignKey("Tajamar.Web.Notificaciones.VinculoTelegram", "UsuarioId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

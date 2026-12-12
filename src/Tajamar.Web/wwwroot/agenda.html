@@ -70,6 +70,21 @@
       <button type="submit" class="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Entrar</button>
     </form>
 
+    <section id="avisos" hidden aria-labelledby="avisos-titulo" class="flex flex-col gap-3">
+      <h2 id="avisos-titulo" class="font-headline text-headline-md">Avisos</h2>
+      <ul id="avisos-lista" class="flex flex-col gap-2"></ul>
+    </section>
+
+    <section id="telegram" hidden aria-labelledby="telegram-titulo" class="rounded-md border border-warm-border bg-warm-cream p-4 flex flex-col gap-3">
+      <h2 id="telegram-titulo" class="font-headline text-title-md">Avisos por Telegram</h2>
+      <p id="telegram-estado" role="status" class="text-body-md"></p>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="telegram-conectar" type="button" class="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Conectar Telegram</button>
+        <a id="telegram-enlace" hidden target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-full bg-navy-ink text-on-navy-ink font-label text-label-lg">Abrir Telegram ↗</a>
+        <button id="telegram-quitar" hidden type="button" class="px-4 py-2 rounded-full border border-light-primary text-light-primary font-label text-label-lg">Dejar de recibir</button>
+      </div>
+    </section>
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
       <section class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
         <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">

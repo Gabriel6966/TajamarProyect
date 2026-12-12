@@ -4,6 +4,7 @@ using Tajamar.Web.Conversaciones;
 using Tajamar.Web.Reservas;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Eventos;
+using Tajamar.Web.Notificaciones;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Tajamar")
@@ -11,6 +12,7 @@ var connectionString = builder.Configuration.GetConnectionString("Tajamar")
 
 builder.Services.AddDbContext<TajamarDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddHealthChecks();
+builder.Services.AddTelegram(builder.Configuration);
 
 var accesoReal = AccesoReal.RegistrarSiConfigurado(builder.Services, builder.Configuration);
 var pilotoLocal = !accesoReal && builder.Environment.IsDevelopment();

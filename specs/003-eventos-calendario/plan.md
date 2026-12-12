@@ -29,6 +29,10 @@ Con el acceso de Tajamar la sesión va en una cookie y las peticiones que cambia
 
 `finalizado` se calcula al consultar: es cierto si el evento es anterior a hoy en Madrid (`AC-19`). No hace falta una tarea programada.
 
+Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEvento`) junto con el cambio que los provoca y se consultan con `GET /api/eventos/avisos`.
+
+**Telegram** (`AC-21`): tabla `VinculosTelegram` (una por usuario, código de un solo uso de 10 minutos) y rutas `GET`, `DELETE /api/telegram` y `POST /api/telegram/codigo`. Un servicio en segundo plano consulta el bot y envía los avisos pendientes cada 5 segundos. El bot se configura con `Telegram__Token` y `Telegram__Bot`; sin ellos, la opción no aparece. Migración `AnadirTelegram`.
+
 ## Pantallas
 
 | Archivo | Script |
@@ -48,6 +52,6 @@ Con el acceso de Tajamar la sesión va en una cookie y las peticiones que cambia
 
 ## Pendiente
 
-- Avisos (`AC-16`): acordar con P4 la clave foránea `Trayecto.EventoId` y cómo se notifica a los conductores.
+- Avisos a conductores (`AC-20`): acordar con P4 la clave foránea `Trayecto.EventoId` y cómo se notifica a los conductores.
 - Cada persona elige si quiere Telegram o notificaciones; hay que guardar esa preferencia.
 - Recordatorios, Telegram, PWA y push (`AC-17`, `AC-18`): `Notificaciones/` y `service-worker.js` están vacíos.
