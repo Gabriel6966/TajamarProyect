@@ -19,7 +19,7 @@ Publicar viajes, buscarlos y reservar plaza. La reserva ya está programada en `
 - Un trayecto lleno o pasado no aparece en búsquedas.
 - Parada o desvío aceptado: recalcular ruta y hora, y avisar.
 - Decisión ratificada por el equipo: se mantiene la cancelación voluntaria de una reserva aunque el viaje ya haya salido (opción A). Es distinta de cancelar el trayecto completo como conductor.
-- Decisión ratificada por el equipo: al cancelar el conductor el trayecto, pendientes y aceptadas pasan a Cerrada, se cierran los chats a escritura y se avisa a los viajeros afectados (opción B).
+- Decisión ratificada por el equipo: al cancelar el conductor el trayecto, este pasa a cancelado sin requerir acción del viajero; pendientes y aceptadas pasan a Cancelada, se cierran los chats a escritura y se avisa a los viajeros afectados.
 - Decisión ratificada por el equipo: `EventoId` será nullable en `Trayecto` desde el inicio, sin clave foránea inicial; la clave foránea y los avisos por cambios/cancelaciones de evento se añadirán cuando `Evento` (`T-05`) esté fusionado en `dev`.
 
 ## Qué va en cada archivo

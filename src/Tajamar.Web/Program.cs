@@ -27,6 +27,8 @@ if (accesoReal || pilotoLocal)
 }
 
 var app = builder.Build();
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 if (pilotoLocal)
 {

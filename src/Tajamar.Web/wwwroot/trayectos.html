@@ -1,1 +1,175 @@
-<!-- Mapa y búsqueda de viajes. -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tajamar · Trayectos compartidos</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/css/estilos.css" />
+</head>
+<body>
+  <div class="contenedor">
+    <header class="cabecera">
+      <div>
+        <h1>Coche compartido · Trayectos</h1>
+        <p class="texto-suave">Comunidad de Madrid · Sin direcciones particulares expuestas</p>
+      </div>
+      <nav class="menu" aria-label="Navegación principal">
+        <a href="/trayectos.html" aria-current="page">Trayectos y mapa</a>
+        <a href="/chat.html">Chat y solicitudes</a>
+      </nav>
+    </header>
+
+    <section class="tarjeta-acceso barra-sesion" aria-label="Sesión de desarrollo">
+      <form id="form-sesion" class="acciones">
+        <div class="grupo-campo">
+          <label for="sesion-usuario-id">Usuario ID (desarrollo)</label>
+          <input id="sesion-usuario-id" class="campo" type="number" min="1" step="1" value="1" required />
+        </div>
+        <button type="submit" class="boton">Conectar sesión</button>
+      </form>
+      <button id="btn-cerrar-sesion" type="button" class="boton boton-secundario">Cerrar sesión</button>
+      <span id="estado-sesion" class="insignia">Sin sesión iniciada</span>
+      <span id="estado-tiempo-real" class="texto-suave">Tiempo real pendiente</span>
+    </section>
+
+    <div id="aviso-global" class="aviso oculto" role="alert" aria-live="polite"></div>
+
+    <div class="rejilla-dos">
+      <div class="pila">
+        <section class="tarjeta pila" aria-labelledby="titulo-mapa">
+          <div class="cabecera" style="margin-bottom: 0;">
+            <h2 id="titulo-mapa" style="margin: 0;">Mapa de la Comunidad de Madrid</h2>
+            <div class="acciones">
+              <label for="modo-clic-mapa">Clic en mapa rellena:</label>
+              <select id="modo-clic-mapa" class="campo" style="width: auto;">
+                <option value="origen">Origen de publicación</option>
+                <option value="destino">Destino de publicación</option>
+                <option value="parada">Parada propuesta</option>
+              </select>
+            </div>
+          </div>
+          <div id="mapa" class="mapa-lienzo" aria-label="Mapa interactivo de trayectos en la Comunidad de Madrid"></div>
+          <p class="texto-suave">Las coordenadas mostradas son aproximadas (2 decimales en API). Pulsa sobre el mapa para rellenar el punto seleccionado.</p>
+        </section>
+
+        <section class="tarjeta pila" aria-labelledby="titulo-filtros">
+          <h2 id="titulo-filtros" style="margin: 0;">Buscar trayectos</h2>
+          <form id="form-filtros" class="pila">
+            <div class="fila-campos">
+              <div class="grupo-campo">
+                <label for="filtro-sentido">Sentido</label>
+                <select id="filtro-sentido" class="campo">
+                  <option value="">Todos</option>
+                  <option value="Ida">Ida</option>
+                  <option value="Vuelta">Vuelta</option>
+                  <option value="IdaYVuelta">Ida y vuelta</option>
+                </select>
+              </div>
+              <div class="grupo-campo">
+                <label for="filtro-fecha">Fecha</label>
+                <input id="filtro-fecha" class="campo" type="date" />
+              </div>
+              <div class="grupo-campo">
+                <label for="filtro-zona">Zona aproximada</label>
+                <input id="filtro-zona" class="campo" type="text" maxlength="120" placeholder="Ej. Centro, Vallecas" />
+              </div>
+              <div class="grupo-campo">
+                <label for="filtro-evento-id">Evento ID (opcional)</label>
+                <input id="filtro-evento-id" class="campo" type="number" min="1" step="1" />
+              </div>
+            </div>
+            <div class="acciones">
+              <label><input id="filtro-solo-tajamar" type="checkbox" /> Solo destino Tajamar</label>
+              <label><input id="filtro-area-mapa" type="checkbox" /> Filtrar por área visible del mapa</label>
+              <button type="submit" class="boton boton-verde">Buscar trayectos</button>
+              <button id="btn-limpiar-filtros" type="button" class="boton boton-secundario">Limpiar</button>
+            </div>
+          </form>
+
+          <ul id="lista-trayectos" class="lista-items" aria-live="polite"></ul>
+        </section>
+      </div>
+
+      <div class="pila">
+        <section class="tarjeta pila" aria-labelledby="titulo-detalle">
+          <div class="cabecera" style="margin-bottom: 0;">
+            <h2 id="titulo-detalle" style="margin: 0;">Detalle del trayecto</h2>
+            <form id="form-abrir-trayecto" class="acciones">
+              <label for="detalle-id-manual" class="oculto">ID trayecto</label>
+              <input id="detalle-id-manual" class="campo" style="width: 110px;" type="number" min="1" placeholder="ID viaje" />
+              <button type="submit" class="boton boton-secundario">Abrir</button>
+            </form>
+          </div>
+          <div id="detalle-contenido" class="pila">
+            <p class="texto-suave">Selecciona un trayecto de la lista o introduce su ID para consultar ruta, paradas y solicitar plaza.</p>
+          </div>
+        </section>
+
+        <section class="tarjeta pila" aria-labelledby="titulo-publicar">
+          <h2 id="titulo-publicar" style="margin: 0;">Publicar nuevo trayecto</h2>
+          <form id="form-publicar" class="pila">
+            <div class="fila-campos">
+              <div class="grupo-campo">
+                <label for="pub-capacidad">Plazas *</label>
+                <input id="pub-capacidad" class="campo" type="number" min="1" max="8" value="3" required />
+              </div>
+              <div class="grupo-campo">
+                <label for="pub-salida">Salida *</label>
+                <input id="pub-salida" class="campo" type="datetime-local" required />
+              </div>
+              <div class="grupo-campo">
+                <label for="pub-sentido">Sentido *</label>
+                <select id="pub-sentido" class="campo" required>
+                  <option value="0">Ida</option>
+                  <option value="1">Vuelta</option>
+                  <option value="2">Ida y vuelta</option>
+                </select>
+              </div>
+            </div>
+            <div class="grupo-campo">
+              <label for="pub-origen-zona">Zona aproximada de origen *</label>
+              <input id="pub-origen-zona" class="campo" type="text" maxlength="120" value="Centro" required />
+            </div>
+            <div class="fila-campos">
+              <div class="grupo-campo">
+                <label for="pub-origen-lat">Origen latitud *</label>
+                <input id="pub-origen-lat" class="campo" type="number" step="0.000001" value="40.416775" required />
+              </div>
+              <div class="grupo-campo">
+                <label for="pub-origen-lon">Origen longitud *</label>
+                <input id="pub-origen-lon" class="campo" type="number" step="0.000001" value="-3.703790" required />
+              </div>
+              <div class="grupo-campo">
+                <label for="pub-destino-lat">Destino latitud *</label>
+                <input id="pub-destino-lat" class="campo" type="number" step="0.000001" value="40.391100" required />
+              </div>
+              <div class="grupo-campo">
+                <label for="pub-destino-lon">Destino longitud *</label>
+                <input id="pub-destino-lon" class="campo" type="number" step="0.000001" value="-3.658400" required />
+              </div>
+            </div>
+            <label><input id="pub-admite-paradas" type="checkbox" checked /> Admito paradas en ruta</label>
+            <button type="submit" class="boton boton-verde">Publicar trayecto</button>
+          </form>
+        </section>
+
+        <section class="tarjeta pila" aria-labelledby="titulo-avisos">
+          <div class="cabecera" style="margin-bottom: 0;">
+            <h2 id="titulo-avisos" style="margin: 0;">Avisos de cierres y cancelaciones</h2>
+            <button id="btn-refrescar-avisos" type="button" class="boton boton-secundario">Actualizar</button>
+          </div>
+          <ul id="lista-avisos" class="lista-items">
+            <li class="texto-suave">Conecta una sesión para consultar tus avisos.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script type="module" src="/js/mapa.js"></script>
+</body>
+</html>

@@ -1,1 +1,117 @@
-<!-- Conversaciones. -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tajamar · Chat y solicitudes</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/estilos.css" />
+</head>
+<body>
+  <div class="contenedor">
+    <header class="cabecera">
+      <div>
+        <h1>Coche compartido · Chat y solicitudes</h1>
+        <p class="texto-suave">Cada solicitud pendiente se decide de forma individual</p>
+      </div>
+      <nav class="menu" aria-label="Navegación principal">
+        <a href="/trayectos.html">Trayectos y mapa</a>
+        <a href="/chat.html" aria-current="page">Chat y solicitudes</a>
+      </nav>
+    </header>
+
+    <section class="tarjeta-acceso barra-sesion" aria-label="Sesión de desarrollo">
+      <form id="form-sesion" class="acciones">
+        <div class="grupo-campo">
+          <label for="sesion-usuario-id">Usuario ID (desarrollo)</label>
+          <input id="sesion-usuario-id" class="campo" type="number" min="1" step="1" value="1" required />
+        </div>
+        <button type="submit" class="boton">Conectar sesión</button>
+      </form>
+      <button id="btn-cerrar-sesion" type="button" class="boton boton-secundario">Cerrar sesión</button>
+      <span id="estado-sesion" class="insignia">Sin sesión iniciada</span>
+      <span id="estado-tiempo-real" class="texto-suave">Tiempo real pendiente</span>
+    </section>
+
+    <div id="aviso-global" class="aviso oculto" role="alert" aria-live="polite"></div>
+
+    <div class="rejilla-dos">
+      <section class="tarjeta pila" aria-labelledby="titulo-conversacion">
+        <div class="cabecera" style="margin-bottom: 0;">
+          <h2 id="titulo-conversacion" style="margin: 0;">Conversación activa</h2>
+          <form id="form-abrir-conversacion" class="acciones">
+            <label for="input-conversacion-id" class="oculto">Conversación ID</label>
+            <input id="input-conversacion-id" class="campo" style="width: 130px;" type="number" min="1" placeholder="ID chat" required />
+            <button type="submit" class="boton">Abrir chat</button>
+          </form>
+        </div>
+
+        <div id="selector-conversaciones" class="acciones" aria-label="Conversaciones recientes"></div>
+
+        <div id="aviso-solo-lectura" class="aviso aviso-info oculto">
+          Esta conversación está en modo solo lectura. El historial sigue disponible para sus participantes.
+        </div>
+
+        <div class="acciones">
+          <button id="btn-cargar-anteriores" type="button" class="boton boton-secundario" disabled>
+            Cargar mensajes anteriores
+          </button>
+          <button id="btn-recargar-chat" type="button" class="boton boton-secundario" disabled>
+            Recargar por HTTP
+          </button>
+        </div>
+
+        <div id="lista-mensajes" class="mensajes-caja" aria-live="polite">
+          <p class="texto-suave">Selecciona o introduce un ID de conversación para consultar su historial.</p>
+        </div>
+
+        <form id="form-enviar-mensaje" class="pila">
+          <div class="grupo-campo">
+            <label for="input-mensaje">Nuevo mensaje (máximo 1.000 caracteres)</label>
+            <textarea id="input-mensaje" class="campo" rows="3" maxlength="1000" placeholder="Escribe un mensaje..."></textarea>
+            <span id="contador-mensaje" class="contador">0 / 1000 caracteres</span>
+          </div>
+          <button id="btn-enviar-mensaje" type="submit" class="boton boton-verde" disabled>Enviar mensaje</button>
+        </form>
+      </section>
+
+      <div class="pila">
+        <section class="tarjeta pila" aria-labelledby="titulo-solicitudes">
+          <h2 id="titulo-solicitudes" style="margin: 0;">Solicitudes independientes</h2>
+          <p class="texto-suave">
+            Aceptar o rechazar actúa únicamente sobre la solicitud elegida y cierra su chat privado. Los mensajes del grupo no resuelven solicitudes.
+          </p>
+          <form id="form-agregar-solicitud" class="fila-campos">
+            <div class="grupo-campo">
+              <label for="sol-trayecto-id">Trayecto ID *</label>
+              <input id="sol-trayecto-id" class="campo" type="number" min="1" required />
+            </div>
+            <div class="grupo-campo">
+              <label for="sol-solicitud-id">Solicitud ID *</label>
+              <input id="sol-solicitud-id" class="campo" type="number" min="1" required />
+            </div>
+            <div class="grupo-campo" style="justify-content: end;">
+              <button type="submit" class="boton">Cargar solicitud</button>
+            </div>
+          </form>
+
+          <ul id="lista-solicitudes" class="lista-items" aria-live="polite"></ul>
+        </section>
+
+        <section class="tarjeta pila" aria-labelledby="titulo-avisos-chat">
+          <div class="cabecera" style="margin-bottom: 0;">
+            <h2 id="titulo-avisos-chat" style="margin: 0;">Avisos de cierre</h2>
+            <button id="btn-refrescar-avisos" type="button" class="boton boton-secundario">Actualizar</button>
+          </div>
+          <ul id="lista-avisos" class="lista-items">
+            <li class="texto-suave">Conecta una sesión para consultar avisos.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script type="module" src="/js/chat.js"></script>
+</body>
+</html>

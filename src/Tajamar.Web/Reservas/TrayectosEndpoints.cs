@@ -162,8 +162,7 @@ internal static class TrayectosEndpoints
                 EsParticipante = t.ConductorId == usuarioId ||
                     db.Solicitudes.Any(s => s.TrayectoId == t.Id && s.ViajeroId == usuarioId &&
                         (s.Estado == EstadoSolicitud.Aceptada ||
-                         s.Estado == EstadoSolicitud.Cancelada ||
-                         (t.Cancelado && s.Estado == EstadoSolicitud.Cerrada))),
+                         s.Estado == EstadoSolicitud.Cancelada)),
                 GrupoId = db.Conversaciones
                     .Where(c => c.TrayectoId == t.Id && c.Miembros.Any(m => m.UsuarioId == usuarioId))
                     .Select(c => (int?)c.Id)
