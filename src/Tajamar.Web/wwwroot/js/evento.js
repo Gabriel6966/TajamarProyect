@@ -1,5 +1,6 @@
 // Ficha, publicación, edición y asistencia de un evento.
 import { ErrorApi, iniciarSesionDesarrollo, obtenerSesion, solicitarApi } from "./api.js";
+import { crearIcs, enlaceGoogle, enlaceOutlook } from "./exportar.js";
 
 const ZONA = "Europe/Madrid";
 const $ = id => document.getElementById(id);
@@ -64,6 +65,10 @@ function pintarFicha() {
   $("btn-asistir").textContent = evento.asisto ? "✓ Asistiré (quitar)" : "Asistiré";
   $("ficha-propietario").hidden =
     evento.cancelado || obtenerSesion()?.usuarioId !== evento.creadorId;
+
+  $("ficha-exportar").hidden = evento.cancelado;
+  $("link-google").href = enlaceGoogle(evento);
+  $("link-outlook").href = enlaceOutlook(evento);
 
   $("panel-ficha").hidden = false;
   $("panel-publicar").hidden = true;
@@ -131,6 +136,15 @@ $("btn-asistir").addEventListener("click", async () => {
   } finally {
     $("btn-asistir").disabled = false;
   }
+});
+
+$("btn-ics").addEventListener("click", () => {
+  const archivo = new Blob([crearIcs(evento)], { type: "text/calendar;charset=utf-8" });
+  const enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(archivo);
+  enlace.download = `evento-${eventoId}.ics`;
+  enlace.click();
+  setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
 });
 
 $("btn-editar").addEventListener("click", () => {
