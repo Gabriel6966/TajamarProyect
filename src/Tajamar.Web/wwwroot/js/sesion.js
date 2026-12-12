@@ -1,5 +1,5 @@
 // Las pantallas de eventos funcionan con el acceso de Tajamar (cookie) y con el de desarrollo.
-import { solicitarApi } from "./api.js";
+import { cerrarSesion, solicitarApi } from "./api.js";
 
 // El token CSRF solo existe con el acceso real; en desarrollo la ruta no está y responde 404.
 async function consultarAcceso() {
@@ -26,18 +26,38 @@ export async function peticion(ruta, opciones = {}) {
   return solicitarApi(ruta, { ...opciones, headers });
 }
 
-// Sin sesión: enlace al login de Tajamar o, en desarrollo, el usuario de prueba.
+// Sin sesión: se va al login de Tajamar o, en desarrollo, se pide el usuario de prueba.
 export async function pedirSesion(aviso, formularioPrueba) {
   const { real } = await consultarAcceso();
-  formularioPrueba.hidden = real;
-  aviso.textContent = "Inicia sesión para continuar. ";
   if (real) {
-    const enlace = document.createElement("a");
-    enlace.href = "/login.html";
-    enlace.className = "text-light-primary hover:underline";
-    enlace.textContent = "Ir a iniciar sesión";
-    aviso.append(enlace);
+    location.replace("/login.html");
+    return;
   }
+
+  formularioPrueba.hidden = false;
+  aviso.textContent = "Inicia sesión para continuar.";
   aviso.hidden = false;
   aviso.classList.remove("hidden");
 }
+
+// "Salir" cierra la sesión de verdad; el enlace solo, sin esto, únicamente abría el login.
+document.querySelector('header a[title="Cerrar sesión"]')?.addEventListener("click", async evento => {
+  evento.preventDefault();
+  const { real } = await consultarAcceso();
+  if (!real) {
+    cerrarSesion();
+    location.reload();
+    return;
+  }
+
+  try {
+    await peticion("/api/acceso/sesion", { method: "DELETE" });
+  } catch (error) {
+    // Un 401 significa que ya no había sesión.
+    if (error.status !== 401) {
+      alert("No se pudo cerrar la sesión. Vuelve a intentarlo.");
+      return;
+    }
+  }
+  location.assign("/login.html");
+});
