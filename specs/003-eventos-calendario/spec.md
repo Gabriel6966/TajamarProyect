@@ -41,15 +41,16 @@ Queda fuera: el acceso de usuarios (`002`), las fichas y equipos de hackatón (`
 | ID | Situación | Resultado esperado |
 | --- | --- | --- |
 | **AC-16** | Cambia la hora o se cancela un evento. | Se avisa en la aplicación a los asistentes y a los conductores con trayectos vinculados. |
-| **AC-17** | Se acerca un evento al que la persona asistirá. | Recibe un recordatorio (Telegram o notificación push). |
-| **AC-18** | Se instala la aplicación en el móvil. | Se puede abrir como aplicación y recibir notificaciones. |
+| **AC-17** | Se acerca un evento al que la persona asistirá y ha marcado Telegram o las notificaciones. | Recibe el recordatorio por las opciones que marcó. Si no marcó ninguna, no recibe nada. |
+| **AC-18** | Se instala la aplicación en el móvil. | Se puede abrir como aplicación y, si la persona lo marca, recibir notificaciones. |
+| **AC-19** | Termina el día en que se celebra un evento (hora de Madrid). | El evento pasa a **Finalizado** y ya no admite nuevas asistencias. |
 
 ## Accesibilidad
 
 Las pantallas tienen enlace para saltar al contenido, se pueden usar con teclado y no distinguen los hackatones solo por el color (llevan «◆»). Falta probarlas con un lector de pantalla y con el zoom al 200 %.
 
-## Decisiones pendientes del equipo
+## Decisiones tomadas
 
-- Cuándo empieza el plazo de 24 horas del conductor y qué pasa si vence.
-- Quién y cuándo marca un evento como **Finalizado**: hoy nada lo cambia.
-- Si Telegram y las notificaciones push son obligatorios para la entrega.
+- El plazo de 24 horas vence 24 horas después del envío de la solicitud.
+- Un evento queda **Finalizado** al acabar el día en que se celebra.
+- Telegram y las notificaciones son opcionales: solo para quien las marque.

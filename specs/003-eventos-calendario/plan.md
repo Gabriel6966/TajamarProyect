@@ -47,4 +47,6 @@ Con el acceso de Tajamar la sesión va en una cookie y las peticiones que cambia
 ## Pendiente
 
 - Avisos (`AC-16`): acordar con P4 la clave foránea `Trayecto.EventoId` y cómo se notifica a los conductores.
+- Finalizado (`AC-19`): hoy el campo existe, pero nada lo cambia.
+- Cada persona elige si quiere Telegram o notificaciones; hay que guardar esa preferencia.
 - Recordatorios, Telegram, PWA y push (`AC-17`, `AC-18`): `Notificaciones/` y `service-worker.js` están vacíos.
