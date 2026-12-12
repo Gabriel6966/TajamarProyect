@@ -14,6 +14,7 @@ public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options)
     public DbSet<Asistencia> Asistencias => Set<Asistencia>();
     public DbSet<AvisoEvento> AvisosEvento => Set<AvisoEvento>();
     public DbSet<VinculoTelegram> VinculosTelegram => Set<VinculoTelegram>();
+    public DbSet<SuscripcionPush> SuscripcionesPush => Set<SuscripcionPush>();
     public DbSet<Trayecto> Trayectos => Set<Trayecto>();
     public DbSet<Solicitud> Solicitudes => Set<Solicitud>();
     public DbSet<Parada> Paradas => Set<Parada>();

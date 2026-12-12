@@ -1,6 +1,7 @@
 // Mi agenda: eventos a los que el usuario ha dicho que asistirá.
 import { ErrorApi, iniciarSesionDesarrollo } from "./api.js";
 import { pedirSesion, peticion } from "./sesion.js";
+import { pintarPush } from "./push.js";
 import { pintarTelegram } from "./telegram.js";
 
 const $ = id => document.getElementById(id);
@@ -93,6 +94,8 @@ async function cargar() {
     pintarAvisos(await peticion("/api/eventos/avisos"));
     await pintarTelegram();
     avisar("");
+    // Sin esperar: el service worker puede tardar o no estar.
+    pintarPush().catch(() => {});
   } catch (error) {
     if (error instanceof ErrorApi && error.status === 401) {
       await pedirSesion($("aviso"), $("acceso"));

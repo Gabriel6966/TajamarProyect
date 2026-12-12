@@ -43,6 +43,13 @@ export async function pedirSesion(aviso, formularioPrueba) {
 // "Salir" cierra la sesión de verdad; el enlace solo, sin esto, únicamente abría el login.
 document.querySelector('header a[title="Cerrar sesión"]')?.addEventListener("click", async evento => {
   evento.preventDefault();
+  // Al salir, este dispositivo deja de recibir las notificaciones de la cuenta.
+  try {
+    const registro = await navigator.serviceWorker?.getRegistration();
+    await (await registro?.pushManager?.getSubscription())?.unsubscribe();
+  } catch {
+    // Si falla, se cierra la sesión igualmente.
+  }
   const { real } = await consultarAcceso();
   if (!real) {
     cerrarSesion();

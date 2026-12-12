@@ -20,6 +20,7 @@ internal static class EventosEndpoints
         eventos.MapPut("/{eventoId:int}/asistencia", AsistenciaEndpoints.ApuntarseAsync);
         eventos.MapDelete("/{eventoId:int}/asistencia", AsistenciaEndpoints.BorrarseAsync);
         app.MapTelegram();
+        app.MapPush();
     }
 
     private static async Task<IResult> ListarAsync(

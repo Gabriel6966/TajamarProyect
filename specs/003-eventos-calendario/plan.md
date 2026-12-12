@@ -39,6 +39,8 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 `manifest.webmanifest`, iconos en `img/` y `service-worker.js`, registrado por `js/pwa.js`. El service worker solo guarda `sin-conexion.html`.
 
+**Notificaciones push** (`AC-22`): tabla `SuscripcionesPush` (migración `AnadirPush`) y rutas `GET`, `POST /api/push`, `POST /api/push/estado` y `/api/push/baja`. Se envían sin contenido, firmadas con claves VAPID; no hacen falta paquetes nuevos. La clave privada se toma de `Push__ClavePrivada` o se crea en `%LOCALAPPDATA%/TajaCar/push.key`. En producción conviene fijarla: si cambia, hay que volver a activar las notificaciones. Solo se aceptan direcciones de Google, Mozilla, Apple y Microsoft.
+
 ## Pantallas
 
 | Archivo | Script |
@@ -60,4 +62,4 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 - P4: permitir publicar trayectos hacia un evento (hoy responde `409`) y añadir la clave foránea `Trayecto.EventoId`. Los avisos a sus conductores (`AC-20`) ya están hechos.
 - Cada persona elige si quiere Telegram o notificaciones; hay que guardar esa preferencia.
-- Notificaciones push (`AC-22`).
+- Las notificaciones push no se han probado en un móvil: hace falta publicar la web con HTTPS.
