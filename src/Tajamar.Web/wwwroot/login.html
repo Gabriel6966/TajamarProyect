@@ -1,1 +1,99 @@
-<!-- Acceso. -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Iniciar sesión · TajaCar</title>
+  <link rel="stylesheet" href="css/acceso.css">
+  <script type="module" src="js/login.js"></script>
+</head>
+<body class="pagina-acceso">
+  <header class="acceso-cabecera">
+    <span class="acceso-marca">TajaCar</span>
+    <span class="acceso-comunidad">Comunidad Tajamar</span>
+  </header>
+
+  <main class="acceso-principal">
+    <section class="acceso-tarjeta" aria-labelledby="acceso-titulo">
+      <div class="acceso-sello">
+        <svg class="acceso-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="5" y="10" width="14" height="10" rx="2"/>
+          <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2"/>
+        </svg>
+        Acceso interno
+      </div>
+
+      <div class="acceso-cuerpo">
+        <div>
+          <h1 id="acceso-titulo" tabindex="-1">Inicia sesión en TajaCar</h1>
+          <p id="acceso-intro">Usa tu cuenta de Tajamar para consultar eventos, hackatones y coche compartido.</p>
+        </div>
+
+        <p id="acceso-error" class="acceso-aviso acceso-aviso--error" role="alert"></p>
+        <p id="acceso-estado" class="acceso-aviso acceso-aviso--estado" role="status"></p>
+
+        <noscript><p>Activa JavaScript para iniciar sesión.</p></noscript>
+        <form id="acceso-formulario" method="post" action="/api/acceso/sesion">
+          <fieldset id="acceso-campos" class="acceso-campos" aria-label="Datos de acceso" disabled>
+            <div class="acceso-campo">
+              <label for="acceso-usuario">Usuario institucional</label>
+              <div class="acceso-control">
+                <svg class="acceso-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <rect x="3" y="5" width="18" height="14" rx="2"/>
+                  <path d="m3.5 7 8.5 6 8.5-6"/>
+                </svg>
+                <input id="acceso-usuario" name="userName" type="text" autocomplete="username"
+                       autocapitalize="none" spellcheck="false" placeholder="Introduce tu usuario" required>
+              </div>
+            </div>
+
+            <div class="acceso-campo">
+              <label for="acceso-contrasena">Contraseña</label>
+              <div class="acceso-control acceso-control--contrasena">
+                <svg class="acceso-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M11.5 13.5A4.5 4.5 0 1 1 11.5 10.5H21V13.5H19V16H16V13.5Z"/>
+                  <circle cx="7.5" cy="12" r="0.8"/>
+                </svg>
+                <input id="acceso-contrasena" name="password" type="password" autocomplete="current-password"
+                       placeholder="Introduce tu contraseña" required>
+                <button id="acceso-ver" class="acceso-ver" type="button" aria-controls="acceso-contrasena"
+                        aria-label="Mostrar contraseña">
+                  <svg class="acceso-icono acceso-icono--mostrar" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6-10-6-10-6Z"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                  </svg>
+                  <svg class="acceso-icono acceso-icono--ocultar" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M3 3l18 18M10 6.2c.6-.13 1.3-.2 2-.2 6.3 0 10 6 10 6a17 17 0 0 1-3.2 3.4M6.5 7.6C3.6 9.3 2 12 2 12s3.7 6 10 6c1.5 0 2.9-.3 4.1-.8"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button id="acceso-entrar" class="acceso-boton" type="submit">
+              <span class="acceso-etiqueta">Entrar a TajaCar</span>
+              <span class="acceso-progreso" hidden>
+                <span class="acceso-giro" aria-hidden="true"></span> Entrando…
+              </span>
+            </button>
+          </fieldset>
+        </form>
+
+        <button id="acceso-salir" class="acceso-boton" type="button" hidden>
+          <span class="acceso-etiqueta">Cerrar sesión</span>
+          <span class="acceso-progreso" hidden>
+            <span class="acceso-giro" aria-hidden="true"></span> Cerrando sesión…
+          </span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="acceso-pie">TajaCar · Plataforma interna para alumnado y profesorado de Tajamar</footer>
+</body>
+</html>

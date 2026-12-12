@@ -85,6 +85,15 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 
 **Alcance de la evidencia.** Esta comprobación usó el servidor de la app, no Swagger ni Angular. La cobertura de titularidad y membresía con recursos existentes y los casos de error corresponden a las pruebas automatizadas con Tajamar simulado. T004 conserva la evidencia del contrato. Las conexiones ya abiertas al desactivar una cuenta se comprueban en T007 y la operación administrativa real en T012.
 
+## Comprobaciones de T006
+
+- Rama `codex/002-t006-acceso-web` desde `origin/dev` en `c29e1e8`, con T005 fusionada. Gabriel confirmó la pantalla 01 de Stitch. `wwwroot/login.html` usa HTML, CSS y JavaScript nativos. [Maqueta confirmada](https://github.com/Gabriel6966/TajamarProyect/blob/5d375a55721ddbba059346b42de53f7bde5c6f0a/src/Tajamar.Web/Vista/stitch_plataforma_web_tajacar/01._inicio_de_sesi_n/code.html).
+- **AC-06, recorrido comprobado.** Chrome y Playwright sobre el servidor ASP.NET por HTTPS, con proveedor Tajamar simulado y LocalDB temporal. Se comprobó a 1280 y 360 píxeles el formulario, el foco por teclado y el ojo mostrar u ocultar. La carga correspondía a una respuesta pendiente y una segunda activación no duplicó el envío.
+- La cuenta activa inició y cerró sesión con `204` y un valor CSRF actualizado para cada acción. En la misma página se confirmó el inicio y se pudo cerrar sesión. Una consulta protegida devolvió `401 → 200 → 401`. Tras salir, repetir la consulta con la cookie anterior devolvió `401`. Un cierre fallido mostró un error y permitió reintentar.
+- La cuenta inactiva y las credenciales inválidas devolvieron `401` con el mismo mensaje. Se verificaron también `503`, fallo de red antes del envío y formulario inactivo sin JavaScript. El recorrido no escribió en `localStorage` ni `sessionStorage`.
+- La suite completa de integración pasó 85 de 85 casos en LocalDB temporal. Pasó también `git diff --check`.
+- **Pendiente de AC-06.** Integrar el dashboard y acordar con David la navegación de entrada y el cierre desde esa pantalla. El inicio y el cierre actuales se verifican en `login.html`.
+
 ## Coordinación de acuerdos compartidos
 
 - Revisar con Adriana (P2) y Álvaro las decisiones de Evento y el detalle del plazo del conductor. [Evento](../../docs/acuerdos/evento.md).
