@@ -26,6 +26,16 @@ internal static class AccesoEndpoints
         acceso.MapDelete("/sesion", SalirAsync);
     }
 
+    internal static async ValueTask<object?> ExigirCsrfAsync(
+        EndpointFilterInvocationContext contexto, EndpointFilterDelegate siguiente)
+    {
+        var http = contexto.HttpContext;
+        var antiforgery = http.RequestServices.GetRequiredService<IAntiforgery>();
+        return await antiforgery.IsRequestValidAsync(http)
+            ? await siguiente(contexto)
+            : Results.BadRequest();
+    }
+
     private static async Task<IResult> EntrarAsync(HttpContext http, IAntiforgery antiforgery,
         ClienteTajamar cliente, TajamarDbContext db, CancellationToken cancellationToken)
     {

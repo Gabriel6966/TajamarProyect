@@ -11,7 +11,8 @@ import {
   rechazarSolicitud,
   registrarConversacionEnSesion,
   registrarSolicitudEnSesion,
-  retirarSolicitud
+  retirarSolicitud,
+  solicitarApi
 } from "./api.js";
 import {
   conectarHubReservas,
@@ -24,6 +25,8 @@ import {
 const LONGITUD_MAXIMA_MENSAJE = 1000;
 
 const avisoGlobal = document.getElementById("aviso-global");
+const estadoSesion = document.getElementById("estado-sesion");
+const irAlLogin = document.getElementById("chat-ir-login");
 const estadoTiempoReal = document.getElementById("estado-tiempo-real");
 const selectorConversacionesEl = document.getElementById("selector-conversaciones");
 const avisoSoloLecturaEl = document.getElementById("aviso-solo-lectura");
@@ -41,6 +44,51 @@ let conversacionActivaId = null;
 let estadoConversacion = null;
 let mensajesActuales = [];
 let conexionHub = null;
+let modoChat;
+let sesionReal;
+let cuentaDesactivada = false;
+
+function sesionDelChat() {
+  return modoChat === "piloto" ? obtenerSesion() : sesionReal;
+}
+
+function solicitarChatReal(ruta, opciones) {
+  return solicitarApi(ruta, { ...opciones, requiereAuth: false });
+}
+
+function leerConversacion(conversacionId, opciones) {
+  if (modoChat === "piloto") {
+    return consultarConversacion(conversacionId, opciones);
+  }
+
+  const parametros = new URLSearchParams({ limite: opciones.limite });
+  if (opciones.antesDeId) {
+    parametros.set("antesDeId", opciones.antesDeId);
+  }
+  return solicitarChatReal(`/api/conversaciones/${conversacionId}?${parametros}`);
+}
+
+function perderAcceso() {
+  sesionReal = null;
+  conversacionActivaId = null;
+  estadoConversacion = null;
+  mensajesActuales = [];
+  inputMensaje.value = "";
+  estadoSesion.textContent = "Acceso al chat no disponible";
+  irAlLogin.classList.remove("oculto");
+  actualizarContador();
+  renderizarSelectorConversaciones();
+  renderizarMensajes();
+}
+
+function mostrarErrorChat(error) {
+  if (modoChat === "real" && (error.status === 401 || error.status === 403)) {
+    perderAcceso();
+  }
+  if (!cuentaDesactivada) {
+    mostrarAviso(avisoGlobal, "error", error.message);
+  }
+}
 
 function actualizarContador() {
   const longitud = inputMensaje.value.length;
@@ -49,9 +97,12 @@ function actualizarContador() {
 
 function renderizarSelectorConversaciones() {
   selectorConversacionesEl.replaceChildren();
-  const { conversaciones } = cargarEstadoMovilidad();
+  let conversaciones = sesionReal?.conversaciones ?? [];
+  if (modoChat === "piloto") {
+    conversaciones = cargarEstadoMovilidad().conversaciones.slice(0, 8);
+  }
 
-  for (const item of conversaciones.slice(0, 8)) {
+  for (const item of conversaciones) {
     const boton = crearElementoTexto("button", item.etiqueta ?? `Chat #${item.conversacionId}`, "boton boton-secundario");
     boton.type = "button";
     boton.addEventListener("click", () => abrirConversacion(item.conversacionId));
@@ -63,13 +114,13 @@ function renderizarMensajes() {
   listaMensajesEl.replaceChildren();
 
   if (!estadoConversacion) {
-    listaMensajesEl.appendChild(
-      crearElementoTexto(
-        "p",
-        "Selecciona o introduce un ID de conversación para consultar su historial.",
-        "texto-suave"
-      )
-    );
+    let mensaje = "Selecciona una conversación para consultar su historial.";
+    if (modoChat === "piloto") {
+      mensaje = "Selecciona o introduce un ID de conversación para consultar su historial.";
+    } else if (sesionReal?.conversaciones.length === 0) {
+      mensaje = "Todavía no tienes conversaciones disponibles.";
+    }
+    listaMensajesEl.appendChild(crearElementoTexto("p", mensaje, "texto-suave"));
     avisoSoloLecturaEl.classList.add("oculto");
     btnCargarAnteriores.disabled = true;
     btnRecargarChat.disabled = true;
@@ -93,7 +144,7 @@ function renderizarMensajes() {
     return;
   }
 
-  const sesion = obtenerSesion();
+  const sesion = sesionDelChat();
   for (const msg of mensajesActuales) {
     const propio = sesion && msg.autorId === sesion.usuarioId;
     const burbuja = document.createElement("div");
@@ -111,46 +162,58 @@ function renderizarMensajes() {
 }
 
 async function abrirConversacion(conversacionId) {
-  if (!obtenerSesion() || !conversacionId) {
+  if (!sesionDelChat() || !conversacionId) {
     return;
   }
 
-  conversacionActivaId = Number(conversacionId);
-  inputConversacionId.value = String(conversacionActivaId);
+  const id = Number(conversacionId);
+  conversacionActivaId = id;
+  inputConversacionId.value = String(id);
 
   try {
-    const datos = await consultarConversacion(conversacionActivaId, { limite: 50 });
+    const datos = await leerConversacion(id, { limite: 50 });
+    if (!sesionDelChat() || conversacionActivaId !== id) {
+      return;
+    }
     estadoConversacion = datos;
     mensajesActuales = Array.isArray(datos.mensajes) ? datos.mensajes : [];
 
-    registrarConversacionEnSesion({
-      conversacionId: datos.id,
-      etiqueta: datos.trayectoId
-        ? `Grupo #${datos.id} · Trayecto #${datos.trayectoId}`
-        : `Privado #${datos.id} · Solicitud #${datos.solicitudId ?? "?"}`,
-      trayectoId: datos.trayectoId ?? null,
-      solicitudId: datos.solicitudId ?? null
-    });
-    renderizarSelectorConversaciones();
+    if (modoChat === "piloto") {
+      registrarConversacionEnSesion({
+        conversacionId: datos.id,
+        etiqueta: datos.trayectoId
+          ? `Grupo #${datos.id} · Trayecto #${datos.trayectoId}`
+          : `Privado #${datos.id} · Solicitud #${datos.solicitudId ?? "?"}`,
+        trayectoId: datos.trayectoId ?? null,
+        solicitudId: datos.solicitudId ?? null
+      });
+      renderizarSelectorConversaciones();
+    }
     renderizarMensajes();
   } catch (error) {
-    estadoConversacion = null;
-    mensajesActuales = [];
-    renderizarMensajes();
-    mostrarAviso(avisoGlobal, "error", error.message);
+    if (conversacionActivaId === id) {
+      estadoConversacion = null;
+      mensajesActuales = [];
+      renderizarMensajes();
+    }
+    mostrarErrorChat(error);
   }
 }
 
 async function cargarMensajesAnteriores() {
-  if (!conversacionActivaId || !estadoConversacion?.siguienteCursorId) {
+  if (!sesionDelChat() || !conversacionActivaId || !estadoConversacion?.siguienteCursorId) {
     return;
   }
 
+  const id = conversacionActivaId;
   try {
-    const datos = await consultarConversacion(conversacionActivaId, {
+    const datos = await leerConversacion(id, {
       antesDeId: estadoConversacion.siguienteCursorId,
       limite: 50
     });
+    if (!sesionDelChat() || conversacionActivaId !== id) {
+      return;
+    }
     const idsExistentes = new Set(mensajesActuales.map(m => m.id));
     const nuevosAnteriores = (datos.mensajes ?? []).filter(m => !idsExistentes.has(m.id));
     mensajesActuales = [...nuevosAnteriores, ...mensajesActuales];
@@ -160,7 +223,7 @@ async function cargarMensajesAnteriores() {
     };
     renderizarMensajes();
   } catch (error) {
-    mostrarAviso(avisoGlobal, "error", error.message);
+    mostrarErrorChat(error);
   }
 }
 
@@ -336,19 +399,33 @@ async function iniciarTiempoReal() {
     conexionHub = null;
   }
 
+  const accesoReal = modoChat === "real";
   conexionHub = await conectarHubReservas({
+    usarCookie: accesoReal,
     alCambiarEstado: texto => {
       estadoTiempoReal.textContent = texto;
     },
+    alDesactivar: accesoReal ? () => {
+      cuentaDesactivada = true;
+      perderAcceso();
+    } : undefined,
+    alCerrar: accesoReal ? async () => {
+      if (!sesionReal) return;
+      try {
+        await solicitarChatReal("/api/conversaciones");
+      } catch (error) {
+        if (error.status === 401 || error.status === 403) mostrarErrorChat(error);
+      }
+    } : undefined,
     alReconectar: async () => {
-      await Promise.all([
-        conversacionActivaId ? abrirConversacion(conversacionActivaId) : Promise.resolve(),
-        renderizarSolicitudes(),
-        cargarAvisos()
-      ]);
+      const peticiones = [];
+      if (conversacionActivaId) peticiones.push(abrirConversacion(conversacionActivaId));
+      if (!accesoReal) peticiones.push(renderizarSolicitudes(), cargarAvisos());
+      await Promise.all(peticiones);
     },
     manejadores: {
       MensajePublicado: async evento => {
+        if (!sesionDelChat()) return;
         if (conversacionActivaId === evento.conversacionId) {
           await abrirConversacion(evento.conversacionId);
         } else {
@@ -360,6 +437,7 @@ async function iniciarTiempoReal() {
         }
       },
       SolicitudAceptada: async evento => {
+        if (accesoReal) return;
         mostrarAviso(
           avisoGlobal,
           "ok",
@@ -371,6 +449,7 @@ async function iniciarTiempoReal() {
         }
       },
       SolicitudCerrada: async evento => {
+        if (accesoReal) return;
         mostrarAviso(
           avisoGlobal,
           "info",
@@ -382,6 +461,7 @@ async function iniciarTiempoReal() {
         }
       },
       TrayectoCancelado: async evento => {
+        if (accesoReal) return;
         mostrarAviso(
           avisoGlobal,
           "info",
@@ -398,6 +478,7 @@ async function iniciarTiempoReal() {
 
 document.getElementById("form-abrir-conversacion").addEventListener("submit", async evento => {
   evento.preventDefault();
+  if (modoChat !== "piloto") return;
   mostrarAviso(avisoGlobal, "info", "");
   await abrirConversacion(Number(inputConversacionId.value));
 });
@@ -413,7 +494,8 @@ inputMensaje.addEventListener("input", actualizarContador);
 
 document.getElementById("form-enviar-mensaje").addEventListener("submit", async evento => {
   evento.preventDefault();
-  if (!conversacionActivaId) {
+  const id = conversacionActivaId;
+  if (!sesionDelChat() || !id) {
     return;
   }
 
@@ -433,17 +515,30 @@ document.getElementById("form-enviar-mensaje").addEventListener("submit", async 
 
   mostrarAviso(avisoGlobal, "info", "");
   try {
-    await enviarMensaje(conversacionActivaId, texto);
-    inputMensaje.value = "";
-    actualizarContador();
-    await abrirConversacion(conversacionActivaId);
+    if (modoChat === "piloto") {
+      await enviarMensaje(id, texto);
+    } else {
+      const { token } = await solicitarChatReal("/api/acceso/csrf");
+      if (!sesionReal || conversacionActivaId !== id) return;
+      await solicitarChatReal(`/api/conversaciones/${id}/mensajes`, {
+        method: "POST",
+        headers: { "X-CSRF-TOKEN": token },
+        body: { texto }
+      });
+    }
+    if (conversacionActivaId === id) {
+      inputMensaje.value = "";
+      actualizarContador();
+      await abrirConversacion(id);
+    }
   } catch (error) {
-    mostrarAviso(avisoGlobal, "error", error.message);
+    mostrarErrorChat(error);
   }
 });
 
 document.getElementById("form-agregar-solicitud").addEventListener("submit", async evento => {
   evento.preventDefault();
+  if (modoChat !== "piloto") return;
   mostrarAviso(avisoGlobal, "info", "");
   const trayectoId = Number(document.getElementById("sol-trayecto-id").value);
   const solicitudId = Number(document.getElementById("sol-solicitud-id").value);
@@ -462,60 +557,99 @@ document.getElementById("form-agregar-solicitud").addEventListener("submit", asy
   }
 });
 
-document.getElementById("btn-refrescar-avisos").addEventListener("click", cargarAvisos);
+document.getElementById("btn-refrescar-avisos").addEventListener("click", () => {
+  if (modoChat === "piloto") cargarAvisos();
+});
 
-const params = new URLSearchParams(window.location.search);
-const paramConv = Number(params.get("conversacionId"));
-const paramTrayecto = Number(params.get("trayectoId"));
-const paramSolicitud = Number(params.get("solicitudId"));
+async function iniciarPiloto(params, paramConv) {
+  document.querySelectorAll("[data-solo-piloto]").forEach(elemento => elemento.classList.remove("oculto"));
+  const paramTrayecto = Number(params.get("trayectoId"));
+  const paramSolicitud = Number(params.get("solicitudId"));
 
-if (paramTrayecto > 0) {
-  document.getElementById("sol-trayecto-id").value = String(paramTrayecto);
-}
-if (paramSolicitud > 0) {
-  document.getElementById("sol-solicitud-id").value = String(paramSolicitud);
-}
-if (paramTrayecto > 0 && paramSolicitud > 0) {
-  registrarSolicitudEnSesion({
-    trayectoId: paramTrayecto,
-    solicitudId: paramSolicitud,
-    conversacionId: paramConv > 0 ? paramConv : null,
-    estado: null
-  });
-}
+  if (paramTrayecto > 0) {
+    document.getElementById("sol-trayecto-id").value = String(paramTrayecto);
+  }
+  if (paramSolicitud > 0) {
+    document.getElementById("sol-solicitud-id").value = String(paramSolicitud);
+  }
+  if (paramTrayecto > 0 && paramSolicitud > 0) {
+    registrarSolicitudEnSesion({
+      trayectoId: paramTrayecto,
+      solicitudId: paramSolicitud,
+      conversacionId: paramConv > 0 ? paramConv : null,
+      estado: null
+    });
+  }
 
-actualizarContador();
-renderizarSelectorConversaciones();
+  renderizarSelectorConversaciones();
 
-vincularBarraSesion({
-  formulario: document.getElementById("form-sesion"),
-  inputUsuarioId: document.getElementById("sesion-usuario-id"),
-  botonCerrar: document.getElementById("btn-cerrar-sesion"),
-  estadoElemento: document.getElementById("estado-sesion"),
-  avisoElemento: avisoGlobal,
-  alCambiarSesion: async sesion => {
-    if (!sesion) {
-      estadoConversacion = null;
-      mensajesActuales = [];
-      renderizarMensajes();
+  vincularBarraSesion({
+    formulario: document.getElementById("form-sesion"),
+    inputUsuarioId: document.getElementById("sesion-usuario-id"),
+    botonCerrar: document.getElementById("btn-cerrar-sesion"),
+    estadoElemento: estadoSesion,
+    avisoElemento: avisoGlobal,
+    alCambiarSesion: async sesion => {
+      if (!sesion) {
+        estadoConversacion = null;
+        mensajesActuales = [];
+        renderizarMensajes();
+      }
+      await Promise.all([
+        renderizarSolicitudes(),
+        cargarAvisos(),
+        iniciarTiempoReal(),
+        sesion && conversacionActivaId ? abrirConversacion(conversacionActivaId) : Promise.resolve()
+      ]);
     }
+  });
+
+  if (obtenerSesion()) {
     await Promise.all([
       renderizarSolicitudes(),
       cargarAvisos(),
       iniciarTiempoReal(),
-      sesion && conversacionActivaId ? abrirConversacion(conversacionActivaId) : Promise.resolve()
+      paramConv > 0 ? abrirConversacion(paramConv) : Promise.resolve()
     ]);
+  } else {
+    renderizarMensajes();
+    await renderizarSolicitudes();
   }
-});
-
-if (obtenerSesion()) {
-  await Promise.all([
-    renderizarSolicitudes(),
-    cargarAvisos(),
-    iniciarTiempoReal(),
-    paramConv > 0 ? abrirConversacion(paramConv) : Promise.resolve()
-  ]);
-} else {
-  renderizarMensajes();
-  await renderizarSolicitudes();
 }
+
+async function iniciarChat() {
+  const params = new URLSearchParams(window.location.search);
+  const paramConv = Number(params.get("conversacionId"));
+
+  let contexto;
+  try {
+    contexto = await solicitarChatReal("/api/conversaciones");
+  } catch (error) {
+    modoChat = "real";
+    mostrarErrorChat(error);
+    return;
+  }
+
+  if (contexto?.modo === "piloto") {
+    modoChat = "piloto";
+    await iniciarPiloto(params, paramConv);
+    return;
+  }
+  if (contexto?.modo !== "real") {
+    mostrarAviso(avisoGlobal, "error", "El chat no está disponible.");
+    return;
+  }
+
+  modoChat = "real";
+  sesionReal = contexto;
+  estadoSesion.textContent = "Sesión iniciada";
+  renderizarSelectorConversaciones();
+  renderizarMensajes();
+
+  const primera = contexto.conversaciones.length === 1 ? contexto.conversaciones[0].conversacionId : null;
+  await Promise.all([iniciarTiempoReal(), abrirConversacion(paramConv > 0 ? paramConv : primera)]);
+}
+
+actualizarContador();
+renderizarMensajes();
+await iniciarChat();

@@ -93,12 +93,14 @@ export function vincularBarraSesion({
 }
 
 export async function conectarHubReservas({
+  usarCookie = false,
   alCambiarEstado,
   alReconectar,
+  alDesactivar,
+  alCerrar,
   manejadores = {}
 }) {
-  const token = obtenerToken();
-  if (!token || typeof window.signalR === "undefined") {
+  if (typeof window.signalR === "undefined" || (!usarCookie && !obtenerToken())) {
     alCambiarEstado?.(
       typeof window.signalR === "undefined"
         ? "Cliente SignalR no disponible (modo HTTP)."
@@ -107,12 +109,27 @@ export async function conectarHubReservas({
     return null;
   }
 
+  const opciones = usarCookie
+    ? { withCredentials: true }
+    : { accessTokenFactory: () => obtenerToken() ?? "" };
   const conexion = new window.signalR.HubConnectionBuilder()
-    .withUrl("/hubs/reservas", {
-      accessTokenFactory: () => obtenerToken() ?? ""
-    })
+    .withUrl("/hubs/reservas", opciones)
     .withAutomaticReconnect()
     .build();
+
+  conexion.on("CuentaDesactivada", aviso => {
+    const mensaje = typeof aviso?.mensaje === "string" && aviso.mensaje
+      ? aviso.mensaje
+      : "Tu cuenta se ha desactivado";
+    const motivo = typeof aviso?.motivoPublico === "string" ? aviso.motivoPublico.trim() : "";
+    mostrarAviso(
+      document.getElementById("aviso-global"),
+      "error",
+      motivo ? `${mensaje}. ${motivo}` : mensaje
+    );
+    alDesactivar?.();
+    return true;
+  });
 
   for (const [evento, callback] of Object.entries(manejadores)) {
     conexion.on(evento, callback);
@@ -130,8 +147,9 @@ export async function conectarHubReservas({
     alCambiarEstado?.("Tiempo real conectado (/hubs/reservas).");
   });
 
-  conexion.onclose(() => {
+  conexion.onclose(async () => {
     alCambiarEstado?.("Tiempo real desconectado.");
+    await alCerrar?.();
   });
 
   try {
@@ -140,6 +158,7 @@ export async function conectarHubReservas({
     return conexion;
   } catch {
     alCambiarEstado?.("No se pudo conectar por WebSocket; usa recarga HTTP.");
+    await alCerrar?.();
     return null;
   }
 }
