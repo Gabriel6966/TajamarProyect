@@ -39,13 +39,14 @@ Queda fuera: el acceso de usuarios (`002`), las fichas y equipos de hackatón (`
 | **AC-16** | Cambia la hora o se cancela un evento. | Cada asistente, salvo quien lo creó, ve un aviso en «Mi agenda». |
 | **AC-21** | Una persona conecta Telegram desde «Mi agenda» y después cambia la hora o se cancela un evento al que va. | Recibe el aviso en su chat una sola vez. Puede dejar de recibirlos desde la aplicación o con `/parar`. |
 | **AC-20** | Cambia la hora o se cancela un evento con trayectos publicados hacia él. | Sus conductores, salvo quien creó el evento, reciben el mismo aviso que los asistentes, una sola vez. |
+| **AC-18** | Se instala la web desde el navegador (con HTTPS o en `localhost`). | Se abre como aplicación, con su icono. Sin conexión muestra un aviso; no guarda eventos ni datos personales. |
 | **AC-17** | Faltan 24 horas o menos para un evento al que la persona asistirá. | Ve un recordatorio en «Mi agenda» y, si conectó Telegram, lo recibe también allí. Solo una vez por fecha del evento. |
 
 ## Criterios pendientes
 
 | ID | Situación | Resultado esperado |
 | --- | --- | --- |
-| **AC-18** | Se instala la aplicación en el móvil. | Se puede abrir como aplicación y, si la persona lo marca, recibir notificaciones. |
+| **AC-22** | La persona marca las notificaciones en la aplicación instalada. | Recibe los avisos como notificaciones del dispositivo. |
 
 ## Accesibilidad
 

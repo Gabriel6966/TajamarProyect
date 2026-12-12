@@ -35,6 +35,10 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 **Recordatorios** (`AC-17`): un servicio en segundo plano revisa cada minuto los eventos de las próximas 24 horas y crea un aviso de tipo `Recordatorio` por asistente. Se guarda en `AvisosEvento`; no necesita migración.
 
+## Aplicación instalable
+
+`manifest.webmanifest`, iconos en `img/` y `service-worker.js`, registrado por `js/pwa.js`. El service worker solo guarda `sin-conexion.html`.
+
 ## Pantallas
 
 | Archivo | Script |
@@ -56,4 +60,4 @@ Los avisos a asistentes se guardan en `AvisosEvento` (migración `AnadirAvisosEv
 
 - P4: permitir publicar trayectos hacia un evento (hoy responde `409`) y añadir la clave foránea `Trayecto.EventoId`. Los avisos a sus conductores (`AC-20`) ya están hechos.
 - Cada persona elige si quiere Telegram o notificaciones; hay que guardar esa preferencia.
-- PWA y notificaciones push (`AC-18`): `service-worker.js` está vacío.
+- Notificaciones push (`AC-22`).
