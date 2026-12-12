@@ -1,0 +1,170 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0" data-design-text-token="headline-md">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Inicio</span>
+        </a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          
+          <span data-design-text-token="label-lg">Calendario</span>
+        </a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Mi agenda</span>
+        </a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Hackatones</span>
+        </a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Coche compartido</span>
+        </a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Chat</span>
+        </a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Admin</span>
+        </a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          
+          <span class="font-label text-label-md" data-design-text-token="label-md">Mi cuenta</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span>Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+    <!-- Título y leyenda -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div class="flex flex-col gap-2">
+        <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Calendario</h1>
+        <div class="flex flex-wrap items-center gap-4 text-body-md text-light-on-surface-variant">
+          <span class="inline-flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-navy-ink inline-block"></span>
+            <span data-design-text-token="body-md">Evento general</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-coral-accent inline-block"></span>
+            <span data-design-text-token="body-md">◆ Hackatón</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+      <!-- Selector de vista: Mensual, Semanal, Diaria, Agenda -->
+      <div role="group" aria-label="Vistas del calendario" class="inline-flex flex-wrap items-center gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
+        <button aria-pressed="true" data-vista="mensual" class="cal-tab px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Mensual</button>
+        <button aria-pressed="false" data-vista="semanal" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Semanal</button>
+        <button aria-pressed="false" data-vista="diaria" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Diaria</button>
+        <button aria-pressed="false" data-vista="agenda" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Agenda</button>
+        <button aria-pressed="false" data-vista="todo" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Todo</button>
+      </div>
+        <a href="/evento.html#publicar" class="inline-flex items-center px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">+ Publicar evento</a>
+      </div>
+    </div>
+
+    <!-- Avisos y acceso de prueba -->
+    <p id="aviso" role="status" class="hidden rounded border border-warm-border bg-warm-cream p-3 text-body-md"></p>
+    <form id="acceso" class="hidden flex flex-wrap items-center gap-3">
+      <label for="acceso-usuario" class="font-label text-label-lg">Usuario de prueba</label>
+      <input id="acceso-usuario" type="number" min="1" value="1" required class="rounded border border-light-outline-variant px-3 py-2 w-40">
+      <button type="submit" class="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Entrar</button>
+    </form>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Área principal del calendario -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 id="titulo-mes" aria-live="polite" class="font-headline text-headline-md text-light-on-surface"></h2>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-hoy" class="px-3 py-1.5 rounded bg-light-surface-container-highest text-light-on-surface font-label text-label-md">Hoy</button>
+            <button type="button" id="btn-anterior" aria-label="Anterior" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button type="button" id="btn-siguiente" aria-label="Siguiente" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Vista Mensual -->
+        <div id="view-mensual" class="cal-panel rounded-md border border-light-outline-variant overflow-x-auto">
+          <div class="min-w-[640px]">
+            <div class="grid grid-cols-7 bg-navy-ink text-on-navy-ink text-center py-2 font-label text-label-md">
+              <span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span>sáb</span><span>dom</span>
+            </div>
+            <div id="rejilla-mes" class="grid grid-cols-7 divide-x divide-y divide-light-outline-variant bg-light-surface tabular-nums"></div>
+          </div>
+        </div>
+
+        <!-- Vista Semanal -->
+        <div id="view-semanal" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
+          <h3 id="semana-titulo" class="font-headline text-title-md text-light-on-surface"></h3>
+          <div id="semana-lista" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Vista Diaria -->
+        <div id="view-diaria" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
+          <h3 id="dia-titulo" class="font-headline text-title-md text-light-on-surface"></h3>
+          <div id="dia-lista" class="flex flex-col gap-3"></div>
+        </div>
+
+        <!-- Vista Agenda -->
+        <div id="view-agenda" class="cal-panel hidden rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4"></div>
+      </div>
+
+      <!-- Panel lateral: próximos eventos -->
+      <aside class="lg:col-span-4 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Próximas citas</h2>
+        <div id="proximas" class="flex flex-col gap-3"></div>
+      </aside>
+    </div>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Inicio</span>
+    </a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-primary">
+      
+      <span class="font-label text-label-sm">Calendario</span>
+    </a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Hackatones</span>
+    </a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Coche</span>
+    </a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Agenda</span>
+    </a>
+  </nav>
+
+
+  <script type="module" src="/js/calendario.js"></script>
+</body></html>

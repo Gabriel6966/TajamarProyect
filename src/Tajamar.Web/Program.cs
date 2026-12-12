@@ -3,6 +3,7 @@ using Tajamar.Web.Acceso;
 using Tajamar.Web.Conversaciones;
 using Tajamar.Web.Reservas;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Eventos;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Tajamar")
@@ -97,6 +98,8 @@ if (accesoReal || pilotoLocal)
     var consultas = app.MapGroup("/api").RequireAuthorization(Permisos.UsuarioActivo);
     consultas.MapGet("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}", SolicitudesEndpoints.ConsultarAsync);
     consultas.MapGet("/conversaciones/{conversacionId:int}", ConversacionesEndpoints.ConsultarAsync);
+
+    app.MapEventos();
 
     app.MapHub<ReservasHub>("/hubs/reservas", opciones => opciones.CloseOnAuthenticationExpiration = true)
         .RequireAuthorization(Permisos.UsuarioActivo);

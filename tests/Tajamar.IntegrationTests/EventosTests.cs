@@ -1,3 +1,8 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Eventos;
 using Tajamar.Web.Reservas;
@@ -71,6 +76,263 @@ public sealed class EventosTests : IAsyncLifetime
         db.Eventos.Add(evento);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task PublicaListaYConsultaUnEvento()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+
+        using var respuesta = await cliente.PostAsJsonAsync("/api/eventos", Peticion("2027-03-10T18:00:00+01:00"));
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var creado = await respuesta.Content.ReadFromJsonAsync<Creado>();
+        Assert.NotNull(creado);
+        Assert.False(creado.PosibleDuplicado);
+        Assert.Equal(creadorId, creado.Evento.CreadorId);
+
+        var lista = await cliente.GetFromJsonAsync<EventoLeido[]>(
+            "/api/eventos?desde=2027-03-01T00:00:00Z&hasta=2027-04-01T00:00:00Z");
+        Assert.Equal(creado.Evento.Id, Assert.Single(lista!).Id);
+        Assert.Empty((await cliente.GetFromJsonAsync<EventoLeido[]>("/api/eventos?desde=2027-04-01T00:00:00Z"))!);
+
+        var detalle = await cliente.GetFromJsonAsync<EventoLeido>($"/api/eventos/{creado.Evento.Id}");
+        Assert.Equal("Charla de prueba", detalle!.Nombre);
+        using var inexistente = await cliente.GetAsync($"/api/eventos/{creado.Evento.Id + 1000}");
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+    }
+
+    [Fact]
+    public async Task AvisaDeDuplicadoSegunElDiaDeMadridYPermitePublicar()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+
+        Assert.False(await PublicarAsync(cliente, "2027-01-15T10:00:00+01:00"));
+        // 22:30 UTC sigue siendo día 15 en Madrid; 23:30 UTC ya es día 16.
+        Assert.True(await PublicarAsync(cliente, "2027-01-15T22:30:00Z"));
+        Assert.False(await PublicarAsync(cliente, "2027-01-15T23:30:00Z"));
+
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Equal(3, await db.Eventos.CountAsync());
+    }
+
+    [Fact]
+    public async Task RechazaDatosInvalidosSinGuardarEventos()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        var valida = Peticion("2027-03-10T18:00:00+01:00");
+        var invalidas = new[]
+        {
+            valida with { Nombre = "  " },
+            valida with { Direccion = new string('x', 301) },
+            valida with { FechaHora = null },
+            valida with { Web = null },
+            valida with { Web = "javascript:alert(1)" },
+            valida with { Latitud = 40.4m }
+        };
+
+        foreach (var invalida in invalidas)
+        {
+            using var respuesta = await cliente.PostAsJsonAsync("/api/eventos", invalida);
+            Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        }
+
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Empty(await db.Eventos.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ExigeSesion()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = aplicacion.CreateClient();
+
+        using var respuesta = await cliente.GetAsync("/api/eventos");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task AsistirDosVecesCuentaUnaYPermiteBorrarse()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+        var ruta = $"/api/eventos/{eventoId}/asistencia";
+
+        for (var intento = 0; intento < 2; intento++)
+        {
+            using var alta = await cliente.PutAsync(ruta, content: null);
+            Assert.Equal(HttpStatusCode.OK, alta.StatusCode);
+            Assert.Equal(new Resumen(1, true), await alta.Content.ReadFromJsonAsync<Resumen>());
+        }
+
+        Assert.Equal(new Resumen(1, true), await cliente.GetFromJsonAsync<Resumen>($"/api/eventos/{eventoId}"));
+        var lista = await cliente.GetFromJsonAsync<Resumen[]>("/api/eventos");
+        Assert.Equal(new Resumen(1, true), Assert.Single(lista!));
+
+        using var baja = await cliente.DeleteAsync(ruta);
+        Assert.Equal(new Resumen(0, false), await baja.Content.ReadFromJsonAsync<Resumen>());
+    }
+
+    [Fact]
+    public async Task CadaUsuarioCuentaUnaVezAunqueEnvieALaVez()
+    {
+        int otroId;
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var otro = new UsuarioPrueba { Nombre = "Otra asistente", Activo = true };
+            db.UsuariosPrueba.Add(otro);
+            await db.SaveChangesAsync();
+            otroId = otro.Id;
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        using var otroCliente = await ClienteConSesionAsync(aplicacion, otroId);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+        var ruta = $"/api/eventos/{eventoId}/asistencia";
+
+        var envios = await Task.WhenAll(
+            cliente.PutAsync(ruta, null), cliente.PutAsync(ruta, null), otroCliente.PutAsync(ruta, null));
+
+        Assert.All(envios, respuesta => Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode));
+        await using var lectura = baseTemporal.AbrirContexto();
+        Assert.Equal(2, await lectura.Asistencias.CountAsync());
+    }
+
+    [Fact]
+    public async Task NoPermiteAsistirAUnEventoCanceladoOInexistente()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        var eventoId = await CrearEventoAsync(cancelado: true);
+
+        using var cancelado = await cliente.PutAsync($"/api/eventos/{eventoId}/asistencia", null);
+        using var inexistente = await cliente.PutAsync($"/api/eventos/{eventoId + 1000}/asistencia", null);
+
+        Assert.Equal(HttpStatusCode.Conflict, cancelado.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Empty(await db.Asistencias.ToListAsync());
+    }
+
+    [Fact]
+    public async Task LaCreadoraEditaYCancelaSuEvento()
+    {
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+        var ruta = $"/api/eventos/{eventoId}";
+        var cambios = Peticion("2027-05-20T19:00:00+02:00") with { Nombre = "Nombre nuevo" };
+
+        using var edicion = await cliente.PutAsJsonAsync(ruta, cambios);
+        Assert.Equal(HttpStatusCode.OK, edicion.StatusCode);
+        // Editarse a sí mismo no cuenta como duplicado.
+        Assert.False((await edicion.Content.ReadFromJsonAsync<Creado>())!.PosibleDuplicado);
+
+        using var cancelacion = await cliente.PostAsync($"{ruta}/cancelar", null);
+        Assert.Equal(HttpStatusCode.NoContent, cancelacion.StatusCode);
+        using var repetida = await cliente.PostAsync($"{ruta}/cancelar", null);
+        Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
+        using var tarde = await cliente.PutAsJsonAsync(ruta, cambios);
+        Assert.Equal(HttpStatusCode.Conflict, tarde.StatusCode);
+
+        await using var db = baseTemporal.AbrirContexto();
+        var guardado = await db.Eventos.SingleAsync();
+        Assert.Equal("Nombre nuevo", guardado.Nombre);
+        Assert.True(guardado.Cancelado);
+    }
+
+    [Fact]
+    public async Task OtraPersonaNoPuedeEditarNiCancelar()
+    {
+        int otroId;
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var otro = new UsuarioPrueba { Nombre = "Tercera persona", Activo = true };
+            db.UsuariosPrueba.Add(otro);
+            await db.SaveChangesAsync();
+            otroId = otro.Id;
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var tercero = await ClienteConSesionAsync(aplicacion, otroId);
+        var eventoId = await CrearEventoAsync(cancelado: false);
+
+        using var edicion = await tercero.PutAsJsonAsync(
+            $"/api/eventos/{eventoId}", Peticion("2027-05-20T19:00:00+02:00"));
+        using var cancelacion = await tercero.PostAsync($"/api/eventos/{eventoId}/cancelar", null);
+        using var inexistente = await tercero.PostAsync($"/api/eventos/{eventoId + 1000}/cancelar", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, edicion.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, cancelacion.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+        await using var lectura = baseTemporal.AbrirContexto();
+        var guardado = await lectura.Eventos.SingleAsync();
+        Assert.Equal("Charla de prueba", guardado.Nombre);
+        Assert.False(guardado.Cancelado);
+    }
+
+    private async Task<int> CrearEventoAsync(bool cancelado)
+    {
+        await using var db = baseTemporal.AbrirContexto();
+        var evento = Nuevo(true, null, DateTimeOffset.UtcNow.AddDays(1));
+        evento.Cancelado = cancelado;
+        db.Eventos.Add(evento);
+        await db.SaveChangesAsync();
+        return evento.Id;
+    }
+
+    private AplicacionPruebas CrearAplicacion()
+    {
+        var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion);
+        aplicacion.UseKestrel(0);
+        return aplicacion;
+    }
+
+    private async Task<HttpClient> ClienteConSesionAsync(AplicacionPruebas aplicacion, int? usuarioId = null)
+    {
+        var cliente = aplicacion.CreateClient();
+        using var respuesta = await cliente.PostAsJsonAsync("/api/desarrollo/sesion", new { UsuarioId = usuarioId ?? creadorId });
+        respuesta.EnsureSuccessStatusCode();
+        var sesion = await respuesta.Content.ReadFromJsonAsync<Sesion>();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", sesion!.AccessToken);
+        return cliente;
+    }
+
+    private static PeticionEvento Peticion(string fecha) => new(
+        "Charla de prueba", "Dirección de prueba", DateTimeOffset.Parse(fecha, System.Globalization.CultureInfo.InvariantCulture),
+        "https://ejemplo.test/charla", false, null, null);
+
+    private static async Task<bool> PublicarAsync(HttpClient cliente, string fecha)
+    {
+        using var respuesta = await cliente.PostAsJsonAsync("/api/eventos", Peticion(fecha));
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        return (await respuesta.Content.ReadFromJsonAsync<Creado>())!.PosibleDuplicado;
+    }
+
+    private sealed record Sesion(string AccessToken);
+
+    private sealed record Resumen(int Asistentes, bool Asisto);
+
+    private sealed record PeticionEvento(
+        string? Nombre, string? Direccion, DateTimeOffset? FechaHora, string? Web,
+        bool EsHackaton, decimal? Latitud, decimal? Longitud);
+
+    private sealed record EventoLeido(int Id, int CreadorId, string Nombre);
+
+    private sealed record Creado(EventoLeido Evento, bool PosibleDuplicado);
+
+    private sealed class AplicacionPruebas(string cadenaConexion) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Development").UseSetting("ConnectionStrings:Tajamar", cadenaConexion);
+        }
     }
 
     private Evento Nuevo(bool esHackaton, string? web, DateTimeOffset fecha) => new()

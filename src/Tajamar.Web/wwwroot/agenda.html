@@ -1,1 +1,132 @@
-<!-- Mi agenda. -->
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi agenda — TajaCar</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0" data-design-text-token="headline-md">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Inicio</span>
+        </a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Calendario</span>
+        </a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          
+          <span data-design-text-token="label-lg">Mi agenda</span>
+        </a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Hackatones</span>
+        </a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Coche compartido</span>
+        </a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Chat</span>
+        </a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Admin</span>
+        </a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          
+          <span class="font-label text-label-md" data-design-text-token="label-md">Mi cuenta</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span>Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-8">
+    <div class="flex flex-col gap-1">
+      <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Mi agenda</h1>
+      <p class="text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+        Solo los eventos, hackatones, equipos y viajes compartidos en los que participas actualmente.
+      </p>
+    </div>
+
+    <!-- Avisos y acceso de prueba -->
+    <p id="aviso" role="status" hidden class="rounded border border-warm-border bg-warm-cream p-3 text-body-md"></p>
+    <form id="acceso" hidden class="flex flex-wrap items-center gap-3">
+      <label for="acceso-usuario" class="font-label text-label-lg">Usuario de prueba</label>
+      <input id="acceso-usuario" type="number" min="1" value="1" required class="rounded border border-light-outline-variant px-3 py-2 w-40">
+      <button type="submit" class="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Entrar</button>
+    </form>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <section class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 id="eventos-titulo" class="font-headline text-title-md">Eventos confirmados</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
+          <div id="eventos-proximos" class="flex flex-col gap-4"></div>
+          <details id="eventos-pasados-bloque" hidden>
+            <summary class="font-label text-label-lg cursor-pointer">Eventos pasados</summary>
+            <div id="eventos-pasados" class="flex flex-col gap-4 pt-3"></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Hackatones y equipo</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
+          <p class="text-body-md text-light-on-surface-variant">Tus equipos aparecerán aquí cuando estén disponibles.</p>
+        </div>
+      </section>
+
+      <section class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Mis viajes</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
+          <p class="text-body-md text-light-on-surface-variant">Tus viajes aparecerán aquí cuando estén disponibles.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Inicio</span>
+    </a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Calendario</span>
+    </a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Hackatones</span>
+    </a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Coche</span>
+    </a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-primary">
+      
+      <span class="font-label text-label-sm">Agenda</span>
+    </a>
+  </nav>
+
+
+  <script type="module" src="/js/agenda.js"></script>
+</body></html>

@@ -10,6 +10,7 @@ public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options)
     public DbSet<UsuarioPrueba> UsuariosPrueba => Set<UsuarioPrueba>();
     internal DbSet<SesionAcceso> SesionesAcceso => Set<SesionAcceso>();
     public DbSet<Evento> Eventos => Set<Evento>();
+    public DbSet<Asistencia> Asistencias => Set<Asistencia>();
     public DbSet<Trayecto> Trayectos => Set<Trayecto>();
     public DbSet<Solicitud> Solicitudes => Set<Solicitud>();
     public DbSet<Parada> Paradas => Set<Parada>();

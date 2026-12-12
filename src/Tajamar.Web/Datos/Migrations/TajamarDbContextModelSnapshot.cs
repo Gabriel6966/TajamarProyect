@@ -40,6 +40,24 @@ namespace Tajamar.Web.Datos.Migrations
                     b.ToTable("SesionesAcceso", (string)null);
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Eventos.Asistencia", b =>
+                {
+                    b.Property<int>("EventoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreadaEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("EventoId", "UsuarioId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("Asistencias", (string)null);
+                });
+
             modelBuilder.Entity("Tajamar.Web.Eventos.Evento", b =>
                 {
                     b.Property<int>("Id")
@@ -399,6 +417,21 @@ namespace Tajamar.Web.Datos.Migrations
 
             modelBuilder.Entity("Tajamar.Web.Acceso.SesionAcceso", b =>
                 {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Eventos.Asistencia", b =>
+                {
+                    b.HasOne("Tajamar.Web.Eventos.Evento", null)
+                        .WithMany()
+                        .HasForeignKey("EventoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
