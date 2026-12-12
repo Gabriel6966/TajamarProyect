@@ -77,7 +77,10 @@ internal static class AccesoReal
         CancellationToken cancellationToken)
     {
         var usuario = await BuscarOCrearUsuarioAsync(db, idExterno, cancellationToken);
-        if (!usuario.Activo)
+        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Mantener el bloqueo hasta guardar la sesión ordena el inicio con la desactivación de esa cuenta.
+        if (!await Permisos.BloquearCuentaActivaAsync(db, usuario.Id, cancellationToken))
         {
             return false;
         }
@@ -89,7 +92,6 @@ internal static class AccesoReal
             ExpiraEn = DateTimeOffset.UtcNow.Add(DuracionSesion)
         };
 
-        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
         await RevocarAsync(db, http.User, cancellationToken);
         db.SesionesAcceso.Add(sesion);
         await db.SaveChangesAsync(cancellationToken);
@@ -105,6 +107,26 @@ internal static class AccesoReal
     {
         await RevocarAsync(db, http.User, cancellationToken);
         await http.SignOutAsync(Esquema);
+    }
+
+    internal static async Task<bool> DesactivarUsuarioAsync(TajamarDbContext db, ConexionesAcceso conexiones,
+        int usuarioId, string? motivoPublico = null, CancellationToken cancellationToken = default)
+    {
+        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+        var cuentas = await db.UsuariosPrueba.Where(usuario => usuario.Id == usuarioId)
+            .ExecuteUpdateAsync(cambios => cambios.SetProperty(usuario => usuario.Activo, false), cancellationToken);
+        if (cuentas == 0)
+        {
+            return false;
+        }
+
+        await db.SesionesAcceso.Where(sesion => sesion.UsuarioId == usuarioId).ExecuteDeleteAsync(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Tras iniciar el commit, la cancelación de la petición no interrumpe el corte de las conexiones.
+        await transaccion.CommitAsync(CancellationToken.None);
+        await conexiones.AvisarYCerrarAsync(usuarioId, motivoPublico);
+        return true;
     }
 
     private static async Task ValidarSesionAsync(CookieValidatePrincipalContext contexto)

@@ -99,6 +99,19 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 - Revisar con Adriana (P2) y Álvaro las decisiones de Evento y el detalle del plazo del conductor. [Evento](../../docs/acuerdos/evento.md).
 - Revisar con David (P3) los detalles de Angular. [Frontend](../../docs/acuerdos/frontend.md).
 
+## Comprobaciones de T007
+
+**Estado.** AC-07 implementado y comprobado localmente en `codex/002-t007-desactivacion`, sobre `origin/dev` en `857bf2e19242a7afc8083e397acc5a6cf5825fee`. Gabriel confirmó que T012 invocará la operación interna y Álvaro dio el visto bueno al alcance de SignalR.
+
+- La baja marca la cuenta inactiva y revoca todas sus sesiones SQL en una transacción. Tras confirmar, intenta avisar solo a las conexiones registradas de esa cuenta. El servidor espera hasta dos segundos en total a que los clientes confirmen la recepción y después corta esas conexiones, incluso si alguna entrega falla. El aviso incluye «Tu cuenta se ha desactivado» y, cuando se proporciona, únicamente el motivo autorizado para esa persona.
+- Desde la portada, `chat.html` abre SignalR con la cookie de T005. El servidor lista solo las conversaciones de las que el actor es miembro, exige CSRF en el envío y conserva la restricción de solo lectura. El navegador no usa el token del piloto en ese recorrido. El registro de cada conexión precede a una segunda comprobación de actividad para cubrir la carrera con la baja.
+- **Pruebas automatizadas de la versión integrada.** `dotnet build Tajamar.slnx -p:RestoreIgnoreFailedSources=true -p:NuGetAudit=false --nologo` pasó con 0 avisos y 0 errores. `dotnet test Tajamar.slnx --no-build --no-restore --nologo` pasó 109 de 109 casos en bases temporales de LocalDB, incluidos los 8 de T007. Se comprobó el aviso genérico sin motivo, el cierre si falla el envío, la cancelación del solicitante al confirmar la baja, los dos órdenes del inicio concurrente y la reversión ante un fallo previo al commit. [Pruebas de T007](../../tests/Tajamar.IntegrationTests/DesactivacionAccesoTests.cs).
+- **Chrome desde el inicio de sesión y la portada.** Con Tajamar simulado y LocalDB temporal, dos sesiones de la cuenta afectada y dos pestañas de una cuenta de control abrieron cuatro WebSockets. Se verificaron los rechazos de chat ajeno (`404`), envío sin CSRF (`400`) y conexión desde otro origen (`403`). Al ejecutar la operación interna, ambas sesiones afectadas vieron el aviso accesible con el motivo público simulado, perdieron el acceso y sus WebSockets se cerraron. La lectura, el envío y la reconexión devolvieron `401`. La cuenta de control no recibió el aviso y siguió enviando y recibiendo mensajes. La comparación en SQL confirmó que se conservaron la reserva, el aforo, las membresías y el historial.
+- **Chrome con pérdida simulada del aviso.** Se descartó el aviso para una de las conexiones afectadas durante un segundo recorrido. El servidor cerró las dos conexiones afectadas, ambas sesiones quedaron revocadas y la cuenta de control siguió conectada y recibiendo mensajes.
+- **Evidencia anterior a la integración.** La suite en la base `2410935c9e4009a913fa746f2de6707b6a226f8c` pasó 107 de 107 casos, incluidos 7 de T007. En el chat del piloto se verificó con SignalR simulado que el motivo con caracteres de marcado se presentaba como texto y el aviso seguía visible tras el cierre.
+
+**Límites y relevo.** El registro y el corte de conexiones operan en una instancia del servidor. La entrega del aviso es de mejor esfuerzo y no se guarda para clientes desconectados. El corte en otras instancias necesitaría coordinación entre ellas. La revocación SQL bloquea las nuevas peticiones y reconexiones. T012 conectará la operación interna con la administración.
+
 ## Relevo
 
 - **Último avance.** T005 implementada localmente y verificada con pruebas automatizadas y una prueba manual contra la API de Tajamar. [Comprobaciones de T005](#comprobaciones-de-t005).

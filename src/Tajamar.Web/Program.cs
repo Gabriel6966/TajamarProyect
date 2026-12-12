@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Conversaciones;
@@ -12,19 +13,22 @@ var connectionString = builder.Configuration.GetConnectionString("Tajamar")
 builder.Services.AddDbContext<TajamarDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddHealthChecks();
 
+const string rutaHubReservas = "/hubs/reservas";
+
 var accesoReal = AccesoReal.RegistrarSiConfigurado(builder.Services, builder.Configuration);
 var pilotoLocal = !accesoReal && builder.Environment.IsDevelopment();
 
 if (pilotoLocal)
 {
     AccesoDesarrollo.Registrar(builder.Services);
-    builder.Services.AddScoped<ActualizacionesReservas>();
     RutasServicio.Registrar(builder.Services, builder.Configuration);
 }
 
 if (accesoReal || pilotoLocal)
 {
-    builder.Services.AddSignalR();
+    builder.Services.AddSingleton<ConexionesAcceso>();
+    builder.Services.AddScoped<ActualizacionesReservas>();
+    builder.Services.AddSignalR().AddHubOptions<ReservasHub>(opciones => opciones.AddFilter<CuentaActivaHub>());
 }
 
 var app = builder.Build();
@@ -35,13 +39,33 @@ if (pilotoLocal)
 {
     app.Use(async (context, next) =>
     {
-        if (context.Request.Path.StartsWithSegments("/hubs/reservas") &&
+        if (context.Request.Path.StartsWithSegments(rutaHubReservas) &&
             !context.Request.Headers.ContainsKey("Authorization") &&
             context.Request.Query.TryGetValue("access_token", out var tokens) &&
             tokens.Count == 1 &&
             !string.IsNullOrWhiteSpace(tokens[0]))
         {
             context.Request.Headers["Authorization"] = $"Bearer {tokens[0]}";
+        }
+
+        await next(context);
+    });
+}
+else if (accesoReal)
+{
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path.StartsWithSegments(rutaHubReservas) &&
+            context.Request.Headers.TryGetValue("Origin", out var origen))
+        {
+            // El navegador envía Origin al abrir un WebSocket con la cookie.
+            var servidor = $"{context.Request.Scheme}://{context.Request.Host}";
+            if (origen.Count != 1 || !Uri.TryCreate(origen[0], UriKind.Absolute, out var origenCliente) ||
+                !Uri.TryCreate(servidor, UriKind.Absolute, out var origenServidor) || origenCliente != origenServidor)
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
         }
 
         await next(context);
@@ -65,6 +89,11 @@ if (pilotoLocal)
 {
     var api = app.MapGroup("/api");
     api.MapPost("/desarrollo/sesion", AccesoDesarrollo.IniciarSesionAsync);
+    api.MapGet("/conversaciones", (HttpContext http) =>
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new { Modo = "piloto" });
+    });
 
     var piloto = api.MapGroup("").RequireAuthorization(AccesoDesarrollo.PoliticaUsuarioActivo);
     piloto.MapGet("/trayectos", TrayectosEndpoints.BuscarAsync);
@@ -97,11 +126,23 @@ if (accesoReal || pilotoLocal)
 {
     var consultas = app.MapGroup("/api").RequireAuthorization(Permisos.UsuarioActivo);
     consultas.MapGet("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}", SolicitudesEndpoints.ConsultarAsync);
-    consultas.MapGet("/conversaciones/{conversacionId:int}", ConversacionesEndpoints.ConsultarAsync);
+    var chat = consultas.MapGroup("/conversaciones");
+    chat.MapGet("/{conversacionId:int}", ConversacionesEndpoints.ConsultarAsync);
+    if (accesoReal)
+    {
+        chat.AddEndpointFilter((contexto, siguiente) =>
+        {
+            contexto.HttpContext.Response.Headers.CacheControl = "no-store";
+            return siguiente(contexto);
+        });
+        chat.MapGet("", ConversacionesEndpoints.ListarAsync);
+        chat.MapPost("/{conversacionId:int}/mensajes", ConversacionesEndpoints.EnviarAsync)
+            .AddEndpointFilter(AccesoEndpoints.ExigirCsrfAsync);
+    }
 
     app.MapEventos();
 
-    app.MapHub<ReservasHub>("/hubs/reservas", opciones => opciones.CloseOnAuthenticationExpiration = true)
+    app.MapHub<ReservasHub>(rutaHubReservas, opciones => opciones.CloseOnAuthenticationExpiration = true)
         .RequireAuthorization(Permisos.UsuarioActivo);
 }
 
