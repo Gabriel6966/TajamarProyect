@@ -45,6 +45,7 @@ formulario.addEventListener("submit", async (evento) => {
         inicioConfirmado = true;
         formulario.reset();
         mostrarSesionIniciada(true);
+        location.replace("/");
         break;
       case 401:
         alerta.textContent = "No se pudo iniciar sesión. Revisa tu usuario y contraseña.";

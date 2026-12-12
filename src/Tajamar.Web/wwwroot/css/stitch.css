@@ -1,4 +1,5 @@
-/* Hoja de estilos local para las vistas importadas de Stitch (sin dependencia de CDN). */
+/* Hoja de estilos de las pantallas de eventos. Colores y letras tomados de TechTalks Tajamar. */
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Nunito+Sans:wght@400;600;700&family=Poppins:wght@500;600&display=swap");
 :root {
   --sage-header: #90B493;
   --on-sage-header: #191D17;
@@ -347,3 +348,38 @@ button { border: 0; background-color: transparent; cursor: pointer; }
 .cal-tab[aria-pressed="true"]:hover { color: var(--light-on-primary); }
 .text-label-sm { font-size: 12px; line-height: 16px; }
 .text-body-sm { font-size: 13px; line-height: 19px; }
+
+/* Estética TechTalks Tajamar */
+:root {
+  --navy-ink: #314B78;
+  --light-primary: #4A7250;
+  --light-primary-container: #527C58;
+  --warm-cream: #F9F5EC;
+  --warm-sand: #F5ECD5;
+  --light-surface-container-low: #FDFAFA;
+}
+body.bg-light-surface { background: linear-gradient(0deg, rgba(122, 168, 128, 0.5), #FDFAFA 60%) fixed; }
+header.bg-sage-header { background: radial-gradient(circle, #A8D1AC, #7CA982); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+button, .font-label, .boton-marino, .boton-claro { font-family: "Poppins", system-ui, sans-serif; }
+header nav a, header .font-label { font-family: "Montserrat", system-ui, sans-serif; }
+
+/* Paneles blancos sobre el fondo verde */
+.cal-panel, #rejilla-mes { background-color: var(--light-surface); }
+
+/* Tarjetas crema */
+#proximas a, #dia-lista a, #semana-lista a, #view-agenda a { background-color: var(--warm-cream); border-color: var(--warm-border); }
+#proximas a.border-coral-accent, #dia-lista a.border-coral-accent,
+#semana-lista a.border-coral-accent, #view-agenda a.border-coral-accent { border-color: var(--coral-accent); }
+
+/* Portada */
+.portada-bienvenida { background: #AACFAF; }
+.boton-marino, .boton-claro { display: inline-block; padding: 10px 20px; border-radius: 6px; font-size: 14px; font-weight: 600; }
+.boton-marino { background: var(--navy-ink); color: #FFFFFF; }
+.boton-claro { background: #F8F9FA; color: #212529; }
+.boton-marino:hover, .boton-claro:hover { opacity: 0.9; }
+.ficha-evento { display: flex; flex-direction: column; }
+.ficha-pestana { align-self: flex-start; padding: 6px 14px; border-radius: 10px 10px 0 0; background: var(--warm-sand); font: 600 13px/18px "Poppins", system-ui, sans-serif; }
+.ficha-cuerpo { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 16px; background: var(--warm-cream); border: 1px solid var(--warm-border); border-radius: 0 10px 10px 10px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1); }
+.ficha-hackaton .ficha-cuerpo { border-color: var(--coral-accent); }
+.ficha-evento:hover .ficha-cuerpo { border-color: var(--light-primary); }
+nav[aria-label="Navegación móvil"] .font-label { font-family: "Nunito Sans", system-ui, sans-serif; font-size: 11px; }
