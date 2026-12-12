@@ -340,3 +340,10 @@ button { border: 0; background-color: transparent; cursor: pointer; }
 
 /* El atributo hidden gana a las clases de maquetación */
 [hidden] { display: none !important; }
+
+/* Accesibilidad */
+.saltar { position: absolute; left: -999px; }
+.saltar:focus { left: 8px; top: 8px; z-index: 50; padding: 8px 16px; background: var(--light-surface); border-radius: 10px; }
+.cal-tab[aria-pressed="true"]:hover { color: var(--light-on-primary); }
+.text-label-sm { font-size: 12px; line-height: 16px; }
+.text-body-sm { font-size: 13px; line-height: 19px; }

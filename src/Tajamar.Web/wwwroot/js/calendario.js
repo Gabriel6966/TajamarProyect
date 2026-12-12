@@ -79,7 +79,9 @@ function pintarMes() {
         ? "bg-coral-accent text-on-coral-accent"
         : "bg-navy-ink text-on-navy-ink";
       const a = enlace(evento, `px-1.5 py-0.5 rounded ${color} text-label-sm truncate`);
-      a.textContent = nombre(evento);
+      a.textContent = evento.esHackaton ? `◆ ${nombre(evento)}` : nombre(evento);
+      a.setAttribute("aria-label",
+        `${evento.esHackaton ? "Hackatón" : "Evento"}: ${nombre(evento)}, ${lineaFecha(evento)}`);
       a.title = `${hora(evento)} · ${evento.nombre}`;
       celda.append(a);
     }
@@ -147,7 +149,7 @@ function mostrarVista(vista) {
 
   for (const pestana of pestanas) {
     const elegida = pestana.dataset.vista === vista;
-    pestana.setAttribute("aria-selected", String(elegida));
+    pestana.setAttribute("aria-pressed", String(elegida));
     pestana.classList.toggle("bg-light-primary", elegida);
     pestana.classList.toggle("text-light-on-primary", elegida);
     pestana.classList.toggle("text-light-on-surface-variant", !elegida);

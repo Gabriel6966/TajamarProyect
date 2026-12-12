@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="/css/stitch.css" />
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
 
   <!-- Cabecera compartida -->
   <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
@@ -53,7 +54,7 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+  <main id="contenido" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
     <!-- Título y leyenda -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
       <div class="flex flex-col gap-2">
@@ -65,19 +66,19 @@
           </span>
           <span class="inline-flex items-center gap-2">
             <span class="w-3 h-3 rounded-full bg-coral-accent inline-block"></span>
-            <span data-design-text-token="body-md">Hackatón</span>
+            <span data-design-text-token="body-md">◆ Hackatón</span>
           </span>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
       <!-- Selector de vista: Mensual, Semanal, Diaria, Agenda -->
-      <div role="tablist" aria-label="Vistas del calendario" class="inline-flex flex-wrap items-center gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
-        <button role="tab" aria-selected="true" data-vista="mensual" class="cal-tab px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Mensual</button>
-        <button role="tab" aria-selected="false" data-vista="semanal" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Semanal</button>
-        <button role="tab" aria-selected="false" data-vista="diaria" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Diaria</button>
-        <button role="tab" aria-selected="false" data-vista="agenda" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Agenda</button>
-        <button role="tab" aria-selected="false" data-vista="todo" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Todo</button>
+      <div role="group" aria-label="Vistas del calendario" class="inline-flex flex-wrap items-center gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
+        <button aria-pressed="true" data-vista="mensual" class="cal-tab px-3.5 py-1.5 rounded-sm bg-light-primary text-light-on-primary font-label text-label-lg">Mensual</button>
+        <button aria-pressed="false" data-vista="semanal" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Semanal</button>
+        <button aria-pressed="false" data-vista="diaria" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Diaria</button>
+        <button aria-pressed="false" data-vista="agenda" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Agenda</button>
+        <button aria-pressed="false" data-vista="todo" class="cal-tab px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Todo</button>
       </div>
         <a href="/evento.html#publicar" class="inline-flex items-center px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">+ Publicar evento</a>
       </div>
@@ -95,7 +96,7 @@
       <!-- Área principal del calendario -->
       <div class="lg:col-span-8 flex flex-col gap-4">
         <div class="flex items-center justify-between">
-          <h2 id="titulo-mes" class="font-headline text-headline-md text-light-on-surface"></h2>
+          <h2 id="titulo-mes" aria-live="polite" class="font-headline text-headline-md text-light-on-surface"></h2>
           <div class="flex items-center gap-2">
             <button type="button" id="btn-hoy" class="px-3 py-1.5 rounded bg-light-surface-container-highest text-light-on-surface font-label text-label-md">Hoy</button>
             <button type="button" id="btn-anterior" aria-label="Anterior" class="w-9 h-9 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center hover:bg-light-primary-container">
