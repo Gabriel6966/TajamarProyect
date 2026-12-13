@@ -35,5 +35,5 @@ Se observarán los estados del hackatón y de los equipos, el cumplimiento de af
 ## Límites de los acuerdos
 
 * En **AC-06**, cuando compiten dos operaciones sobre la última plaza de un equipo, cualquiera de los dos candidatos puede obtenerla siempre que nunca se supere el máximo de miembros del equipo ni el aforo global del hackatón.
-* Cuando el capitán abandona el equipo (**❓ D-06, resuelta el 2026-12-14**), el rol de capitán se transfiere al miembro activo más antiguo (`FechaAlta`); si no queda ningún integrante activo, el equipo pasa a estado **Disuelto**.
+* Si el capitán abandona el equipo (**❓ D-06**), queda pendiente acordar con el equipo si el rol de capitán se transfiere al miembro más antiguo o si el equipo se disuelve cuando queda sin integrantes.
 * El chat interno de equipo reutilizará el módulo `Conversaciones` de `001-reserva-plaza` una vez cerrada esta especificación, pero su integración no bloquea las pruebas de dominio de `004-hackatones-equipos`.
