@@ -1,10 +1,19 @@
-﻿using System.Net;
+using System.Collections.Concurrent;
+using System.Data.Common;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.WebSockets;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Tajamar.Web.Datos;
 using Tajamar.Web.Eventos;
 using Tajamar.Web.Hackatones;
 using Tajamar.Web.Reservas;
@@ -651,6 +660,169 @@ public sealed class HackatonesTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, nuevoIntento.StatusCode);
     }
 
+    [Fact]
+    public async Task ConcurrenciaEnLaUltimaPlazaSoloAdmiteUnaAceptacionYCierraElResto()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        var segundoMiembroId = await CrearUsuarioAsync("Miembro fijo");
+        var segundoCandidatoId = await CrearUsuarioAsync("Candidata B");
+        var tercerCandidatoId = await CrearUsuarioAsync("Candidato C");
+
+        int equipoId;
+        int solicitudA;
+        int solicitudB;
+        int solicitudC;
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var equipo = new Equipo
+            {
+                HackatonId = escenario.HackatonId,
+                Nombre = "Equipo última plaza",
+                CapacidadMaxima = 3
+            };
+            db.Equipos.Add(equipo);
+            await db.SaveChangesAsync();
+            equipoId = equipo.Id;
+
+            db.MiembrosEquipo.AddRange(
+                new MiembroEquipo
+                {
+                    EquipoId = equipoId,
+                    HackatonId = escenario.HackatonId,
+                    UsuarioId = escenario.CapitanId,
+                    Rol = RolMiembroEquipo.Capitan
+                },
+                new MiembroEquipo
+                {
+                    EquipoId = equipoId,
+                    HackatonId = escenario.HackatonId,
+                    UsuarioId = segundoMiembroId
+                });
+
+            var a = new SolicitudEquipo { EquipoId = equipoId, UsuarioId = escenario.ParticipanteId };
+            var b = new SolicitudEquipo { EquipoId = equipoId, UsuarioId = segundoCandidatoId };
+            var c = new SolicitudEquipo { EquipoId = equipoId, UsuarioId = tercerCandidatoId };
+            db.SolicitudesEquipo.AddRange(a, b, c);
+            await db.SaveChangesAsync();
+            solicitudA = a.Id;
+            solicitudB = b.Id;
+            solicitudC = c.Id;
+        }
+
+        var barrera = new BarreraDeTransacciones();
+        await using var aplicacion = CrearAplicacion(barrera);
+        using var capitan = await ClienteConSesionAsync(aplicacion, escenario.CapitanId);
+
+        // Dos aceptaciones simultáneas sobre la última plaza compiten por el bloqueo del equipo.
+        var respuestas = await Task.WhenAll(
+            capitan.PostAsync(RutaSolicitud(escenario.HackatonId, equipoId, solicitudA, "aceptar"), null),
+            capitan.PostAsync(RutaSolicitud(escenario.HackatonId, equipoId, solicitudB, "aceptar"), null));
+        using (respuestas[0])
+        using (respuestas[1])
+        {
+            Assert.Equal(2, barrera.ConexionesDistintas);
+            Assert.Equal(1, respuestas.Count(respuesta => respuesta.StatusCode == HttpStatusCode.OK));
+            Assert.Equal(1, respuestas.Count(respuesta => respuesta.StatusCode == HttpStatusCode.Conflict));
+        }
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            Assert.Equal(EstadoEquipo.Completo, (await db.Equipos.SingleAsync(e => e.Id == equipoId)).Estado);
+            Assert.Equal(3, await db.MiembrosEquipo.CountAsync(
+                m => m.EquipoId == equipoId && m.Estado == EstadoMiembroEquipo.Activo));
+
+            var estados = await db.SolicitudesEquipo.Where(s => s.EquipoId == equipoId)
+                .ToDictionaryAsync(s => s.Id, s => s.Estado);
+            Assert.Equal(1, estados.Values.Count(estado => estado == EstadoSolicitudEquipo.Aceptada));
+            Assert.Equal(2, estados.Values.Count(estado => estado == EstadoSolicitudEquipo.Cerrada));
+
+            var avisos = await db.AvisosEquipo.ToListAsync();
+            Assert.Equal(2, avisos.Count);
+            foreach (var cerrada in new[] { solicitudA, solicitudB, solicitudC }
+                .Where(id => estados[id] == EstadoSolicitudEquipo.Cerrada))
+            {
+                Assert.Single(avisos, aviso => aviso.SolicitudId == cerrada);
+            }
+        }
+
+        // Repetir las aceptaciones devuelve el estado ya confirmado sin duplicar avisos ni plazas.
+        using var repetidaA = await capitan.PostAsync(
+            RutaSolicitud(escenario.HackatonId, equipoId, solicitudA, "aceptar"), null);
+        using var repetidaB = await capitan.PostAsync(
+            RutaSolicitud(escenario.HackatonId, equipoId, solicitudB, "aceptar"), null);
+        Assert.Equal(HttpStatusCode.Conflict, repetidaA.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, repetidaB.StatusCode);
+
+        // Un equipo completo no admite nuevas solicitudes.
+        using var aspirante = await ClienteConSesionAsync(aplicacion, tercerCandidatoId);
+        using var nueva = await aspirante.PostAsync(
+            $"/api/hackatones/{escenario.HackatonId}/equipos/{equipoId}/solicitudes", null);
+        Assert.Equal(HttpStatusCode.Conflict, nueva.StatusCode);
+
+        await using var lectura = baseTemporal.AbrirContexto();
+        Assert.Equal(3, await lectura.MiembrosEquipo.CountAsync(
+            m => m.EquipoId == equipoId && m.Estado == EstadoMiembroEquipo.Activo));
+        Assert.Equal(2, await lectura.AvisosEquipo.CountAsync());
+    }
+
+    [Fact]
+    public async Task FalloAntesDelCommitRevierteLaUltimaPlazaYSusAvisos()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        var segundoCandidatoId = await CrearUsuarioAsync("Candidata revertida");
+        var equipoId = await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId, capacidad: 2);
+        var solicitudGanadora = await SembrarSolicitudAsync(equipoId, escenario.ParticipanteId);
+        await SembrarSolicitudAsync(equipoId, segundoCandidatoId);
+
+        var fallo = new FallarAntesDelCommit();
+        await using var aplicacion = CrearAplicacion(fallo);
+        using var capitan = await ClienteConSesionAsync(aplicacion, escenario.CapitanId);
+
+        using var respuesta = await capitan.PostAsync(
+            RutaSolicitud(escenario.HackatonId, equipoId, solicitudGanadora, "aceptar"), null);
+        Assert.Equal(HttpStatusCode.InternalServerError, respuesta.StatusCode);
+        Assert.Equal(1, fallo.Intentos);
+
+        // La transacción revertida deja equipo, membresías, solicitudes y avisos como estaban.
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Equal(EstadoEquipo.Abierto, (await db.Equipos.SingleAsync(e => e.Id == equipoId)).Estado);
+        Assert.Equal(1, await db.MiembrosEquipo.CountAsync(
+            m => m.EquipoId == equipoId && m.Estado == EstadoMiembroEquipo.Activo));
+        Assert.All(await db.SolicitudesEquipo.Where(s => s.EquipoId == equipoId).ToListAsync(),
+            solicitud => Assert.Equal(EstadoSolicitudEquipo.Pendiente, solicitud.Estado));
+        Assert.False(await db.AvisosEquipo.AnyAsync());
+    }
+
+    [Fact]
+    public async Task AceptarLaUltimaPlazaNotificaAceptacionYCierresPorSignalR()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        var segundoCandidatoId = await CrearUsuarioAsync("Candidata notificada");
+        var equipoId = await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId, capacidad: 2);
+        var solicitudGanadora = await SembrarSolicitudAsync(equipoId, escenario.ParticipanteId);
+        var solicitudCerrada = await SembrarSolicitudAsync(equipoId, segundoCandidatoId);
+
+        await using var aplicacion = CrearAplicacion();
+        using var capitan = await ClienteConSesionAsync(aplicacion, escenario.CapitanId);
+        using var ganador = await ClienteConSesionAsync(aplicacion, escenario.ParticipanteId);
+        using var descartado = await ClienteConSesionAsync(aplicacion, segundoCandidatoId);
+        await using var ganadorSignalR = await EscuchaHackatones.ConectarAsync(ganador);
+        await using var descartadoSignalR = await EscuchaHackatones.ConectarAsync(descartado);
+
+        using var respuesta = await capitan.PostAsync(
+            RutaSolicitud(escenario.HackatonId, equipoId, solicitudGanadora, "aceptar"), null);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+
+        Assert.Equal(
+            new EscuchaHackatones.AceptacionRecibida(solicitudGanadora, equipoId),
+            await SiguienteAsync(ganadorSignalR.Aceptaciones));
+        var aviso = await SiguienteAsync(descartadoSignalR.Cierres);
+        Assert.Equal(solicitudCerrada, aviso.SolicitudId);
+        Assert.Equal(equipoId, aviso.EquipoId);
+        Assert.Equal(segundoCandidatoId, aviso.DestinatarioId);
+        Assert.NotEqual(default, aviso.CreadoEn);
+    }
+
     private static string RutaSolicitud(int hackatonId, int equipoId, int solicitudId, string accion) =>
         $"/api/hackatones/{hackatonId}/equipos/{equipoId}/solicitudes/{solicitudId}/{accion}";
 
@@ -745,9 +917,9 @@ public sealed class HackatonesTests : IAsyncLifetime
         return new Escenario(hackaton.Id, organizador.Id, capitan.Id, participante.Id, aspirante.Id);
     }
 
-    private AplicacionPruebas CrearAplicacion()
+    private AplicacionPruebas CrearAplicacion(IInterceptor? interceptor = null)
     {
-        var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion);
+        var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, interceptor);
         aplicacion.UseKestrel(0);
         return aplicacion;
     }
@@ -762,11 +934,17 @@ public sealed class HackatonesTests : IAsyncLifetime
         return cliente;
     }
 
-    private sealed class AplicacionPruebas(string cadenaConexion) : WebApplicationFactory<Program>
+    private sealed class AplicacionPruebas(
+        string cadenaConexion, IInterceptor? interceptor) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development").UseSetting("ConnectionStrings:Tajamar", cadenaConexion);
+            if (interceptor is not null)
+            {
+                builder.ConfigureServices(servicios => servicios
+                    .ConfigureDbContext<TajamarDbContext>(opciones => opciones.AddInterceptors(interceptor)));
+            }
         }
     }
 
@@ -818,5 +996,91 @@ public sealed class HackatonesTests : IAsyncLifetime
         db.Hackatones.Add(hackaton);
         await db.SaveChangesAsync();
         return hackaton.Id;
+    }
+
+    private sealed class EscuchaHackatones : IAsyncDisposable
+    {
+        private readonly HubConnection conexion;
+        public Channel<AceptacionRecibida> Aceptaciones { get; } = Channel.CreateUnbounded<AceptacionRecibida>();
+        public Channel<AvisoRecibido> Cierres { get; } = Channel.CreateUnbounded<AvisoRecibido>();
+
+        private EscuchaHackatones(HttpClient cliente)
+        {
+            var token = cliente.DefaultRequestHeaders.Authorization?.Parameter
+                ?? throw new InvalidOperationException("La sesión de prueba no devolvió un token.");
+            var hubUrl = new Uri(
+                cliente.BaseAddress!,
+                $"/hubs/hackatones?access_token={Uri.EscapeDataString(token)}");
+            conexion = new HubConnectionBuilder()
+                .WithUrl(hubUrl, opciones =>
+                {
+                    opciones.Transports = HttpTransportType.WebSockets;
+                    opciones.SkipNegotiation = true;
+                })
+                .Build();
+            conexion.On<AceptacionRecibida>("SolicitudEquipoAceptada", confirmacion =>
+            {
+                Aceptaciones.Writer.TryWrite(confirmacion);
+            });
+            conexion.On<AvisoRecibido>("SolicitudEquipoCerrada", aviso => { Cierres.Writer.TryWrite(aviso); });
+        }
+
+        public static async Task<EscuchaHackatones> ConectarAsync(HttpClient cliente)
+        {
+            var escucha = new EscuchaHackatones(cliente);
+            try
+            {
+                using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                await escucha.conexion.StartAsync(limite.Token);
+                return escucha;
+            }
+            catch
+            {
+                await escucha.DisposeAsync();
+                throw;
+            }
+        }
+
+        public ValueTask DisposeAsync() => conexion.DisposeAsync();
+
+        public sealed record AceptacionRecibida(int SolicitudId, int EquipoId);
+        public sealed record AvisoRecibido(
+            int Id, int SolicitudId, int EquipoId, int DestinatarioId, DateTimeOffset CreadoEn);
+    }
+
+    private sealed class BarreraDeTransacciones : DbTransactionInterceptor
+    {
+        private readonly ConcurrentDictionary<Guid, byte> conexiones = new();
+        private readonly TaskCompletionSource ambas = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int ConexionesDistintas => conexiones.Count;
+
+        public override async ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
+            DbConnection connection, TransactionStartingEventData eventData, InterceptionResult<DbTransaction> result,
+            CancellationToken cancellationToken = default)
+        {
+            conexiones.TryAdd(((SqlConnection)connection).ClientConnectionId, 0);
+            if (conexiones.Count == 2)
+            {
+                ambas.TrySetResult();
+            }
+
+            // Las dos peticiones deben abrir su propia conexión antes de intentar bloquear el equipo.
+            await ambas.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken);
+            return result;
+        }
+    }
+
+    private sealed class FallarAntesDelCommit : DbTransactionInterceptor
+    {
+        public int Intentos { get; private set; }
+
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(
+            DbTransaction transaction, TransactionEventData eventData, InterceptionResult result,
+            CancellationToken cancellationToken = default)
+        {
+            Intentos++;
+            throw new InvalidOperationException("Fallo de prueba antes del commit");
+        }
     }
 }

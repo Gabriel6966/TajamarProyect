@@ -91,25 +91,26 @@ internal static class SolicitudesEquipoEndpoints
 
     internal static Task<IResult> AceptarAsync(
         int hackatonId, int equipoId, int solicitudId, HttpContext http, TajamarDbContext db,
-        CancellationToken cancellationToken) =>
+        ActualizacionesHackatones actualizaciones, CancellationToken cancellationToken) =>
         ResolverAsync(
-            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Aceptada, http, db, cancellationToken);
+            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Aceptada, http, db, actualizaciones, cancellationToken);
 
     internal static Task<IResult> RechazarAsync(
         int hackatonId, int equipoId, int solicitudId, HttpContext http, TajamarDbContext db,
-        CancellationToken cancellationToken) =>
+        ActualizacionesHackatones actualizaciones, CancellationToken cancellationToken) =>
         ResolverAsync(
-            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Rechazada, http, db, cancellationToken);
+            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Rechazada, http, db, actualizaciones, cancellationToken);
 
     internal static Task<IResult> RetirarAsync(
         int hackatonId, int equipoId, int solicitudId, HttpContext http, TajamarDbContext db,
-        CancellationToken cancellationToken) =>
+        ActualizacionesHackatones actualizaciones, CancellationToken cancellationToken) =>
         ResolverAsync(
-            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Retirada, http, db, cancellationToken);
+            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Retirada, http, db, actualizaciones, cancellationToken);
 
     private static async Task<IResult> ResolverAsync(
         int hackatonId, int equipoId, int solicitudId, EstadoSolicitudEquipo decision,
-        HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
+        HttpContext http, TajamarDbContext db, ActualizacionesHackatones actualizaciones,
+        CancellationToken cancellationToken)
     {
         if (!await EventosEndpoints.TokenValidoAsync(http))
         {
@@ -117,10 +118,11 @@ internal static class SolicitudesEquipoEndpoints
         }
 
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(http.User);
+        // El bloqueo del equipo se conserva hasta el commit: dos aceptaciones simultáneas sobre
+        // la última plaza se serializan y solo una ocupa la plaza.
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
-        var equipo = await db.Equipos.SingleOrDefaultAsync(
-            e => e.Id == equipoId && e.HackatonId == hackatonId, cancellationToken);
-        if (equipo is null)
+        var equipo = await db.BloquearEquipoAsync(equipoId, cancellationToken);
+        if (equipo is null || equipo.HackatonId != hackatonId)
         {
             return Results.NotFound();
         }
@@ -151,6 +153,7 @@ internal static class SolicitudesEquipoEndpoints
                 solicitud.Id, equipoId, solicitud.UsuarioId, solicitud.Estado.ToString()));
         }
 
+        IReadOnlyList<AvisoEquipo> cierres = [];
         if (decision == EstadoSolicitudEquipo.Aceptada)
         {
             // Inscripciones abiertas: estado, plazo vigente y evento vinculado no finalizado ni cancelado.
@@ -192,6 +195,13 @@ internal static class SolicitudesEquipoEndpoints
                 UsuarioId = solicitud.UsuarioId,
                 Rol = RolMiembroEquipo.Miembro
             });
+
+            // Al ocupar la última plaza el equipo se cierra y se avisa a los candidatos descartados.
+            if (ocupadas + 1 >= equipo.CapacidadMaxima)
+            {
+                equipo.Estado = EstadoEquipo.Completo;
+                cierres = await CerrarPendientesAsync(db, hackatonId, equipoId, solicitud, cancellationToken);
+            }
         }
 
         solicitud.Estado = decision;
@@ -199,7 +209,41 @@ internal static class SolicitudesEquipoEndpoints
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
 
+        if (decision == EstadoSolicitudEquipo.Aceptada)
+        {
+            await actualizaciones.PublicarAceptacionAsync(solicitud, equipoId, cierres);
+        }
+
         return Results.Ok(new SolicitudVista(solicitud.Id, equipoId, solicitud.UsuarioId, solicitud.Estado.ToString()));
+    }
+
+    // Cierra las demás solicitudes pendientes del equipo y las del recién aceptado en otros equipos
+    // del mismo hackatón, dejando un aviso por cada candidato descartado.
+    private static async Task<IReadOnlyList<AvisoEquipo>> CerrarPendientesAsync(
+        TajamarDbContext db, int hackatonId, int equipoId, SolicitudEquipo aceptada, CancellationToken cancellationToken)
+    {
+        var pendientes = await db.SolicitudesEquipo
+            .Where(s => s.Estado == EstadoSolicitudEquipo.Pendiente && s.Id != aceptada.Id &&
+                (s.EquipoId == equipoId ||
+                 (s.UsuarioId == aceptada.UsuarioId &&
+                  db.Equipos.Any(e => e.Id == s.EquipoId && e.HackatonId == hackatonId))))
+            .ToListAsync(cancellationToken);
+        if (pendientes.Count == 0)
+        {
+            return [];
+        }
+
+        var ahora = DateTimeOffset.UtcNow;
+        var avisos = new List<AvisoEquipo>(pendientes.Count);
+        foreach (var pendiente in pendientes)
+        {
+            pendiente.Estado = EstadoSolicitudEquipo.Cerrada;
+            pendiente.ResueltaEn = ahora;
+            avisos.Add(new AvisoEquipo { SolicitudId = pendiente.Id, DestinatarioId = pendiente.UsuarioId });
+        }
+
+        db.AvisosEquipo.AddRange(avisos);
+        return avisos;
     }
 }
 

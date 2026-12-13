@@ -44,6 +44,19 @@ public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options)
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    // Serializa las aceptaciones sobre la última plaza de un equipo hasta el commit.
+    internal Task<Equipo?> BloquearEquipoAsync(int equipoId, CancellationToken cancellationToken)
+    {
+        if (Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("El bloqueo del equipo requiere una transacción.");
+        }
+
+        return Equipos
+            .FromSql($"SELECT * FROM [Equipos] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {equipoId}")
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     internal IQueryable<Solicitud> ReservasConfirmadas =>
         Solicitudes.Where(s => s.Estado == EstadoSolicitud.Aceptada);
 
