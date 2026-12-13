@@ -1,0 +1,456 @@
+// Listado de hackatones, ficha, equipos, solicitudes y clasificación.
+import { ErrorApi, iniciarSesionDesarrollo, obtenerToken } from "./api.js";
+import { pedirSesion, peticion } from "./sesion.js";
+
+const ZONA = "Europe/Madrid";
+const $ = id => document.getElementById(id);
+
+const parametros = new URLSearchParams(location.search);
+const hackatonId = positivo(parametros.get("id"));
+const eventoId = positivo(parametros.get("eventoId"));
+
+function positivo(valor) {
+  const numero = Number(valor);
+  return Number.isInteger(numero) && numero > 0 ? numero : null;
+}
+
+const formatearFecha = instante =>
+  new Intl.DateTimeFormat("es-ES",
+    { timeZone: ZONA, weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .format(new Date(instante));
+
+const formatearHora = instante =>
+  new Intl.DateTimeFormat("es-ES", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    .format(new Date(instante));
+
+function crear(etiqueta, clase, texto) {
+  const elemento = document.createElement(etiqueta);
+  if (clase) elemento.className = clase;
+  if (texto !== undefined) elemento.textContent = texto;
+  return elemento;
+}
+
+function boton(texto, clase, alPulsar) {
+  const elemento = crear("button", clase, texto);
+  elemento.type = "button";
+  elemento.addEventListener("click", alPulsar);
+  return elemento;
+}
+
+const ETIQUETAS = {
+  Borrador: "Borrador",
+  Abierto: "Inscripciones abiertas",
+  EnCurso: "En curso",
+  Finalizado: "Finalizado"
+};
+const etiquetaEstado = estado => ETIQUETAS[estado] ?? estado;
+
+let hackaton = null;
+let participacion = { equipo: null, solicitudes: [] };
+let filtro = "";
+let conexion = null;
+
+function avisar(mensaje) {
+  $("aviso").textContent = mensaje;
+  $("aviso").hidden = !mensaje;
+}
+
+function mostrarError(error) {
+  if (error instanceof ErrorApi && error.status === 401) {
+    pedirSesion($("aviso"), $("acceso"));
+    return;
+  }
+  avisar(error.message);
+}
+
+// El hackatón admite inscripciones: está abierto y no ha pasado el plazo.
+function inscripcionesAbiertas() {
+  return hackaton !== null && hackaton.estado === "Abierto" &&
+    new Date(hackaton.fechaLimiteInscripcion).getTime() > Date.now();
+}
+
+function plazasTexto(plazas) {
+  return plazas === 1 ? "1 plaza libre" : `${plazas} plazas libres`;
+}
+
+// --- Listado de hackatones ---
+
+function tarjetaHackaton(resumen) {
+  const enlace = crear("a", "ficha-evento ficha-hackaton");
+  enlace.href = `/hackaton.html?id=${resumen.id}`;
+
+  const datos = [`${resumen.equipos === 1 ? "1 equipo" : `${resumen.equipos} equipos`}`];
+  if (resumen.plazasLibres !== null && resumen.plazasLibres !== undefined) {
+    datos.push(plazasTexto(resumen.plazasLibres));
+  }
+
+  const cuerpo = crear("span", "ficha-cuerpo");
+  cuerpo.append(
+    crear("span", "font-headline text-headline-sm", resumen.nombre),
+    crear("span", "text-body-md",
+      `${formatearFecha(resumen.fechaHora)} · ${formatearHora(resumen.fechaHora)}`),
+    crear("span", "text-body-md", resumen.direccion),
+    crear("span", "text-label-md text-light-on-surface-variant",
+      `${etiquetaEstado(resumen.estado)} · ${datos.join(" · ")}`)
+  );
+  enlace.append(crear("span", "ficha-pestana", formatearFecha(resumen.fechaHora)), cuerpo);
+  return enlace;
+}
+
+async function cargarListado() {
+  const ruta = eventoId ? `/api/hackatones?eventoId=${eventoId}` : "/api/hackatones";
+  const resumenes = await peticion(ruta);
+  $("lista-hackatones").replaceChildren(...(resumenes.length
+    ? resumenes.map(tarjetaHackaton)
+    : [crear("p", "text-body-md text-light-on-surface-variant", "Todavía no hay hackatones publicados.")]));
+  $("panel-lista").hidden = false;
+}
+
+// --- Ficha del hackatón ---
+
+function pintarFicha() {
+  $("ficha-estado").textContent = `Hackatón · ${etiquetaEstado(hackaton.estado)}`;
+  $("ficha-nombre").textContent = hackaton.ficha.nombre;
+  $("ficha-descripcion").textContent = hackaton.descripcion ?? "";
+  $("ficha-descripcion").hidden = !hackaton.descripcion;
+  $("ficha-fecha").textContent = formatearFecha(hackaton.ficha.fechaHora);
+  $("ficha-hora").textContent = formatearHora(hackaton.ficha.fechaHora);
+  $("ficha-direccion").textContent = hackaton.ficha.direccion;
+  $("ficha-plazas").textContent = hackaton.plazasLibres === null
+    ? "Sin aforo definido"
+    : (hackaton.plazasLibres === 1 ? "1 libre" : `${hackaton.plazasLibres} libres`);
+  $("ficha-limite").textContent = formatearFecha(hackaton.fechaLimiteInscripcion);
+  $("ficha-tamano").textContent = `${hackaton.minMiembrosEquipo}–${hackaton.maxMiembrosEquipo}`;
+  $("ficha-aforo").textContent = hackaton.aforoTotalParticipantes ?? "Sin límite";
+  $("ficha-equipos").textContent = String(hackaton.equipos.length);
+
+  $("ficha-evento").href = `/evento.html?id=${hackaton.eventoId}`;
+  const web = /^https?:\/\//i.test(hackaton.ficha.web ?? "") ? hackaton.ficha.web : null;
+  $("ficha-web").hidden = !web;
+  if (web) $("ficha-web").href = web;
+
+  $("panel-ficha").hidden = false;
+}
+
+// --- Mi participación ---
+
+function filaSolicitudPropia(solicitud) {
+  const fila = crear("li",
+    "flex flex-wrap items-center justify-between gap-3 rounded border border-warm-border bg-light-surface px-3 py-2");
+  fila.append(crear("span", "text-body-md text-light-on-surface",
+    `Solicitud pendiente para «${solicitud.equipoNombre}».`));
+  fila.append(boton("Retirar", "px-3 py-1.5 rounded border border-light-error text-light-tertiary font-label text-label-md",
+    () => retirar(solicitud)));
+  return fila;
+}
+
+function pintarParticipacion() {
+  const equipo = participacion.equipo;
+  const solicitudes = participacion.solicitudes ?? [];
+
+  $("panel-participacion").hidden = !equipo && solicitudes.length === 0;
+
+  const resumen = $("participacion-equipo");
+  if (equipo) {
+    resumen.textContent =
+      `Perteneces al equipo «${equipo.nombre}» como ${equipo.esCapitan ? "capitán" : "miembro"}.`;
+    resumen.hidden = false;
+  } else if (solicitudes.length > 0) {
+    resumen.textContent = "Has solicitado unirte a estos equipos:";
+    resumen.hidden = false;
+  } else {
+    resumen.textContent = "";
+    resumen.hidden = true;
+  }
+
+  $("btn-salir-equipo").hidden = !equipo || !inscripcionesAbiertas();
+  $("participacion-solicitudes").replaceChildren(...solicitudes.map(filaSolicitudPropia));
+}
+
+// --- Equipos con plazas ---
+
+function accionesEquipo(equipo) {
+  const contenedor = crear("div", "flex flex-wrap items-center gap-3");
+  const pendiente = (participacion.solicitudes ?? []).find(solicitud => solicitud.equipoId === equipo.id);
+
+  if (participacion.equipo && participacion.equipo.equipoId === equipo.id) {
+    contenedor.append(crear("span", "text-label-md text-light-on-surface-variant", "Es tu equipo."));
+  } else if (pendiente) {
+    contenedor.append(boton("Retirar solicitud",
+      "px-4 py-2 rounded border border-light-error text-light-tertiary font-label text-label-lg",
+      () => retirar(pendiente)));
+  } else if (!inscripcionesAbiertas()) {
+    contenedor.append(crear("span", "text-label-md text-light-on-surface-variant", "Inscripciones cerradas."));
+  } else if (participacion.equipo) {
+    contenedor.append(crear("span", "text-label-md text-light-on-surface-variant", "Ya perteneces a un equipo."));
+  } else {
+    contenedor.append(boton("Solicitar unirme",
+      "px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90",
+      () => solicitar(equipo)));
+  }
+
+  return contenedor;
+}
+
+function tarjetaEquipo(equipo) {
+  const tarjeta = crear("article",
+    "rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-3");
+
+  const cabecera = crear("div", "flex items-start justify-between gap-3");
+  cabecera.append(
+    crear("h3", "font-headline text-headline-sm text-light-on-surface", equipo.nombre),
+    crear("span", "px-2.5 py-1 rounded-full bg-navy-ink text-on-navy-ink font-label text-label-sm shrink-0",
+      equipo.plazasLibres === 1 ? "1 plaza" : `${equipo.plazasLibres} plazas`)
+  );
+  tarjeta.append(cabecera);
+
+  if (equipo.descripcion) {
+    tarjeta.append(crear("p", "text-body-md text-light-on-surface-variant", equipo.descripcion));
+  }
+
+  if (equipo.habilidades.length > 0) {
+    const habilidades = crear("div", "flex flex-wrap gap-2");
+    habilidades.append(...equipo.habilidades.map(habilidad =>
+      crear("span", "px-2.5 py-1 rounded-full bg-light-surface-container-highest text-light-on-surface font-label text-label-sm", habilidad)));
+    tarjeta.append(habilidades);
+  }
+
+  tarjeta.append(accionesEquipo(equipo));
+  return tarjeta;
+}
+
+async function cargarEquipos() {
+  const ruta = filtro
+    ? `/api/hackatones/${hackatonId}/equipos?habilidad=${encodeURIComponent(filtro)}`
+    : `/api/hackatones/${hackatonId}/equipos`;
+  const equipos = await peticion(ruta);
+  $("lista-equipos").replaceChildren(...equipos.map(tarjetaEquipo));
+  $("equipos-vacio").hidden = equipos.length > 0;
+}
+
+// --- Panel del capitán ---
+
+function filaCandidato(solicitud) {
+  const fila = crear("li",
+    "flex flex-wrap items-center justify-between gap-3 rounded border border-warm-border bg-light-surface px-3 py-2");
+  fila.append(crear("span", "text-body-md text-light-on-surface",
+    solicitud.nombre || `Usuario #${solicitud.usuarioId}`));
+
+  const acciones = crear("div", "flex flex-wrap gap-2");
+  acciones.append(
+    boton("Aceptar", "px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md",
+      () => resolver(solicitud, "aceptar")),
+    boton("Rechazar", "px-3 py-1.5 rounded border border-light-error text-light-tertiary font-label text-label-md",
+      () => resolver(solicitud, "rechazar"))
+  );
+  fila.append(acciones);
+  return fila;
+}
+
+async function cargarCapitan() {
+  const equipo = participacion.equipo;
+  if (!equipo || !equipo.esCapitan) {
+    $("panel-capitan").hidden = true;
+    return;
+  }
+
+  const solicitudes = await peticion(
+    `/api/hackatones/${hackatonId}/equipos/${equipo.equipoId}/solicitudes`);
+  $("capitan-vacio").hidden = solicitudes.length > 0;
+  $("lista-solicitudes").replaceChildren(...solicitudes.map(filaCandidato));
+  $("panel-capitan").hidden = false;
+}
+
+// --- Clasificación ---
+
+function filaResultado(resultado) {
+  const fila = crear("tr", "border-b border-light-outline-variant");
+  fila.append(
+    crear("td", "py-2 pr-3 font-label text-label-lg tabular-nums", String(resultado.posicion)),
+    crear("td", "py-2 pr-3", resultado.equipoNombre),
+    crear("td", "py-2 pr-3 tabular-nums", resultado.puntuacion === null ? "—" : String(resultado.puntuacion)),
+    crear("td", "py-2", resultado.integrantes.map(integrante => integrante.nombre).join(", "))
+  );
+  return fila;
+}
+
+function pintarResultados() {
+  const resultados = hackaton.resultados ?? [];
+  $("tabla-resultados").replaceChildren(...resultados.map(filaResultado));
+  $("panel-resultados").hidden = resultados.length === 0;
+}
+
+// --- Acciones ---
+
+async function solicitar(equipo) {
+  try {
+    await peticion(`/api/hackatones/${hackatonId}/equipos/${equipo.id}/solicitudes`, { method: "POST" });
+    avisar(`Solicitud enviada al equipo «${equipo.nombre}».`);
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+async function retirar(solicitud) {
+  try {
+    await peticion(
+      `/api/hackatones/${hackatonId}/equipos/${solicitud.equipoId}/solicitudes/${solicitud.id}/retirar`,
+      { method: "POST" });
+    avisar("Solicitud retirada.");
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+async function resolver(solicitud, decision) {
+  try {
+    await peticion(
+      `/api/hackatones/${hackatonId}/equipos/${solicitud.equipoId}/solicitudes/${solicitud.id}/${decision}`,
+      { method: "POST" });
+    avisar(decision === "aceptar" ? "Solicitud aceptada." : "Solicitud rechazada.");
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+async function abandonar() {
+  if (!participacion.equipo) return;
+  if (!confirm("¿Abandonar el equipo? Se liberará tu plaza.")) return;
+  try {
+    await peticion(`/api/hackatones/${hackatonId}/equipos/${participacion.equipo.equipoId}/baja`,
+      { method: "POST" });
+    avisar("Has abandonado el equipo.");
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+// --- Carga ---
+
+function ajustarCrear() {
+  const puede = inscripcionesAbiertas() && !participacion.equipo;
+  $("panel-crear").hidden = !puede;
+  if (!puede) return;
+
+  const capacidad = $("form-equipo").elements.capacidad;
+  capacidad.min = String(hackaton.minMiembrosEquipo);
+  capacidad.max = String(hackaton.maxMiembrosEquipo);
+  capacidad.value = String(hackaton.maxMiembrosEquipo);
+}
+
+async function recargar() {
+  hackaton = await peticion(`/api/hackatones/${hackatonId}`);
+  participacion = await peticion(`/api/hackatones/${hackatonId}/mi-participacion`);
+  pintarFicha();
+  pintarParticipacion();
+  pintarResultados();
+  ajustarCrear();
+  await cargarEquipos();
+  await cargarCapitan();
+}
+
+// Avisa por SignalR cuando aceptan una solicitud o se cierra el equipo al llenarse.
+async function conectarHub() {
+  if (typeof window.signalR === "undefined") return;
+
+  const token = obtenerToken();
+  const opciones = token ? { accessTokenFactory: () => token } : { withCredentials: true };
+  conexion = new window.signalR.HubConnectionBuilder()
+    .withUrl("/hubs/hackatones", opciones)
+    .withAutomaticReconnect()
+    .build();
+
+  conexion.on("SolicitudEquipoAceptada", async () => {
+    avisar("¡Te han aceptado en un equipo!");
+    await recargar();
+  });
+  conexion.on("SolicitudEquipoCerrada", async () => {
+    avisar("Una de tus solicitudes se ha cerrado: el equipo ya está completo.");
+    await recargar();
+  });
+
+  try {
+    await conexion.start();
+  } catch {
+    // Sin tiempo real la ficha sigue siendo consultable y recargable a mano.
+  }
+}
+
+async function iniciar() {
+  avisar("");
+  $("acceso").hidden = true;
+
+  if (eventoId) {
+    $("volver").href = `/evento.html?id=${eventoId}`;
+    $("volver").textContent = "← Volver al evento";
+  }
+
+  try {
+    if (!hackatonId) {
+      await cargarListado();
+      return;
+    }
+
+    $("volver").href = "/hackaton.html";
+    $("volver").textContent = "← Todos los hackatones";
+    await recargar();
+    await conectarHub();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+$("btn-salir-equipo").addEventListener("click", abandonar);
+
+$("form-filtro").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  filtro = envio.currentTarget.elements.habilidad.value.trim();
+  try {
+    await cargarEquipos();
+  } catch (error) {
+    mostrarError(error);
+  }
+});
+
+$("form-equipo").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  const campos = envio.currentTarget.elements;
+  const habilidades = campos.habilidades.value
+    .split(",").map(habilidad => habilidad.trim()).filter(habilidad => habilidad.length > 0);
+
+  $("form-equipo-enviar").disabled = true;
+  try {
+    await peticion(`/api/hackatones/${hackatonId}/equipos`, {
+      method: "POST",
+      body: {
+        nombre: campos.nombre.value,
+        descripcion: campos.descripcion.value || null,
+        capacidadMaxima: Number(campos.capacidad.value),
+        habilidades
+      }
+    });
+    avisar("Equipo creado.");
+    envio.currentTarget.reset();
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  } finally {
+    $("form-equipo-enviar").disabled = false;
+  }
+});
+
+$("acceso").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  try {
+    await iniciarSesionDesarrollo($("acceso-usuario").value);
+    await iniciar();
+  } catch (error) {
+    avisar(error.message);
+  }
+});
+
+await iniciar();

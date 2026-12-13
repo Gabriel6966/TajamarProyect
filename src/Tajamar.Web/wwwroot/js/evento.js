@@ -77,6 +77,23 @@ function pintarFicha() {
   $("panel-publicar").hidden = true;
 }
 
+// Un evento marcado como hackatón tiene su ficha de equipos en su propia pantalla.
+async function enlazarHackaton() {
+  const panel = $("ficha-hackaton");
+  panel.hidden = true;
+  if (!evento.esHackaton) return;
+
+  try {
+    const hackatones = await peticion(`/api/hackatones?eventoId=${eventoId}`);
+    const hackaton = hackatones[0];
+    if (!hackaton) return;
+    $("link-hackaton").href = `/hackaton.html?id=${hackaton.id}`;
+    panel.hidden = false;
+  } catch {
+    // Si no hay hackatón asociado o falla la consulta, no se ofrece el acceso.
+  }
+}
+
 // En un hackatón la web es opcional.
 function ajustarWeb() {
   const hackaton = campos.esHackaton.checked;
@@ -117,6 +134,7 @@ async function cargar() {
 
     evento = await peticion(`/api/eventos/${eventoId}`);
     pintarFicha();
+    await enlazarHackaton();
   } catch (error) {
     mostrarError(error);
   }
