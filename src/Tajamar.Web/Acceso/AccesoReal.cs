@@ -74,7 +74,7 @@ internal static class AccesoReal
     }
 
     internal static async Task<bool> IniciarSesionAsync(HttpContext http, TajamarDbContext db, int idExterno,
-        CancellationToken cancellationToken)
+        string? nombreVisible, CancellationToken cancellationToken)
     {
         var usuario = await BuscarOCrearUsuarioAsync(db, idExterno, cancellationToken);
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -84,6 +84,10 @@ internal static class AccesoReal
         {
             return false;
         }
+
+        await db.UsuariosPrueba.Where(cuenta => cuenta.Id == usuario.Id)
+            .ExecuteUpdateAsync(cambios => cambios.SetProperty(cuenta => cuenta.Nombre,
+                nombreVisible ?? NombreVisibleUsuario.Marcador), cancellationToken);
 
         var sesion = new SesionAcceso
         {
@@ -109,23 +113,75 @@ internal static class AccesoReal
         await http.SignOutAsync(Esquema);
     }
 
-    internal static async Task<bool> DesactivarUsuarioAsync(TajamarDbContext db, ConexionesAcceso conexiones,
-        int usuarioId, string? motivoPublico = null, CancellationToken cancellationToken = default)
+    internal static Task<bool> DesactivarUsuarioAsync(TajamarDbContext db, ConexionesAcceso conexiones,
+        int usuarioId, string? motivoPublico = null, CancellationToken cancellationToken = default) =>
+        DesactivarUsuarioConRelojAsync(db, conexiones, usuarioId, TimeProvider.System, motivoPublico, cancellationToken);
+
+    internal static async Task<bool> DesactivarUsuarioConRelojAsync(TajamarDbContext db, ConexionesAcceso conexiones,
+        int usuarioId, TimeProvider reloj, string? motivoPublico, CancellationToken cancellationToken)
     {
-        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
-        var cuentas = await db.UsuariosPrueba.Where(usuario => usuario.Id == usuarioId)
-            .ExecuteUpdateAsync(cambios => cambios.SetProperty(usuario => usuario.Activo, false), cancellationToken);
-        if (cuentas == 0)
+        while (true)
         {
-            return false;
+            var previstas = await ReservasPorDesactivacion.Elegibles(db, usuarioId, reloj.GetUtcNow())
+                .ToArrayAsync(cancellationToken);
+            var trayectos = previstas.Select(r => r.TrayectoId).ToHashSet();
+            var conductores = previstas.Select(r => r.ConductorId).ToHashSet();
+
+            await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+            // Los flujos de movilidad obtienen el bloqueo del trayecto antes del de la cuenta.
+            foreach (var trayectoId in trayectos.Order())
+            {
+                await db.BloquearTrayectoAsync(trayectoId, cancellationToken);
+            }
+
+            if (!await DesactivarCuentaConBloqueosAsync(db, usuarioId, conductores, cancellationToken))
+            {
+                return false;
+            }
+
+            var ahora = reloj.GetUtcNow();
+            var afectadas = await ReservasPorDesactivacion.Elegibles(db, usuarioId, ahora).ToArrayAsync(cancellationToken);
+            if (afectadas.Any(r => !trayectos.Contains(r.TrayectoId) || !conductores.Contains(r.ConductorId)))
+            {
+                // Una solicitud se adelantó a la baja. Se vuelve a tomar el conjunto de bloqueos en orden.
+                continue;
+            }
+
+            var cambios = await ReservasPorDesactivacion.AplicarAsync(db, afectadas, ahora, cancellationToken);
+            await db.SesionesAcceso.Where(sesion => sesion.UsuarioId == usuarioId).ExecuteDeleteAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Tras iniciar el commit, la cancelación de la petición no interrumpe el corte de las conexiones.
+            await transaccion.CommitAsync(CancellationToken.None);
+            await conexiones.AvisarYCerrarAsync(usuarioId, motivoPublico);
+            await conexiones.AvisarConductoresDeReservasAsync(db, cambios.Avisos);
+            return true;
+        }
+    }
+
+    private static async Task<bool> DesactivarCuentaConBloqueosAsync(TajamarDbContext db, int usuarioId,
+        IReadOnlySet<int> conductores, CancellationToken cancellationToken)
+    {
+        // Los avisos referencian al conductor. Un único orden evita el cruce entre dos bajas simultáneas.
+        foreach (var cuentaId in conductores.Append(usuarioId).Distinct().Order())
+        {
+            if (cuentaId == usuarioId)
+            {
+                var filas = await db.UsuariosPrueba.Where(usuario => usuario.Id == usuarioId)
+                    .ExecuteUpdateAsync(cambios => cambios.SetProperty(usuario => usuario.Activo, false), cancellationToken);
+                if (filas == 0)
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                await db.UsuariosPrueba
+                    .FromSql($"SELECT * FROM [UsuariosPrueba] WITH (ROWLOCK, UPDLOCK) WHERE [Id] = {cuentaId}")
+                    .Select(usuario => usuario.Id).SingleAsync(cancellationToken);
+            }
         }
 
-        await db.SesionesAcceso.Where(sesion => sesion.UsuarioId == usuarioId).ExecuteDeleteAsync(cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        // Tras iniciar el commit, la cancelación de la petición no interrumpe el corte de las conexiones.
-        await transaccion.CommitAsync(CancellationToken.None);
-        await conexiones.AvisarYCerrarAsync(usuarioId, motivoPublico);
         return true;
     }
 
@@ -175,7 +231,10 @@ internal static class AccesoReal
             return existente;
         }
 
-        var nuevo = new UsuarioPrueba { IdUsuarioTajamar = idExterno, Nombre = "Usuario de Tajamar", Activo = true };
+        var nuevo = new UsuarioPrueba
+        {
+            IdUsuarioTajamar = idExterno, Nombre = NombreVisibleUsuario.Marcador, Activo = true
+        };
         db.UsuariosPrueba.Add(nuevo);
         try
         {

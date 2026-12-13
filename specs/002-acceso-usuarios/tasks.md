@@ -27,8 +27,8 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 | T005 | Integrar el inicio y cierre reales en Acceso/, la vinculación única con el UsuarioId interno y la sesión revocable en SQL. | T003 fusionada, contrato de T004 documentado y migración aprobada con Adriana. | AC-05. Pruebas automatizadas con proveedor simulado y comprobación manual con la API de pruebas real superadas. [Resultados](#comprobaciones-de-t005). |
 | T006 | Conectar el acceso en Angular y revisar el recorrido con David. | T005 validada y coordinación de la pantalla. | AC-06. Registro del recorrido con teclado, errores, destino al entrar y acceso protegido tras el cierre de sesión. |
 | T007 | Aplicar la decisión de desactivación a sesiones y conexiones abiertas. | T003 y D01. La variante de sesión real requiere T005. | AC-07. Secuencia reproducible con la misma sesión antes y después de la desactivación, nueva petición y reconexión. |
-| T008 | Aplicar y verificar el tratamiento acordado para las reservas de la cuenta desactivada. | T003, D02 y coordinación con Álvaro. | AC-08. Estados y aforo antes y después para solicitudes pendientes y aceptadas, como conductor y como viajero. |
-| T009 | Aplicar y verificar el tratamiento acordado para el chat abierto y su historial. | T007, D03 y coordinación con Álvaro. Considerar T008 si la decisión sobre reservas cambia las membresías. | AC-09. Lectura, envío, recepción e historial desde las cuentas afectadas y las aún autorizadas. |
+| T008 | Aplicar D02 al conductor y al viajero, con corte a la hora de salida y aviso privado al conductor. | T003, T007 ya fusionada y D02. | AC-08. Comparar visibilidad, límite temporal, estados, plazas, aviso, aislamiento, repetición, concurrencia y reversión. [Comprobaciones de T008](#comprobaciones-de-t008). |
+| T009 | Aplicar D03 a entregas, membresías de grupo, privados e historial. | T007 permite verificar la entrega. Conectar los cambios de membresía y privados después de fusionar T008. | AC-09. Cuenta inactiva y miembros activos en chat. Casos de reservas canceladas por la baja, además de reservas de control y reactivación. |
 | T010 | Implementar el registro de denuncias en `Moderacion/`. | T003 y objetivos de denuncia acordados según D05. | AC-10. Denuncia pendiente asociada al actor. La comprobación de la cola se completa con T012. |
 | T011 | Implementar bloqueo y desbloqueo en los flujos acordados. | T003 y efecto del bloqueo definido para cada interacción directa según D04. | AC-11. Prueba de unicidad al repetir el bloqueo y de efecto al bloquear y desbloquear. |
 | T012 | Implementar las operaciones administrativas y protegerlas con la política correspondiente. | T003, T010 y acciones de administración acordadas según D05. La acción de desactivar requiere T007 a T009. Las acciones sobre eventos se coordinan con Adriana. | AC-10 y AC-12. Cola y resolución de denuncias, operaciones aprobadas y pruebas de API que impiden el acceso a roles sin permiso. |
@@ -94,6 +94,29 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 - La suite completa de integración pasó 85 de 85 casos en LocalDB temporal. Pasó también `git diff --check`.
 - **Pendiente de AC-06.** Integrar el dashboard y acordar con David la navegación de entrada y el cierre desde esa pantalla. El inicio y el cierre actuales se verifican en `login.html`.
 
+## Comprobaciones de T008
+
+**Primer avance verificado.** Reglas del conductor implementadas en `codex/002-t008-reservas-desactivacion` desde `origin/dev` en `857bf2e19242a7afc8083e397acc5a6cf5825fee`. Gabriel aprobó la actualización de D02. [Criterio AC-08](spec.md#criterios-de-aceptación).
+
+- **Conductor en el piloto.** Al marcar solo su cuenta como inactiva en LocalDB temporal, el trayecto con una plaza libre salió del listado general y del filtrado por evento. El detalle público y la solicitud directa devolvieron `404`. El otro trayecto siguió visible. El ocupante conservó el detalle y el solicitante conservó su consulta. En SQL se mantuvieron la capacidad, los estados `Pendiente` y `Aceptada`, las conversaciones existentes y el estado de publicación y cancelación del trayecto.
+- **Solicitud concurrente con la baja del conductor.** Tras comprobar la actividad y antes de escribir la solicitud, una segunda conexión no pudo cambiar `Activo`. La solicitud en curso se confirmó antes de la baja. Una nueva solicitud posterior devolvió `404` y en SQL quedó una sola solicitud.
+- **Resultados ejecutados.** `dotnet build Tajamar.slnx --no-restore --nologo` pasó con 0 avisos y 0 errores. Las dos pruebas nuevas pasaron y la suite completa en LocalDB temporal pasó 103 de 103 pruebas, sin fallos ni omisiones. Pasó `git diff --check`. [Pruebas de T008](../../tests/Tajamar.IntegrationTests/SolicitudesSqlServerTests.Desactivacion.cs).
+- **Base de la integración.** T007 se fusionó en `69fef98`. T008 conserva el avance anterior y se actualizó a `origin/dev` en `1bf13dd`. La decisión posterior fija el límite en la hora de salida. [PR de T007](https://github.com/Gabriel6966/TajamarProyect/pull/23) · [Plan de integración](plan.md#integración-de-la-baja-en-reservas-t008).
+
+### Resultados de la integración con T007
+
+- La baja y sus efectos en reservas y avisos se confirman juntos. Se verificaron los estados, el aforo y el aviso privado justo antes de salir. A la hora exacta y después se mantuvieron las reservas y no se generó el aviso del conductor. La operación siguió revocando el acceso de la cuenta.
+- Se comprobó el aislamiento de otras cuentas y trayectos, la repetición sin duplicar plazas ni avisos, las carreras con una solicitud o aceptación en curso, las bajas cruzadas y la reversión de los cambios al fallar la confirmación. [Pruebas de reservas](../../tests/Tajamar.IntegrationTests/SolicitudesSqlServerTests.BajaDeCuenta.cs).
+- La primera versión del aviso se guardó para el conductor y se emitió en privado tras el commit. La consulta autenticada con cookie se verificó con Tajamar simulado, sin datos reales. Chrome con red y SignalR simulados comprobó la recuperación, el mensaje accesible en directo, la repetición por identificador y el tratamiento del nombre como texto. En esa versión aún se podía mostrar el marcador de T005. [Pruebas con sesión real de la app](../../tests/Tajamar.IntegrationTests/DesactivacionAccesoTests.cs).
+- La compilación final terminó con 0 avisos y 0 errores. La suite final aislada sobre bases temporales de LocalDB pasó 130 de 130 pruebas. En una pasada simultánea con la suite de T009 hubo errores de conexión de LocalDB. La repetición en serie pasó completa. Pasaron `git diff --check` y la comprobación de sintaxis de JavaScript.
+- T008 devuelve los identificadores de las reservas que pasan a `Cancelada`. Una vez fusionada T008, la rama de T009 usará ese conjunto dentro de la transacción y se verificará el recorrido completo. Los cambios siguen locales para revisión.
+
+### Nombre visible en el aviso al conductor
+
+- El inicio real reutiliza `usuario.nombre` del perfil confirmado en T004 y actualiza `UsuarioPrueba.Nombre` al confirmar la sesión. La baja opera con el dato local. Si el perfil no ofrece un nombre válido, la cuenta guarda el marcador local y el conductor recibe un aviso genérico sin nombre ni referencias a la solicitud o al trayecto.
+- En LocalDB temporal con Tajamar simulado se verificó un nombre válido con un correo de inicio distinto, la ausencia del campo, un marcador, un correo en el campo de nombre y un valor no textual. El conductor recibió el aviso en directo y pudo recuperarlo con su cookie. Un tercero activo quedó fuera de ambas entregas. Se comprobó que la baja no consultó al proveedor. [Pruebas con sesión real de la app](../../tests/Tajamar.IntegrationTests/DesactivacionAccesoTests.cs).
+- Chrome con red y SignalR simulados comprobó el aviso con nombre y el genérico, la recuperación, la presentación como texto y la deduplicación. La compilación terminó con 0 avisos y 0 errores. Pasaron 32 de 32 pruebas enfocadas y 134 de 134 en la suite completa, ejecutadas en serie. Se ajustó la barrera de la prueba de concurrencia para distinguir la actualización de estado de la actualización del nombre.
+
 ## Coordinación de acuerdos compartidos
 
 - Revisar con Adriana (P2) y Álvaro las decisiones de Evento y el detalle del plazo del conductor. [Evento](../../docs/acuerdos/evento.md).
@@ -114,6 +137,6 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 
 ## Relevo
 
-- **Último avance.** T005 implementada localmente y verificada con pruebas automatizadas y una prueba manual contra la API de Tajamar. [Comprobaciones de T005](#comprobaciones-de-t005).
-- **Siguiente paso.** Completar la revisión local y preparar el PR de T005 hacia dev. T006 sigue aparte y cubrirá la pantalla Angular.
+- **Último avance.** T008 integra la baja en reservas y tiene pruebas locales completas. T009 tiene verificación independiente en su rama. [Comprobaciones de T008](#comprobaciones-de-t008).
+- **Siguiente paso.** Revisar T008 y, tras su fusión, actualizar T009 desde dev para conectar la baja con el chat y comprobar el recorrido integrado.
 - **Pendientes posteriores.** Coordinar T006 con David. T007 cubre las conexiones abiertas y T012 la operación administrativa real. El acuerdo de las 24 horas sigue en su trabajo separado.

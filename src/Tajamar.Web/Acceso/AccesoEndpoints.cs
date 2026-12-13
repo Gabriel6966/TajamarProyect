@@ -72,7 +72,7 @@ internal static class AccesoEndpoints
         }
 
         if (resultado.Estado != EstadoAccesoTajamar.Validado ||
-            !await AccesoReal.IniciarSesionAsync(http, db, resultado.IdExterno, cancellationToken))
+            !await AccesoReal.IniciarSesionAsync(http, db, resultado.IdExterno, resultado.NombreVisible, cancellationToken))
         {
             return Results.Unauthorized();
         }
