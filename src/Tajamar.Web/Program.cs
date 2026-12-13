@@ -5,7 +5,7 @@ using Tajamar.Web.Conversaciones;
 using Tajamar.Web.Reservas;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Eventos;
-using Tajamar.Web.Moderacion;
+using Tajamar.Web.Hackatones;
 using Tajamar.Web.Notificaciones;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +17,7 @@ builder.Services.AddHealthChecks();
 builder.Services.AddTelegram(builder.Configuration);
 
 const string rutaHubReservas = "/hubs/reservas";
+const string rutaHubHackatones = "/hubs/hackatones";
 
 var accesoReal = AccesoReal.RegistrarSiConfigurado(builder.Services, builder.Configuration);
 var pilotoLocal = !accesoReal && builder.Environment.IsDevelopment();
@@ -31,7 +32,10 @@ if (accesoReal || pilotoLocal)
 {
     builder.Services.AddSingleton<ConexionesAcceso>();
     builder.Services.AddScoped<ActualizacionesReservas>();
-    builder.Services.AddSignalR().AddHubOptions<ReservasHub>(opciones => opciones.AddFilter<CuentaActivaHub>());
+    builder.Services.AddScoped<ActualizacionesHackatones>();
+    builder.Services.AddSignalR()
+        .AddHubOptions<ReservasHub>(opciones => opciones.AddFilter<CuentaActivaHub>())
+        .AddHubOptions<HackatonesHub>(opciones => opciones.AddFilter<CuentaActivaHub>());
 }
 
 var app = builder.Build();
@@ -42,7 +46,8 @@ if (pilotoLocal)
 {
     app.Use(async (context, next) =>
     {
-        if (context.Request.Path.StartsWithSegments(rutaHubReservas) &&
+        if ((context.Request.Path.StartsWithSegments(rutaHubReservas) ||
+             context.Request.Path.StartsWithSegments(rutaHubHackatones)) &&
             !context.Request.Headers.ContainsKey("Authorization") &&
             context.Request.Query.TryGetValue("access_token", out var tokens) &&
             tokens.Count == 1 &&
@@ -58,7 +63,8 @@ else if (accesoReal)
 {
     app.Use(async (context, next) =>
     {
-        if (context.Request.Path.StartsWithSegments(rutaHubReservas) &&
+        if ((context.Request.Path.StartsWithSegments(rutaHubReservas) ||
+             context.Request.Path.StartsWithSegments(rutaHubHackatones)) &&
             context.Request.Headers.TryGetValue("Origin", out var origen))
         {
             // El navegador envía Origin al abrir un WebSocket con la cookie.
@@ -145,8 +151,11 @@ if (accesoReal || pilotoLocal)
     }
 
     app.MapEventos();
+    app.MapHackatones();
 
     app.MapHub<ReservasHub>(rutaHubReservas, opciones => opciones.CloseOnAuthenticationExpiration = true)
+        .RequireAuthorization(Permisos.UsuarioActivo);
+    app.MapHub<HackatonesHub>(rutaHubHackatones, opciones => opciones.CloseOnAuthenticationExpiration = true)
         .RequireAuthorization(Permisos.UsuarioActivo);
 }
 
