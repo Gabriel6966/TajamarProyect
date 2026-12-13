@@ -40,6 +40,7 @@ public sealed partial class SolicitudesSqlServerTests
             var grupo = new Conversacion { TrayectoId = viaje.Id };
             grupo.Miembros.Add(new MiembroConversacion { UsuarioId = conductorId });
             grupo.Miembros.Add(new MiembroConversacion { UsuarioId = viajeroId });
+            grupo.Miembros.Add(new MiembroConversacion { UsuarioId = terceroId });
             db.Conversaciones.Add(grupo);
             await db.SaveChangesAsync();
             db.Mensajes.Add(new Mensaje { ConversacionId = grupo.Id, AutorId = viajeroId, Texto = "Historial de prueba" });
@@ -101,7 +102,9 @@ public sealed partial class SolicitudesSqlServerTests
         Assert.Equal(1, await lectura.Trayectos.Where(t => t.Id == trayectoId)
             .Select(t => t.Capacidad - lectura.Solicitudes.Count(s => s.TrayectoId == t.Id &&
                 s.Estado == EstadoSolicitud.Aceptada)).SingleAsync(limite.Token));
-        Assert.Equal(2, await lectura.MiembrosConversacion.CountAsync(m => m.ConversacionId == grupoId, limite.Token));
+        Assert.Equal(new[] { conductorId, terceroId }.Order(),
+            await lectura.MiembrosConversacion.Where(m => m.ConversacionId == grupoId)
+                .OrderBy(m => m.UsuarioId).Select(m => m.UsuarioId).ToArrayAsync(limite.Token));
         Assert.Equal("Historial de prueba", await lectura.Mensajes.Select(m => m.Texto).SingleAsync(limite.Token));
         Assert.True(await lectura.UsuariosPrueba.Where(u => u.Id == conductorId).Select(u => u.Activo).SingleAsync());
     }
@@ -119,10 +122,9 @@ public sealed partial class SolicitudesSqlServerTests
             var otro = NuevoViajeDePrueba(conductorId, viaje.Salida);
             db.Trayectos.Add(otro);
             await db.SaveChangesAsync();
-            db.Solicitudes.AddRange(
-                new Solicitud { TrayectoId = viaje.Id, ViajeroId = viajeroId, Estado = EstadoSolicitud.Aceptada },
-                new Solicitud { TrayectoId = otro.Id, ViajeroId = viajeroId });
-            await db.SaveChangesAsync();
+            var reserva = new Solicitud { TrayectoId = viaje.Id, ViajeroId = viajeroId, Estado = EstadoSolicitud.Aceptada };
+            db.Solicitudes.AddRange(reserva, new Solicitud { TrayectoId = otro.Id, ViajeroId = viajeroId });
+            await PrepararChatsConHistorialAsync(db, reserva);
         }
 
         await using var aplicacion = CrearAplicacion();
@@ -136,6 +138,7 @@ public sealed partial class SolicitudesSqlServerTests
         Assert.Equal(new[] { EstadoSolicitud.Pendiente, EstadoSolicitud.Aceptada },
             await lectura.Solicitudes.OrderBy(s => s.Estado).Select(s => s.Estado).ToArrayAsync());
         Assert.Empty(await lectura.AvisosCierre.ToArrayAsync());
+        await ComprobarChatsConservadosAsync(lectura);
     }
 
     [Fact]
@@ -145,8 +148,9 @@ public sealed partial class SolicitudesSqlServerTests
         var sesionId = Guid.NewGuid();
         await using (var db = baseTemporal.AbrirContexto())
         {
-            db.Solicitudes.Add(new Solicitud { TrayectoId = trayectoId, ViajeroId = viajeroId, Estado = EstadoSolicitud.Aceptada });
-            await db.SaveChangesAsync();
+            var reserva = new Solicitud { TrayectoId = trayectoId, ViajeroId = viajeroId, Estado = EstadoSolicitud.Aceptada };
+            db.Solicitudes.Add(reserva);
+            await PrepararChatsConHistorialAsync(db, reserva);
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"INSERT INTO [SesionesAcceso] ([Id], [UsuarioId], [ExpiraEn]) VALUES ({sesionId}, {viajeroId}, {ahora.AddHours(1)})");
         }
@@ -165,6 +169,37 @@ public sealed partial class SolicitudesSqlServerTests
         Assert.Empty(await lectura.AvisosCierre.ToArrayAsync());
         Assert.Equal(1, await lectura.Database.SqlQuery<int>(
             $"SELECT COUNT(*) AS [Value] FROM [SesionesAcceso] WHERE [Id] = {sesionId}").SingleAsync());
+        await ComprobarChatsConservadosAsync(lectura);
+    }
+
+    private async Task PrepararChatsConHistorialAsync(TajamarDbContext db, Solicitud reserva)
+    {
+        var grupo = new Conversacion { TrayectoId = reserva.TrayectoId };
+        var privado = new Conversacion { Solicitud = reserva };
+        foreach (var chat in new[] { grupo, privado })
+        {
+            chat.Miembros.Add(new MiembroConversacion { UsuarioId = conductorId });
+            chat.Miembros.Add(new MiembroConversacion { UsuarioId = viajeroId });
+        }
+        db.Conversaciones.AddRange(grupo, privado);
+        await db.SaveChangesAsync();
+        db.Mensajes.AddRange(
+            new Mensaje { ConversacionId = grupo.Id, AutorId = viajeroId, Texto = "Historial del grupo" },
+            new Mensaje { ConversacionId = privado.Id, AutorId = viajeroId, Texto = "Historial del privado" });
+        await db.SaveChangesAsync();
+    }
+
+    private async Task ComprobarChatsConservadosAsync(TajamarDbContext db)
+    {
+        var chats = await db.Conversaciones.Include(c => c.Miembros).ToListAsync();
+        Assert.Equal(2, chats.Count);
+        Assert.All(chats, chat =>
+        {
+            Assert.False(chat.EscrituraCerrada);
+            Assert.Equal(new[] { conductorId, viajeroId }.Order(), chat.Miembros.Select(m => m.UsuarioId).Order());
+        });
+        Assert.Equal(new[] { "Historial del grupo", "Historial del privado" },
+            await db.Mensajes.OrderBy(m => m.Texto).Select(m => m.Texto).ToArrayAsync());
     }
 
     [Fact]

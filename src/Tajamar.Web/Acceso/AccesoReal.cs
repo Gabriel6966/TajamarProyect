@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Tajamar.Web.Conversaciones;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Reservas;
 
@@ -148,6 +149,8 @@ internal static class AccesoReal
             }
 
             var cambios = await ReservasPorDesactivacion.AplicarAsync(db, afectadas, ahora, cancellationToken);
+            await ConversacionesPorDesactivacion.AplicarCancelacionesAsync(
+                db, usuarioId, cambios.SolicitudesCanceladas, cancellationToken);
             await db.SesionesAcceso.Where(sesion => sesion.UsuarioId == usuarioId).ExecuteDeleteAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 

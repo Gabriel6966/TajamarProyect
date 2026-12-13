@@ -28,7 +28,7 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 | T006 | Conectar el acceso en Angular y revisar el recorrido con David. | T005 validada y coordinación de la pantalla. | AC-06. Registro del recorrido con teclado, errores, destino al entrar y acceso protegido tras el cierre de sesión. |
 | T007 | Aplicar la decisión de desactivación a sesiones y conexiones abiertas. | T003 y D01. La variante de sesión real requiere T005. | AC-07. Secuencia reproducible con la misma sesión antes y después de la desactivación, nueva petición y reconexión. |
 | T008 | Aplicar D02 al conductor y al viajero, con corte a la hora de salida y aviso privado al conductor. | T003, T007 ya fusionada y D02. | AC-08. Comparar visibilidad, límite temporal, estados, plazas, aviso, aislamiento, repetición, concurrencia y reversión. [Comprobaciones de T008](#comprobaciones-de-t008). |
-| T009 | Aplicar D03 a entregas, membresías de grupo, privados e historial. | T007 permite verificar la entrega. Conectar los cambios de membresía y privados después de fusionar T008. | AC-09. Cuenta inactiva y miembros activos en chat. Casos de reservas canceladas por la baja, además de reservas de control y reactivación. |
+| T009 | Aplicar D03 a entregas, membresías de grupo, privados e historial. | T007 y T008 fusionadas en `dev`. Pendiente de revisión humana. | AC-09. Baja integrada, límite de salida, reversión, reactivación y avisos. [Verificación de T009](verificacion-t009.md). |
 | T010 | Implementar el registro de denuncias en `Moderacion/`. | T003 y objetivos de denuncia acordados según D05. | AC-10. Denuncia pendiente asociada al actor. La comprobación de la cola se completa con T012. |
 | T011 | Implementar bloqueo y desbloqueo en los flujos acordados. | T003 y efecto del bloqueo definido para cada interacción directa según D04. | AC-11. Prueba de unicidad al repetir el bloqueo y de efecto al bloquear y desbloquear. |
 | T012 | Implementar las operaciones administrativas y protegerlas con la política correspondiente. | T003, T010 y acciones de administración acordadas según D05. La acción de desactivar requiere T007 a T009. Las acciones sobre eventos se coordinan con Adriana. | AC-10 y AC-12. Cola y resolución de denuncias, operaciones aprobadas y pruebas de API que impiden el acceso a roles sin permiso. |
@@ -137,6 +137,6 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 
 ## Relevo
 
-- **Último avance.** T008 integra la baja en reservas y tiene pruebas locales completas. T009 tiene verificación independiente en su rama. [Comprobaciones de T008](#comprobaciones-de-t008).
-- **Siguiente paso.** Revisar T008 y, tras su fusión, actualizar T009 desde dev para conectar la baja con el chat y comprobar el recorrido integrado.
+- **Último avance.** T009 aplica los efectos de chat a las reservas que T008 cancela durante la baja. Se verificaron la integración, las regresiones de reservas y el recorrido en Chrome. [Verificación de T009](verificacion-t009.md).
+- **Siguiente paso.** Revisar el PR independiente de T009 hacia `dev`. La revisión y la fusión corresponden al equipo.
 - **Pendientes posteriores.** Coordinar T006 con David. T007 cubre las conexiones abiertas y T012 la operación administrativa real. El acuerdo de las 24 horas sigue en su trabajo separado.
