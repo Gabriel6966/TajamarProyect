@@ -5,6 +5,7 @@ using Tajamar.Web.Conversaciones;
 using Tajamar.Web.Reservas;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Eventos;
+using Tajamar.Web.Hackatones;
 using Tajamar.Web.Notificaciones;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -143,6 +144,7 @@ if (accesoReal || pilotoLocal)
     }
 
     app.MapEventos();
+    app.MapHackatones();
 
     app.MapHub<ReservasHub>(rutaHubReservas, opciones => opciones.CloseOnAuthenticationExpiration = true)
         .RequireAuthorization(Permisos.UsuarioActivo);
