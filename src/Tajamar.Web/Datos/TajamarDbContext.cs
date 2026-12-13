@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Eventos;
 using Tajamar.Web.Hackatones;
+using Tajamar.Web.Moderacion;
 using Tajamar.Web.Notificaciones;
 using Tajamar.Web.Reservas;
 
