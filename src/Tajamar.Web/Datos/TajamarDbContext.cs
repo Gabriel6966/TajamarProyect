@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Eventos;
+using Tajamar.Web.Hackatones;
 using Tajamar.Web.Notificaciones;
 using Tajamar.Web.Reservas;
 
@@ -22,6 +23,13 @@ public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options)
     public DbSet<MiembroConversacion> MiembrosConversacion => Set<MiembroConversacion>();
     public DbSet<Mensaje> Mensajes => Set<Mensaje>();
     public DbSet<AvisoCierre> AvisosCierre => Set<AvisoCierre>();
+    public DbSet<Hackaton> Hackatones => Set<Hackaton>();
+    public DbSet<Equipo> Equipos => Set<Equipo>();
+    public DbSet<MiembroEquipo> MiembrosEquipo => Set<MiembroEquipo>();
+    public DbSet<SolicitudEquipo> SolicitudesEquipo => Set<SolicitudEquipo>();
+    public DbSet<EquipoHabilidad> EquipoHabilidades => Set<EquipoHabilidad>();
+    public DbSet<ResultadoHackaton> ResultadosHackaton => Set<ResultadoHackaton>();
+    public DbSet<AvisoEquipo> AvisosEquipo => Set<AvisoEquipo>();
 
     // Las operaciones que cambian solicitudes o plazas toman este bloqueo antes de leerlas.
     internal Task<Trayecto?> BloquearTrayectoAsync(int trayectoId, CancellationToken cancellationToken)
