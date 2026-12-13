@@ -835,7 +835,7 @@ namespace Tajamar.Web.Datos.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Tajamar.Web.Hackatones.AvisoEquipo", b =>
+1            modelBuilder.Entity("Tajamar.Web.Hackatones.AvisoEquipo", b =>
                 {
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
                         .WithMany()

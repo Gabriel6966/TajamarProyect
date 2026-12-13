@@ -162,7 +162,7 @@ internal static class ConversacionesEndpoints
         });
     }
 
-    private static IQueryable<Conversacion> DelParticipante(TajamarDbContext db, int usuarioId) =>
+    internal static IQueryable<Conversacion> DelParticipante(TajamarDbContext db, int usuarioId) =>
         db.Conversaciones.Where(c => c.Miembros.Any(m => m.UsuarioId == usuarioId));
 
     internal sealed record NuevoMensaje(string? Texto);

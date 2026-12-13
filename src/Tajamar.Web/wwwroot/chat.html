@@ -39,7 +39,7 @@
     <div class="rejilla-dos">
       <section class="tarjeta pila" aria-labelledby="titulo-conversacion">
         <div class="cabecera" style="margin-bottom: 0;">
-          <h2 id="titulo-conversacion" style="margin: 0;">Conversación activa</h2>
+          <h2 id="titulo-conversacion" tabindex="-1" style="margin: 0;">Conversación activa</h2>
           <form id="form-abrir-conversacion" class="acciones oculto" data-solo-piloto>
             <label for="input-conversacion-id" class="oculto">Conversación ID</label>
             <input id="input-conversacion-id" class="campo" style="width: 130px;" type="number" min="1" placeholder="ID chat" required />
@@ -111,6 +111,32 @@
       </div>
     </div>
   </div>
+
+  <dialog id="dialogo-denuncia" class="dialogo-denuncia" aria-labelledby="titulo-denuncia">
+    <form id="form-denuncia" class="pila">
+      <h2 id="titulo-denuncia">Denunciar mensaje</h2>
+      <div class="grupo-campo">
+        <label for="categoria-denuncia">Categoría</label>
+        <select id="categoria-denuncia" class="campo" required autofocus>
+          <option value="">Selecciona una categoría</option>
+          <option value="acoso-o-insultos">Acoso o insultos</option>
+          <option value="spam">Spam</option>
+          <option value="otro">Otro</option>
+        </select>
+      </div>
+      <div id="campo-comentario-denuncia" class="grupo-campo" hidden>
+        <label for="comentario-denuncia">Comentario</label>
+        <textarea id="comentario-denuncia" class="campo" rows="4" maxlength="500"
+          aria-describedby="ayuda-comentario-denuncia" disabled></textarea>
+        <p id="ayuda-comentario-denuncia" class="texto-suave">De 10 a 500 caracteres.</p>
+      </div>
+      <p id="error-denuncia" class="aviso oculto" role="alert"></p>
+      <div class="acciones">
+        <button id="enviar-denuncia" type="submit" class="boton">Enviar denuncia</button>
+        <button id="cancelar-denuncia" type="button" class="boton boton-secundario">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script type="module" src="/js/chat.js"></script>

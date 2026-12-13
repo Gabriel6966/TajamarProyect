@@ -134,6 +134,7 @@ if (accesoReal || pilotoLocal)
 {
     var consultas = app.MapGroup("/api").RequireAuthorization(Permisos.UsuarioActivo);
     consultas.MapGet("/avisos/cierres", AvisosEndpoints.ConsultarCierresAsync);
+    ModeracionEndpoints.MapearDenuncias(consultas, accesoReal);
     consultas.MapGet("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}", SolicitudesEndpoints.ConsultarAsync);
     var chat = consultas.MapGroup("/conversaciones");
     chat.MapGet("/{conversacionId:int}", ConversacionesEndpoints.ConsultarAsync);

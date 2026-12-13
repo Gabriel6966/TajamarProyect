@@ -66,3 +66,31 @@ h1, h2, h3, h4, .menu { font-family: Montserrat, sans-serif; }
 .mensaje-meta { font-size: .8rem; color: #495057; margin-bottom: .25rem; }
 .contador { font-size: .85rem; color: #495057; text-align: right; }
 .oculto { display: none; }
+
+.denunciar-mensaje {
+  min-height: 1.5rem;
+  margin-inline-start: .5rem;
+  padding: .2rem .3rem;
+  border: 0;
+  background: transparent;
+  color: var(--azul-oscuro);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dialogo-denuncia {
+  box-sizing: border-box;
+  width: min(100% - 2rem, 28rem);
+  max-height: calc(100% - 2rem);
+  padding: 1.25rem;
+  border: 1px solid #dfd8c8;
+  border-radius: 12px;
+  background: var(--crema);
+  color: var(--texto);
+}
+
+.dialogo-denuncia::backdrop { background: rgb(32 50 78 / .55); }
+.dialogo-denuncia h2 { margin: 0; color: var(--azul-oscuro); font-size: 1.2rem; }
+.dialogo-denuncia [hidden] { display: none; }
+.dialogo-denuncia .aviso { margin: 0; }
