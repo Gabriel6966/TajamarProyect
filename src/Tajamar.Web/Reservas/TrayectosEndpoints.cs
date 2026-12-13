@@ -45,7 +45,8 @@ internal static class TrayectosEndpoints
         var ahora = DateTimeOffset.UtcNow;
         var confirmadas = db.ReservasConfirmadas;
         var consulta = db.Trayectos
-            .Where(trayecto => trayecto.Publicado && !trayecto.Cancelado && trayecto.Salida > ahora);
+            .Where(trayecto => trayecto.Publicado && !trayecto.Cancelado && trayecto.Salida > ahora &&
+                db.UsuariosPrueba.Any(u => u.Id == trayecto.ConductorId && u.Activo));
 
         if (eventoId.HasValue)
         {
@@ -158,6 +159,7 @@ internal static class TrayectosEndpoints
                 t.RutaGeoJson,
                 t.DuracionEstimadaMinutos,
                 PlazasLibres = t.Capacidad - confirmadas.Count(),
+                ConductorActivo = db.UsuariosPrueba.Any(u => u.Id == t.ConductorId && u.Activo),
                 EsConductor = t.ConductorId == usuarioId,
                 EsParticipante = t.ConductorId == usuarioId ||
                     db.Solicitudes.Any(s => s.TrayectoId == t.Id && s.ViajeroId == usuarioId &&
@@ -171,7 +173,7 @@ internal static class TrayectosEndpoints
             .SingleOrDefaultAsync(cancellationToken);
 
         if (trayecto is null || (!trayecto.EsParticipante &&
-            (!trayecto.Publicado || trayecto.Cancelado ||
+            (!trayecto.ConductorActivo || !trayecto.Publicado || trayecto.Cancelado ||
              trayecto.Salida <= DateTimeOffset.UtcNow || trayecto.PlazasLibres <= 0)))
         {
             return Results.NotFound();

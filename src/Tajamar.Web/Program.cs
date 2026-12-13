@@ -102,7 +102,6 @@ if (pilotoLocal)
     piloto.MapGet("/trayectos/{trayectoId:int}", TrayectosEndpoints.ConsultarAsync);
     piloto.MapPost("/trayectos", PublicacionEndpoints.CrearAsync);
     piloto.MapPost("/trayectos/{trayectoId:int}/cancelar", PublicacionEndpoints.CancelarAsync);
-    piloto.MapGet("/avisos/cierres", AvisosEndpoints.ConsultarCierresAsync);
     piloto.MapPost("/trayectos/{trayectoId:int}/solicitudes", SolicitudesEndpoints.CrearAsync);
     piloto.MapPost(
         "/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}/paradas",
@@ -127,6 +126,7 @@ if (pilotoLocal)
 if (accesoReal || pilotoLocal)
 {
     var consultas = app.MapGroup("/api").RequireAuthorization(Permisos.UsuarioActivo);
+    consultas.MapGet("/avisos/cierres", AvisosEndpoints.ConsultarCierresAsync);
     consultas.MapGet("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}", SolicitudesEndpoints.ConsultarAsync);
     var chat = consultas.MapGroup("/conversaciones");
     chat.MapGet("/{conversacionId:int}", ConversacionesEndpoints.ConsultarAsync);

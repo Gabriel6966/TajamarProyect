@@ -1,5 +1,9 @@
+using System.Data;
+using System.Globalization;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Tajamar.Web.Datos;
 using Tajamar.Web.Reservas;
 
 namespace Tajamar.Web.Acceso;
@@ -76,6 +80,32 @@ internal sealed class ConexionesAcceso(IHubContext<ReservasHub> hub, ILogger<Con
                     logger.LogWarning("No se pudo cerrar una conexión de la cuenta desactivada.");
                 }
             }
+        }
+    }
+
+    internal async Task AvisarConductoresDeReservasAsync(TajamarDbContext db, IReadOnlyList<AvisoCierre> avisos)
+    {
+        if (avisos.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            using var plazo = new CancellationTokenSource(PlazoAviso);
+            await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, plazo.Token);
+            var destinatarios = avisos.ToDictionary(a => a.Id, a => a.DestinatarioId);
+            var ids = destinatarios.Keys.ToArray();
+            var entregables = db.AvisosCierre.Where(a => ids.Contains(a.Id) &&
+                db.UsuariosPrueba.Any(u => u.Id == a.DestinatarioId && u.Activo));
+            var consultas = await AvisosEndpoints.Proyectar(db, entregables).ToListAsync(plazo.Token);
+            await Task.WhenAll(consultas.Select(aviso => hub.Clients.User(
+                destinatarios[aviso.Id].ToString(CultureInfo.InvariantCulture))
+                .SendAsync("ReservaAfectadaPorDesactivacion", aviso, plazo.Token)));
+        }
+        catch (Exception)
+        {
+            logger.LogWarning("No se pudo enviar en tiempo real el aviso de baja al conductor.");
         }
     }
 

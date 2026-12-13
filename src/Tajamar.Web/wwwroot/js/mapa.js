@@ -18,6 +18,7 @@ import {
   crearElementoTexto,
   formatearFecha,
   mostrarAviso,
+  textoAvisoCierre,
   vincularBarraSesion
 } from "./ui.js";
 
@@ -555,7 +556,7 @@ async function cargarAvisos() {
       li.appendChild(
         crearElementoTexto(
           "strong",
-          `Aviso #${aviso.id} · Trayecto #${aviso.trayectoId} · Solicitud #${aviso.solicitudId}`
+          textoAvisoCierre(aviso)
         )
       );
       li.appendChild(

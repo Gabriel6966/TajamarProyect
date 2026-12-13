@@ -3,7 +3,8 @@ import {
   cerrarSesion,
   iniciarSesionDesarrollo,
   obtenerSesion,
-  obtenerToken
+  obtenerToken,
+  solicitarApi
 } from "./api.js";
 
 export function mostrarAviso(elemento, tipo, mensaje) {
@@ -92,6 +93,15 @@ export function vincularBarraSesion({
   return { pintarEstado };
 }
 
+export function textoAvisoCierre(aviso) {
+  if (!aviso.bajaViajero) {
+    return `Aviso #${aviso.id} · Trayecto #${aviso.trayectoId} · Solicitud #${aviso.solicitudId}`;
+  }
+  return aviso.nombreViajeroDesactivado
+    ? `La cuenta de ${aviso.nombreViajeroDesactivado} se ha desactivado.`
+    : "Se ha desactivado la cuenta de un viajero.";
+}
+
 export async function conectarHubReservas({
   usarCookie = false,
   alCambiarEstado,
@@ -117,7 +127,28 @@ export async function conectarHubReservas({
     .withAutomaticReconnect()
     .build();
 
+  let cuentaDesactivada = false;
+  let ultimoAviso = 0;
+  const mostrarBajaDeViajero = aviso => {
+    if (!cuentaDesactivada && aviso?.bajaViajero && aviso.id > ultimoAviso) {
+      ultimoAviso = aviso.id;
+      mostrarAviso(document.getElementById("aviso-global"), "info", textoAvisoCierre(aviso));
+    }
+  };
+
+  const consultarBajasDeViajeros = async () => {
+    try {
+      const avisos = await solicitarApi("/api/avisos/cierres", { requiereAuth: !usarCookie });
+      mostrarBajaDeViajero(avisos.find(aviso => aviso.bajaViajero));
+    } catch {
+      // Si falla la consulta, la conexión aún puede mostrar los avisos en directo.
+    }
+  };
+
+  conexion.on("ReservaAfectadaPorDesactivacion", mostrarBajaDeViajero);
+
   conexion.on("CuentaDesactivada", aviso => {
+    cuentaDesactivada = true;
     const mensaje = typeof aviso?.mensaje === "string" && aviso.mensaje
       ? aviso.mensaje
       : "Tu cuenta se ha desactivado";
@@ -145,6 +176,7 @@ export async function conectarHubReservas({
       await alReconectar();
     }
     alCambiarEstado?.("Tiempo real conectado (/hubs/reservas).");
+    await consultarBajasDeViajeros();
   });
 
   conexion.onclose(async () => {
@@ -155,6 +187,7 @@ export async function conectarHubReservas({
   try {
     await conexion.start();
     alCambiarEstado?.("Tiempo real conectado (/hubs/reservas).");
+    await consultarBajasDeViajeros();
     return conexion;
   } catch {
     alCambiarEstado?.("No se pudo conectar por WebSocket; usa recarga HTTP.");

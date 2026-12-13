@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
@@ -11,15 +12,16 @@ internal static class SolicitudesEndpoints
         int trayectoId, ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
     {
         var viajeroId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
-        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Mantiene la lectura del estado del conductor hasta confirmar la solicitud.
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var trayecto = await db.BloquearTrayectoAsync(trayectoId, cancellationToken);
 
-        if (trayecto is null)
+        if (trayecto is null || !await Permisos.EstaActivoAsync(db, trayecto.ConductorId, cancellationToken))
         {
             return Results.NotFound();
         }
 
-        if (trayecto.ConductorId == viajeroId)
+        if (trayecto.ConductorId == viajeroId || !await Permisos.EstaActivoAsync(db, viajeroId, cancellationToken))
         {
             return Results.Forbid();
         }
@@ -113,7 +115,7 @@ internal static class SolicitudesEndpoints
         TajamarDbContext db, ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
-        await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var trayecto = await db.BloquearTrayectoAsync(trayectoId, cancellationToken);
         if (trayecto is null)
         {
@@ -130,7 +132,7 @@ internal static class SolicitudesEndpoints
         var actorAutorizado = decision is EstadoSolicitud.Retirada or EstadoSolicitud.Cancelada
             ? solicitud.ViajeroId
             : trayecto.ConductorId;
-        if (usuarioId != actorAutorizado)
+        if (usuarioId != actorAutorizado || !await Permisos.EstaActivoAsync(db, usuarioId, cancellationToken))
         {
             return Results.Forbid();
         }
@@ -152,6 +154,11 @@ internal static class SolicitudesEndpoints
             if (!AdmiteReservas(trayecto))
             {
                 return Results.Conflict(new { Mensaje = "El trayecto debe estar publicado y salir en el futuro." });
+            }
+
+            if (!await Permisos.EstaActivoAsync(db, solicitud.ViajeroId, cancellationToken))
+            {
+                return Results.Conflict(new { Mensaje = "La cuenta del viajero está inactiva." });
             }
 
             var plazasOcupadas = await db.ContarPlazasOcupadasAsync(trayectoId, cancellationToken);

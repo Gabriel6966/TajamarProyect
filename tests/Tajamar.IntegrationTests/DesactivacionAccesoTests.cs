@@ -28,6 +28,9 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
     private const string CuentaControl = "control-t007";
     private const int IdExternoCuenta = 820;
     private const int IdExternoControl = 821;
+    private const string CuentaViajeraAviso = "viajera-aviso-t008@example.test";
+    private const string CorreoPerfilAviso = "perfil-aviso-t008@example.test";
+    private const string CuentaTerceroAviso = "tercero-aviso-t008";
     private static readonly TimeSpan Plazo = TimeSpan.FromSeconds(15);
 
     // La operación y el publicador son internos. El host de pruebas usa sus instancias reales sin añadir rutas.
@@ -316,7 +319,151 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
     }
 
 
-    private static Task<bool> DesactivarAsync(AplicacionPruebas aplicacion, TajamarDbContext db, int usuarioId,
+    [Theory]
+    [InlineData("\"  Lucía   García  \"", "Lucía García")]
+    [InlineData(null, null)]
+    [InlineData("\"  Usuario  DE Tajamar  \"", null)]
+    [InlineData("\"perfil-aviso-t008@example.test\"", null)]
+    [InlineData("12345", null)]
+    public async Task SoloElConductorRecibeElNombreValidoDelPerfilOUnAvisoAnonimo(string? nombreJson, string? esperado)
+    {
+        var recursos = await CrearRecursosAsync();
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            await db.Trayectos.ExecuteUpdateAsync(cambios => cambios.SetProperty(t => t.Salida, DateTimeOffset.UtcNow.AddDays(1)));
+            await db.UsuariosPrueba.Where(u => u.Id == recursos.AfectadaId)
+                .ExecuteUpdateAsync(cambios => cambios.SetProperty(u => u.Nombre, "Nombre previo de prueba"));
+        }
+
+        var proveedor = new SimuladorPerfilAvisos(nombreJson);
+        await using var fabrica = new AplicacionPruebas(baseTemporal.CadenaConexion);
+        await using var aplicacion = fabrica.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicios =>
+            servicios.PostConfigureAll<HttpClientFactoryOptions>(opciones =>
+                opciones.HttpMessageHandlerBuilderActions.Add(cliente => cliente.PrimaryHandler = proveedor))));
+        using var conductor = CrearCliente(aplicacion);
+        using var viajero = CrearCliente(aplicacion);
+        using var tercero = CrearCliente(aplicacion);
+        using var sinSesion = CrearCliente(aplicacion);
+        var cookieConductor = await EntrarYObtenerCookieAsync(conductor, CuentaControl);
+        await EntrarYObtenerCookieAsync(viajero, CuentaViajeraAviso);
+        var cookieTercero = await EntrarYObtenerCookieAsync(tercero, CuentaTerceroAviso);
+        Assert.Equal(6, proveedor.Llamadas);
+
+        using var limite = new CancellationTokenSource(Plazo);
+        await using var canalConductor = CrearConexion(aplicacion, cookieConductor);
+        await using var canalTercero = CrearConexion(aplicacion, cookieTercero);
+        var avisoConductor = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var avisoAjeno = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var marcaAjena = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var escucharConductor = canalConductor.On<JsonElement>("ReservaAfectadaPorDesactivacion",
+            aviso => { avisoConductor.TrySetResult(aviso.Clone()); });
+        using var escucharAjeno = canalTercero.On<JsonElement>("ReservaAfectadaPorDesactivacion",
+            _ => { avisoAjeno.TrySetResult(); });
+        using var escucharMarca = canalTercero.On("MarcaFinAviso", () => { marcaAjena.TrySetResult(); });
+        await canalConductor.StartAsync(limite.Token);
+        await canalTercero.StartAsync(limite.Token);
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var guardado = await db.UsuariosPrueba.Where(u => u.Id == recursos.AfectadaId).Select(u => u.Nombre)
+                .SingleAsync(limite.Token);
+            Assert.Equal(esperado ?? "Usuario de Tajamar", guardado);
+            Assert.True(await DesactivarAsync(aplicacion, db, recursos.AfectadaId, limite.Token, "Motivo de prueba"));
+        }
+
+        var directo = await avisoConductor.Task.WaitAsync(limite.Token);
+        ComprobarAvisoDeConductor(directo, esperado);
+        await aplicacion.Services.GetRequiredService<IHubContext<ReservasHub>>().Clients.All
+            .SendAsync("MarcaFinAviso", limite.Token);
+        await marcaAjena.Task.WaitAsync(limite.Token);
+        Assert.False(avisoAjeno.Task.IsCompleted);
+
+        const string ruta = "/api/avisos/cierres";
+        await VerificarEstadoAsync(viajero.GetAsync(ruta, limite.Token), HttpStatusCode.Unauthorized);
+        await VerificarEstadoAsync(sinSesion.GetAsync(ruta, limite.Token), HttpStatusCode.Unauthorized);
+        var listaAjena = await tercero.GetFromJsonAsync<JsonElement>(ruta, limite.Token);
+        Assert.Empty(listaAjena.EnumerateArray());
+        using var respuesta = await conductor.GetAsync(ruta, limite.Token);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.True(respuesta.Headers.CacheControl?.NoStore);
+        var listaPropia = await respuesta.Content.ReadFromJsonAsync<JsonElement>(limite.Token);
+        var persistido = Assert.Single(listaPropia.EnumerateArray());
+        ComprobarAvisoDeConductor(persistido, esperado);
+        Assert.Equal(directo.GetProperty("id").GetInt32(), persistido.GetProperty("id").GetInt32());
+        Assert.Equal(6, proveedor.Llamadas);
+    }
+
+    private static void ComprobarAvisoDeConductor(JsonElement aviso, string? esperado)
+    {
+        Assert.True(aviso.GetProperty("bajaViajero").GetBoolean());
+        var datos = aviso.GetRawText();
+        Assert.DoesNotContain(CuentaViajeraAviso, datos);
+        Assert.DoesNotContain(CorreoPerfilAviso, datos);
+        Assert.DoesNotContain("Motivo de prueba", datos);
+        Assert.False(aviso.TryGetProperty("motivoPublico", out _));
+        Assert.False(aviso.TryGetProperty("usuarioId", out _));
+
+        if (esperado is null)
+        {
+            Assert.False(aviso.TryGetProperty("nombreViajeroDesactivado", out _));
+            Assert.False(aviso.TryGetProperty("solicitudId", out _));
+            Assert.False(aviso.TryGetProperty("trayectoId", out _));
+        }
+        else
+        {
+            Assert.Equal(esperado, aviso.GetProperty("nombreViajeroDesactivado").GetString());
+        }
+    }
+
+    private sealed class SimuladorPerfilAvisos(string? nombreJson) : HttpMessageHandler
+    {
+        private int llamadas;
+
+        internal int Llamadas => llamadas;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage peticion, CancellationToken cancelacion)
+        {
+            Interlocked.Increment(ref llamadas);
+            Assert.Equal(UrlProveedor, peticion.RequestUri!.GetLeftPart(UriPartial.Authority));
+            if (peticion.Method == HttpMethod.Post)
+            {
+                Assert.Equal("/api/Auth/Login", peticion.RequestUri.AbsolutePath);
+                using var datos = JsonDocument.Parse(await peticion.Content!.ReadAsStringAsync(cancelacion));
+                var token = datos.RootElement.GetProperty("userName").GetString() switch
+                {
+                    CuentaViajeraAviso => "viajera-aviso",
+                    CuentaControl => "conductor-aviso",
+                    CuentaTerceroAviso => "tercero-aviso",
+                    _ => throw new InvalidOperationException("Identidad simulada inesperada.")
+                };
+                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { response = token }) };
+            }
+
+            Assert.Equal(HttpMethod.Get, peticion.Method);
+            Assert.Equal("/api/Usuarios/Perfil", peticion.RequestUri.AbsolutePath);
+            Assert.Equal("Bearer", peticion.Headers.Authorization?.Scheme);
+            var id = peticion.Headers.Authorization?.Parameter switch
+            {
+                "viajera-aviso" => IdExternoCuenta,
+                "conductor-aviso" => IdExternoControl,
+                "tercero-aviso" => 822,
+                _ => throw new InvalidOperationException("Token simulado inesperado.")
+            };
+            var usuario = new Dictionary<string, object> { ["idUsuario"] = id, ["estadoUsuario"] = true };
+            if (id == IdExternoCuenta)
+            {
+                usuario["email"] = CorreoPerfilAviso;
+                if (nombreJson is not null)
+                {
+                    usuario["nombre"] = JsonSerializer.Deserialize<JsonElement>(nombreJson);
+                }
+            }
+
+            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { usuario }) };
+        }
+    }
+
+    private static Task<bool> DesactivarAsync(WebApplicationFactory<Program> aplicacion, TajamarDbContext db, int usuarioId,
         CancellationToken cancelacion, string? motivoPublico = null) =>
         (Task<bool>)DesactivarCuenta.Invoke(null,
             [db, aplicacion.Services.GetRequiredService(TipoRegistro), usuarioId, motivoPublico, cancelacion])!;
@@ -370,7 +517,8 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
 
         var trayecto = new Trayecto
         {
-            ConductorId = control.Id, Capacidad = 2, Publicado = true, Salida = DateTimeOffset.UtcNow.AddDays(1)
+            // T007 conserva las reservas cuyo trayecto ya salió. T008 prueba los efectos previos a la salida.
+            ConductorId = control.Id, Capacidad = 2, Publicado = true, Salida = DateTimeOffset.UtcNow.AddDays(-1)
         };
         db.Trayectos.Add(trayecto);
         await db.SaveChangesAsync();
@@ -397,14 +545,14 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
             $"SELECT COUNT(*) AS [Value] FROM [SesionesAcceso] WHERE [UsuarioId] = {usuarioId}").SingleAsync();
     }
 
-    private static HttpClient CrearCliente(AplicacionPruebas aplicacion) =>
+    private static HttpClient CrearCliente(WebApplicationFactory<Program> aplicacion) =>
         aplicacion.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost"),
             AllowAutoRedirect = false
         });
 
-    private static HubConnection CrearConexion(AplicacionPruebas aplicacion, string cookie) =>
+    private static HubConnection CrearConexion(WebApplicationFactory<Program> aplicacion, string cookie) =>
         new HubConnectionBuilder().WithUrl("https://localhost/hubs/reservas", opciones =>
         {
             opciones.Transports = HttpTransportType.WebSockets;
@@ -542,7 +690,8 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
             CancellationToken cancelacion = default)
         {
             if (evento.CommandSource == CommandSource.ExecuteUpdate &&
-                comando.CommandText.Contains("[UsuariosPrueba]", StringComparison.Ordinal))
+                comando.CommandText.Contains("[UsuariosPrueba]", StringComparison.Ordinal) &&
+                comando.CommandText.Contains("[Activo] =", StringComparison.Ordinal))
             {
                 escritura.TrySetResult();
             }

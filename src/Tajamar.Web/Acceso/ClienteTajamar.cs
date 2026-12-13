@@ -53,9 +53,19 @@ internal sealed class ClienteTajamar(HttpClient http)
                 return new(EstadoAccesoTajamar.NoDisponible);
             }
 
-            return activo
-                ? new(EstadoAccesoTajamar.Validado, usuario.IdUsuario.Value)
-                : new(EstadoAccesoTajamar.Rechazado);
+            if (!activo)
+            {
+                return new(EstadoAccesoTajamar.Rechazado);
+            }
+
+            var nombre = NombreVisibleUsuario.Normalizar(
+                usuario.Nombre.ValueKind == JsonValueKind.String ? usuario.Nombre.GetString() : null);
+            if (string.Equals(nombre, userName.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                nombre = null;
+            }
+
+            return new(EstadoAccesoTajamar.Validado, usuario.IdUsuario.Value, nombre);
         }
         catch (Exception error) when (error is HttpRequestException or JsonException or InvalidOperationException)
         {
@@ -70,9 +80,11 @@ internal sealed class ClienteTajamar(HttpClient http)
     private sealed record RespuestaLogin(string? Response);
     private sealed record RespuestaPerfil(PerfilUsuario? Usuario);
     private sealed record PerfilUsuario(
-        [property: JsonNumberHandling(JsonNumberHandling.Strict)] int? IdUsuario, bool? EstadoUsuario);
+        [property: JsonNumberHandling(JsonNumberHandling.Strict)] int? IdUsuario, bool? EstadoUsuario,
+        JsonElement Nombre);
 }
 
 internal enum EstadoAccesoTajamar { Validado, Rechazado, NoDisponible }
 
-internal readonly record struct ResultadoAccesoTajamar(EstadoAccesoTajamar Estado, int IdExterno = 0);
+internal readonly record struct ResultadoAccesoTajamar(
+    EstadoAccesoTajamar Estado, int IdExterno = 0, string? NombreVisible = null);

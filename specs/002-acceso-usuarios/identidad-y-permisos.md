@@ -9,7 +9,7 @@ Acceso identifica al actor y comprueba su estado. Cada módulo aplica además la
 | Campo | Qué representa | Origen en el piloto y estado del acuerdo |
 |---|---|---|
 | `Id` | Identificador estable de la cuenta entre sesiones y módulos. Se usa para las referencias de propietario, autor, miembro o destinatario. | Gabriel confirma `int` para el `UsuarioId` interno. Ambos modos usan `UsuarioPrueba.Id`. T005 vincula el ID externo `usuario.idUsuario` en `IdUsuarioTajamar` y conserva los IDs del piloto. |
-| `Nombre` | Nombre que un módulo puede mostrar cuando la vista está autorizada. | En el piloto sale de `UsuarioPrueba.Nombre`. T005 aprovisiona las nuevas cuentas con un nombre genérico. |
+| `Nombre` | Nombre que un módulo puede mostrar cuando la vista está autorizada. | El piloto usa `UsuarioPrueba.Nombre`. Para una cuenta vinculada, el inicio real actualiza ese campo con el `usuario.nombre` válido del perfil o con el marcador local si el nombre falta o es inválido. |
 | `Activo` | Estado de la cuenta utilizado al autorizar operaciones protegidas. | El inicio real comprueba `usuario.estadoUsuario`. Ambos modos consultan `UsuarioPrueba.Activo` al autorizar. |
 | `Rol` | Alumno, Profesor o Administrador para los permisos que exigen un rol. Alumno es el rol de partida para el alcance actual. Los permisos de administrador requieren una asignación explícita por separado. | T003 mantiene el rol fuera del esquema y lo comprueba mediante identidades del host de pruebas. T005 construye la identidad con el rol interno Alumno. El servidor prescinde del rol externo al asignar permisos. |
 
@@ -47,8 +47,8 @@ La pertenencia a un recurso se comprueba por `Id` también cuando el actor es ad
 ### D01 a D03 en reservas y chat
 
 - **D01.** Desde la siguiente comprobación posterior a la desactivación, se deniega el acceso de la cuenta. El cierre y la revocación dependen de lo que permita el mecanismo. Hoy el hub exige usuario activo al conectar y cierra al caducar la autenticación. Los avisos y los eventos de nuevos mensajes filtran destinatarios activos. T007 comprobará el caso de la sesión y la conexión que ya estaban abiertas. [Arranque y rutas](../../src/Tajamar.Web/Program.cs) · [Entregas de SignalR](../../src/Tajamar.Web/Reservas/ActualizacionesReservas.cs).
-- **D02.** La desactivación conserva el estado de las solicitudes y reservas y el aforo. Álvaro y Gabriel deben concretar el flujo de revisión de casos que requieran intervención. T008 verificará la conservación de estado y plazas. [Decisión aprobada](spec.md#decisiones-de-diseño).
-- **D03.** La desactivación conserva membresías e historiales. La cuenta inactiva pierde lectura, envío y recepción. Los demás miembros conservan el acceso que les corresponde. T009 comprobará el historial, los mensajes y las entregas con la conexión ya abierta. [Acceso a conversaciones](../../src/Tajamar.Web/Conversaciones/ConversacionesEndpoints.cs) · [Decisión aprobada](spec.md#decisiones-de-diseño).
+- **D02.** T008 usa `Activo` del conductor al listar trayectos y admitir nuevas solicitudes. Para el viajero, las pendientes y aceptadas se modifican solo antes de la salida. El aviso privado al conductor usa el nombre válido del perfil que se guardó al iniciar sesión. Si falta un nombre válido, el aviso es genérico. El identificador de inicio y los correos quedan fuera del aviso. [Decisión aprobada](spec.md#decisiones-de-diseño).
+- **D03.** La cuenta inactiva queda excluida de lectura, envío y recepción. Solo para reservas canceladas por la baja anterior a la salida, T009 retira al viajero del grupo y deja el privado en solo lectura para el participante autorizado. Los mensajes y los demás permisos se conservan. [Acceso a conversaciones](../../src/Tajamar.Web/Conversaciones/ConversacionesEndpoints.cs) · [Decisión aprobada](spec.md#decisiones-de-diseño).
 
 ## Pruebas propuestas para T003
 
