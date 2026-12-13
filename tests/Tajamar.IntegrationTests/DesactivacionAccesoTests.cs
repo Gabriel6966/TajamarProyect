@@ -20,7 +20,7 @@ using Xunit;
 
 namespace Tajamar.IntegrationTests;
 
-public sealed class DesactivacionAccesoTests : IAsyncLifetime
+public sealed partial class DesactivacionAccesoTests : IAsyncLifetime
 {
     private const string UrlProveedor = "https://apicharlasalumnostajamartesting2026.azurewebsites.net";
     private const string RutaSesion = "/api/acceso/sesion";
@@ -598,7 +598,8 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
     private sealed record MensajePublicado(int ConversacionId, int MensajeId);
 
     private sealed class AplicacionPruebas(string cadenaConexion, IInterceptor? interceptor = null,
-        IHubContext<ReservasHub>? hubAlternativo = null) : WebApplicationFactory<Program>
+        IHubContext<ReservasHub>? hubAlternativo = null, HubLifetimeManager<ReservasHub>? transporte = null)
+        : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -611,6 +612,11 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
                 if (hubAlternativo is not null)
                 {
                     servicios.AddSingleton(hubAlternativo);
+                }
+
+                if (transporte is not null)
+                {
+                    servicios.AddSingleton(transporte);
                 }
 
                 if (interceptor is not null)
@@ -631,7 +637,7 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
                 Assert.Equal("/api/Auth/Login", peticion.RequestUri.AbsolutePath);
                 using var datos = JsonDocument.Parse(await peticion.Content!.ReadAsStringAsync(cancelacion));
                 var cuenta = datos.RootElement.GetProperty("userName").GetString();
-                Assert.Contains(cuenta, new[] { CuentaPrueba, CuentaControl });
+                Assert.Contains(cuenta, new[] { CuentaPrueba, CuentaControl, CuentaOcupante, CuentaAjena });
                 return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { response = cuenta }) };
             }
 
@@ -642,6 +648,8 @@ public sealed class DesactivacionAccesoTests : IAsyncLifetime
             {
                 CuentaPrueba => IdExternoCuenta,
                 CuentaControl => IdExternoControl,
+                CuentaOcupante => IdExternoOcupante,
+                CuentaAjena => IdExternoAjena,
                 _ => throw new InvalidOperationException("Identidad simulada inesperada.")
             };
             return new(HttpStatusCode.OK)

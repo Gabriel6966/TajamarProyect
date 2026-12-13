@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -93,15 +94,10 @@ internal sealed class ActualizacionesReservas(
         PublicarAsync(async () =>
         {
             using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            if (trayectoGrupoId is null)
-            {
-                await EnviarAMiembrosAsync(mensaje, plazo.Token);
-                return;
-            }
-
-            // Una baja se confirma antes de consultar los miembros o después de encolar el evento.
-            await using var transaccion = await db.Database.BeginTransactionAsync(plazo.Token);
-            if (await db.BloquearTrayectoAsync(trayectoGrupoId.Value, plazo.Token) is not null)
+            // El trayecto ordena los cambios de membresía y la lectura repetible mantiene el estado
+            // activo de los destinatarios hasta que se encola el evento.
+            await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, plazo.Token);
+            if (trayectoGrupoId is null || await db.BloquearTrayectoAsync(trayectoGrupoId.Value, plazo.Token) is not null)
             {
                 await EnviarAMiembrosAsync(mensaje, plazo.Token);
             }
