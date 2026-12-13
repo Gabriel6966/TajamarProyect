@@ -13,6 +13,9 @@ internal static class HackatonesEndpoints
         hackatones.MapGet("/{hackatonId:int}", ConsultarAsync);
         hackatones.MapGet("/{hackatonId:int}/equipos", EquiposEndpoints.ListarAsync);
         hackatones.MapPost("/{hackatonId:int}/equipos", EquiposEndpoints.CrearAsync);
+        hackatones.MapPost("/{hackatonId:int}/equipos/{equipoId:int}/baja", EquiposEndpoints.AbandonarAsync);
+        hackatones.MapGet("/{hackatonId:int}/resultados", ResultadosEndpoints.ConsultarAsync);
+        hackatones.MapPost("/{hackatonId:int}/resultados", ResultadosEndpoints.PublicarAsync);
 
         var solicitudes = hackatones.MapGroup("/{hackatonId:int}/equipos/{equipoId:int}/solicitudes");
         solicitudes.MapPost("", SolicitudesEquipoEndpoints.CrearAsync);
@@ -55,12 +58,13 @@ internal static class HackatonesEndpoints
             m => m.HackatonId == hackatonId && m.Estado == EstadoMiembroEquipo.Activo, cancellationToken);
         var equipos = await EquiposEndpoints.ProyectarAsync(
             db, db.Equipos.Where(e => e.HackatonId == hackatonId), cancellationToken);
+        var resultados = await ResultadosEndpoints.ProyectarAsync(db, hackatonId, cancellationToken);
 
         return Results.Ok(new HackatonDetalle(
             hackaton.Id, hackaton.EventoId, hackaton.OrganizadorId, hackaton.Descripcion,
             hackaton.MinMiembrosEquipo, hackaton.MaxMiembrosEquipo, hackaton.AforoTotalParticipantes,
             hackaton.AforoTotalParticipantes is { } aforo ? aforo - ocupadas : null,
-            hackaton.FechaLimiteInscripcion, hackaton.Estado.ToString(), ficha, equipos));
+            hackaton.FechaLimiteInscripcion, hackaton.Estado.ToString(), ficha, equipos, resultados));
     }
 }
 
@@ -68,8 +72,9 @@ internal static class HackatonesEndpoints
 internal sealed record FichaVinculada(
     int Id, string Nombre, string Direccion, DateTimeOffset FechaHora, string? Web, bool EsHackaton);
 
-// Detalle consultable del hackatón: reglas, plazas globales libres, equipos y ficha vinculada.
+// Detalle consultable del hackatón: reglas, plazas globales libres, equipos, ficha vinculada y
+// la clasificación final una vez publicada.
 internal sealed record HackatonDetalle(
     int Id, int EventoId, int OrganizadorId, string? Descripcion, int MinMiembrosEquipo, int MaxMiembrosEquipo,
     int? AforoTotalParticipantes, int? PlazasLibres, DateTimeOffset FechaLimiteInscripcion, string Estado,
-    FichaVinculada Ficha, IReadOnlyList<EquipoVista> Equipos);
+    FichaVinculada Ficha, IReadOnlyList<EquipoVista> Equipos, IReadOnlyList<ResultadoVista> Resultados);

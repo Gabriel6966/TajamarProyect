@@ -132,6 +132,75 @@ internal static class EquiposEndpoints
             equipo.Estado.ToString(), equipo.CapacidadMaxima - 1, habilidades));
     }
 
+    // Un miembro activo abandona su equipo antes del cierre de inscripciones: su membresía pasa
+    // a Baja, se libera una plaza y el equipo vuelve a Abierto si estaba Completo. Si era el
+    // capitán, el rol pasa al miembro más antiguo; si no queda nadie, el equipo se disuelve.
+    internal static async Task<IResult> AbandonarAsync(
+        int hackatonId, int equipoId, HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        if (!await EventosEndpoints.TokenValidoAsync(http))
+        {
+            return EventosEndpoints.TokenNoValido();
+        }
+
+        var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(http.User);
+        if (!await Permisos.EstaActivoAsync(db, usuarioId, cancellationToken))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        var equipo = await db.BloquearEquipoAsync(equipoId, cancellationToken);
+        if (equipo is null || equipo.HackatonId != hackatonId)
+        {
+            return Results.NotFound();
+        }
+
+        var hackaton = await db.Hackatones
+            .Where(h => h.Id == hackatonId)
+            .Select(h => new { h.Estado, h.FechaLimiteInscripcion })
+            .SingleAsync(cancellationToken);
+        if (hackaton.Estado != EstadoHackaton.Abierto || DateTimeOffset.UtcNow > hackaton.FechaLimiteInscripcion)
+        {
+            return Results.Conflict(new { Mensaje = "Las inscripciones del hackatón ya están cerradas." });
+        }
+
+        var miembros = await db.MiembrosEquipo
+            .Where(m => m.EquipoId == equipoId && m.Estado == EstadoMiembroEquipo.Activo)
+            .OrderBy(m => m.FechaAlta).ThenBy(m => m.Id)
+            .ToListAsync(cancellationToken);
+        var propio = miembros.SingleOrDefault(m => m.UsuarioId == usuarioId);
+        if (propio is null)
+        {
+            return Results.Conflict(new { Mensaje = "No perteneces a este equipo." });
+        }
+
+        propio.Estado = EstadoMiembroEquipo.Baja;
+        var restantes = miembros.Where(m => m.UsuarioId != usuarioId).ToList();
+        if (restantes.Count == 0)
+        {
+            equipo.Estado = EstadoEquipo.Disuelto;
+        }
+        else
+        {
+            if (equipo.Estado == EstadoEquipo.Completo)
+            {
+                equipo.Estado = EstadoEquipo.Abierto;
+            }
+
+            if (propio.Rol == RolMiembroEquipo.Capitan)
+            {
+                restantes[0].Rol = RolMiembroEquipo.Capitan;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
+
+        var vista = await ProyectarAsync(db, db.Equipos.Where(e => e.Id == equipoId), cancellationToken);
+        return Results.Ok(vista.Single());
+    }
+
     // Equipos en estado Abierto con al menos una plaza libre.
     private static IQueryable<Equipo> AbiertosConPlazas(TajamarDbContext db, int hackatonId) =>
         db.Equipos.Where(e => e.HackatonId == hackatonId && e.Estado == EstadoEquipo.Abierto &&
