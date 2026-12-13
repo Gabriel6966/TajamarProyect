@@ -6,6 +6,7 @@ using Tajamar.Web.Reservas;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Eventos;
 using Tajamar.Web.Hackatones;
+using Tajamar.Web.Moderacion;
 using Tajamar.Web.Notificaciones;
 
 var builder = WebApplication.CreateBuilder(args);
