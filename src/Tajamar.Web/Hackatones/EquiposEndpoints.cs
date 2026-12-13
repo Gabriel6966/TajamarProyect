@@ -62,9 +62,10 @@ internal static class EquiposEndpoints
             return Results.StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        if (hackaton.Estado != EstadoHackaton.Abierto)
+        // Inscripciones abiertas: estado, plazo vigente y evento vinculado no finalizado ni cancelado.
+        if (!await InscripcionesHackaton.EstanAbiertasAsync(db, hackatonId, cancellationToken))
         {
-            return Results.Conflict(new { Mensaje = "El hackatón no admite inscripciones en su estado actual." });
+            return Results.Conflict(new { Mensaje = "El hackatón no admite inscripciones: plazo cerrado o evento finalizado o cancelado." });
         }
 
         var nombre = peticion.Nombre?.Trim();
@@ -88,6 +89,11 @@ internal static class EquiposEndpoints
         }
 
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        if (!await InscripcionesHackaton.HayAforoDisponibleAsync(db, hackatonId, cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "El hackatón ha alcanzado su aforo total de participantes." });
+        }
+
         if (await db.MiembrosEquipo.AnyAsync(
                 m => m.HackatonId == hackatonId && m.UsuarioId == usuarioId && m.Estado == EstadoMiembroEquipo.Activo,
                 cancellationToken))

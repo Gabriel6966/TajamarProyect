@@ -13,6 +13,12 @@ internal static class HackatonesEndpoints
         hackatones.MapGet("/{hackatonId:int}", ConsultarAsync);
         hackatones.MapGet("/{hackatonId:int}/equipos", EquiposEndpoints.ListarAsync);
         hackatones.MapPost("/{hackatonId:int}/equipos", EquiposEndpoints.CrearAsync);
+
+        var solicitudes = hackatones.MapGroup("/{hackatonId:int}/equipos/{equipoId:int}/solicitudes");
+        solicitudes.MapPost("", SolicitudesEquipoEndpoints.CrearAsync);
+        solicitudes.MapPost("/{solicitudId:int}/aceptar", SolicitudesEquipoEndpoints.AceptarAsync);
+        solicitudes.MapPost("/{solicitudId:int}/rechazar", SolicitudesEquipoEndpoints.RechazarAsync);
+        solicitudes.MapPost("/{solicitudId:int}/retirar", SolicitudesEquipoEndpoints.RetirarAsync);
     }
 
     // Devuelve el hackatón con su ficha de evento vinculada, sus reglas, las plazas

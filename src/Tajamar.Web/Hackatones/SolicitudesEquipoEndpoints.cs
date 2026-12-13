@@ -1,0 +1,207 @@
+using System.Data;
+using Microsoft.EntityFrameworkCore;
+using Tajamar.Web.Acceso;
+using Tajamar.Web.Datos;
+using Tajamar.Web.Eventos;
+
+namespace Tajamar.Web.Hackatones;
+
+// Ciclo de solicitudes de unión: crear, aceptar, rechazar y retirar.
+internal static class SolicitudesEquipoEndpoints
+{
+    // Un usuario activo sin equipo en el hackatón solicita unirse a un equipo abierto con plazas.
+    // El índice único filtrado deja una sola solicitud Pendiente por usuario y equipo, también
+    // ante envíos simultáneos.
+    internal static async Task<IResult> CrearAsync(
+        int hackatonId, int equipoId, HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        if (!await EventosEndpoints.TokenValidoAsync(http))
+        {
+            return EventosEndpoints.TokenNoValido();
+        }
+
+        var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(http.User);
+        if (!await Permisos.EstaActivoAsync(db, usuarioId, cancellationToken))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var equipo = await db.Equipos
+            .Where(e => e.Id == equipoId && e.HackatonId == hackatonId)
+            .Select(e => new { e.Id, e.Estado, e.CapacidadMaxima })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (equipo is null)
+        {
+            return Results.NotFound();
+        }
+
+        // Inscripciones abiertas: estado, plazo vigente y evento vinculado no finalizado ni cancelado.
+        if (!await InscripcionesHackaton.EstanAbiertasAsync(db, hackatonId, cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "El hackatón no admite solicitudes: plazo cerrado o evento finalizado o cancelado." });
+        }
+
+        if (await db.MiembrosEquipo.AnyAsync(
+                m => m.HackatonId == hackatonId && m.UsuarioId == usuarioId && m.Estado == EstadoMiembroEquipo.Activo,
+                cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "Ya perteneces a un equipo de este hackatón." });
+        }
+
+        if (equipo.Estado != EstadoEquipo.Abierto)
+        {
+            return Results.Conflict(new { Mensaje = "El equipo no admite solicitudes." });
+        }
+
+        var ocupadas = await db.MiembrosEquipo.CountAsync(
+            m => m.EquipoId == equipoId && m.Estado == EstadoMiembroEquipo.Activo, cancellationToken);
+        if (ocupadas >= equipo.CapacidadMaxima)
+        {
+            return Results.Conflict(new { Mensaje = "El equipo no tiene plazas libres." });
+        }
+
+        if (await db.SolicitudesEquipo.AnyAsync(
+                s => s.EquipoId == equipoId && s.UsuarioId == usuarioId && s.Estado == EstadoSolicitudEquipo.Pendiente,
+                cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "Ya tienes una solicitud pendiente para este equipo." });
+        }
+
+        var solicitud = new SolicitudEquipo
+        {
+            EquipoId = equipoId,
+            UsuarioId = usuarioId,
+            Estado = EstadoSolicitudEquipo.Pendiente
+        };
+        db.SolicitudesEquipo.Add(solicitud);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Otro envío concurrente insertó la solicitud primero: la única pendiente ya existe.
+            return Results.Conflict(new { Mensaje = "Ya tienes una solicitud pendiente para este equipo." });
+        }
+
+        return Results.Created(
+            $"/api/hackatones/{hackatonId}/equipos/{equipoId}/solicitudes/{solicitud.Id}",
+            new SolicitudVista(solicitud.Id, equipoId, solicitud.UsuarioId, solicitud.Estado.ToString()));
+    }
+
+    internal static Task<IResult> AceptarAsync(
+        int hackatonId, int equipoId, int solicitudId, HttpContext http, TajamarDbContext db,
+        CancellationToken cancellationToken) =>
+        ResolverAsync(
+            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Aceptada, http, db, cancellationToken);
+
+    internal static Task<IResult> RechazarAsync(
+        int hackatonId, int equipoId, int solicitudId, HttpContext http, TajamarDbContext db,
+        CancellationToken cancellationToken) =>
+        ResolverAsync(
+            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Rechazada, http, db, cancellationToken);
+
+    internal static Task<IResult> RetirarAsync(
+        int hackatonId, int equipoId, int solicitudId, HttpContext http, TajamarDbContext db,
+        CancellationToken cancellationToken) =>
+        ResolverAsync(
+            hackatonId, equipoId, solicitudId, EstadoSolicitudEquipo.Retirada, http, db, cancellationToken);
+
+    private static async Task<IResult> ResolverAsync(
+        int hackatonId, int equipoId, int solicitudId, EstadoSolicitudEquipo decision,
+        HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        if (!await EventosEndpoints.TokenValidoAsync(http))
+        {
+            return EventosEndpoints.TokenNoValido();
+        }
+
+        var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(http.User);
+        await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        var equipo = await db.Equipos.SingleOrDefaultAsync(
+            e => e.Id == equipoId && e.HackatonId == hackatonId, cancellationToken);
+        if (equipo is null)
+        {
+            return Results.NotFound();
+        }
+
+        var solicitud = await db.SolicitudesEquipo.SingleOrDefaultAsync(
+            s => s.Id == solicitudId && s.EquipoId == equipoId, cancellationToken);
+        if (solicitud is null)
+        {
+            return Results.NotFound();
+        }
+
+        // Retirar es cosa del solicitante; aceptar y rechazar, del capitán del equipo.
+        var autorizado = decision == EstadoSolicitudEquipo.Retirada
+            ? solicitud.UsuarioId == usuarioId
+            : await db.MiembrosEquipo.AnyAsync(
+                m => m.EquipoId == equipoId && m.UsuarioId == usuarioId &&
+                    m.Estado == EstadoMiembroEquipo.Activo && m.Rol == RolMiembroEquipo.Capitan,
+                cancellationToken);
+        if (!autorizado || !await Permisos.EstaActivoAsync(db, usuarioId, cancellationToken))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        // Una solicitud ya resuelta no vuelve a consumir plaza ni a duplicar el miembro.
+        if (solicitud.Estado != EstadoSolicitudEquipo.Pendiente)
+        {
+            return Results.Conflict(new SolicitudVista(
+                solicitud.Id, equipoId, solicitud.UsuarioId, solicitud.Estado.ToString()));
+        }
+
+        if (decision == EstadoSolicitudEquipo.Aceptada)
+        {
+            // Inscripciones abiertas: estado, plazo vigente y evento vinculado no finalizado ni cancelado.
+            if (!await InscripcionesHackaton.EstanAbiertasAsync(db, hackatonId, cancellationToken) ||
+                equipo.Estado != EstadoEquipo.Abierto)
+            {
+                return Results.Conflict(new { Mensaje = "El equipo o el hackatón no admiten nuevas incorporaciones." });
+            }
+
+            if (!await Permisos.EstaActivoAsync(db, solicitud.UsuarioId, cancellationToken))
+            {
+                return Results.Conflict(new { Mensaje = "La cuenta del candidato está inactiva." });
+            }
+
+            if (await db.MiembrosEquipo.AnyAsync(
+                    m => m.HackatonId == hackatonId && m.UsuarioId == solicitud.UsuarioId &&
+                        m.Estado == EstadoMiembroEquipo.Activo,
+                    cancellationToken))
+            {
+                return Results.Conflict(new { Mensaje = "El candidato ya pertenece a un equipo de este hackatón." });
+            }
+
+            var ocupadas = await db.MiembrosEquipo.CountAsync(
+                m => m.EquipoId == equipoId && m.Estado == EstadoMiembroEquipo.Activo, cancellationToken);
+            if (ocupadas >= equipo.CapacidadMaxima)
+            {
+                return Results.Conflict(new { Mensaje = "El equipo no tiene plazas libres." });
+            }
+
+            if (!await InscripcionesHackaton.HayAforoDisponibleAsync(db, hackatonId, cancellationToken))
+            {
+                return Results.Conflict(new { Mensaje = "El hackatón ha alcanzado su aforo total de participantes." });
+            }
+
+            db.MiembrosEquipo.Add(new MiembroEquipo
+            {
+                EquipoId = equipoId,
+                HackatonId = hackatonId,
+                UsuarioId = solicitud.UsuarioId,
+                Rol = RolMiembroEquipo.Miembro
+            });
+        }
+
+        solicitud.Estado = decision;
+        solicitud.ResueltaEn = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
+
+        return Results.Ok(new SolicitudVista(solicitud.Id, equipoId, solicitud.UsuarioId, solicitud.Estado.ToString()));
+    }
+}
+
+// Vista de una solicitud de unión con su estado actual.
+internal sealed record SolicitudVista(int Id, int EquipoId, int UsuarioId, string Estado);
