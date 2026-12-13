@@ -15,6 +15,8 @@ Leer primero la especificación y el plan técnico. Cada tarea de código comien
 - [x] T003 **Identidad y permisos comunes.** Fusionada en `dev` en `85092ca`. La prueba de una operación administrativa real corresponde a T012. [PR #13](https://github.com/Gabriel6966/TajamarProyect/pull/13) · [Comprobaciones de T003](#comprobaciones-de-t003).
 - [ ] T005 **Acceso real.** Implementación local y comprobaciones automatizada y manual de AC-05 completadas. Pendiente de revisión y fusión. [Comprobaciones de T005](#comprobaciones-de-t005).
 
+- [ ] T010 **Denuncias de mensajes.** Implementación y comprobaciones terminadas en la rama local, con migración aprobada por Adriana. Pendiente de revisión y fusión. [Comprobaciones de T010](#comprobaciones-de-t010).
+
 ## Tareas y evidencias previstas
 
 La tabla recoge la evidencia documental disponible y las pruebas previstas para las tareas pendientes. Las decisiones D01 a D05 indican el alcance aprobado por Gabriel y qué detalles quedan por acordar. [Decisiones de diseño](spec.md#decisiones-de-diseño).
@@ -29,7 +31,7 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 | T007 | Aplicar la decisión de desactivación a sesiones y conexiones abiertas. | T003 y D01. La variante de sesión real requiere T005. | AC-07. Secuencia reproducible con la misma sesión antes y después de la desactivación, nueva petición y reconexión. |
 | T008 | Aplicar D02 al conductor y al viajero, con corte a la hora de salida y aviso privado al conductor. | T003, T007 ya fusionada y D02. | AC-08. Comparar visibilidad, límite temporal, estados, plazas, aviso, aislamiento, repetición, concurrencia y reversión. [Comprobaciones de T008](#comprobaciones-de-t008). |
 | T009 | Aplicar D03 a entregas, membresías de grupo, privados e historial. | T007 y T008 fusionadas en `dev`. Pendiente de revisión humana. | AC-09. Baja integrada, límite de salida, reversión, reactivación y avisos. [Verificación de T009](verificacion-t009.md). |
-| T010 | Implementar el registro de denuncias en `Moderacion/`. | T003 y objetivos de denuncia acordados según D05. | AC-10. Denuncia pendiente asociada al actor. La comprobación de la cola se completa con T012. |
+| T010 | Permitir que una cuenta activa denuncie mensajes ajenos que puede leer. Validar categoría, comentario y duplicados. | T003, alcance D05 y esquema aprobado por Adriana. | AC-10. Permisos, validación, persistencia, migración y concurrencia comprobados con LocalDB temporal. La cola se comprueba en T012. [Esquema y contrato](denuncias-t010.md). |
 | T011 | Implementar bloqueo y desbloqueo en los flujos acordados. | T003 y efecto del bloqueo definido para cada interacción directa según D04. | AC-11. Prueba de unicidad al repetir el bloqueo y de efecto al bloquear y desbloquear. |
 | T012 | Implementar las operaciones administrativas y protegerlas con la política correspondiente. | T003, T010 y acciones de administración acordadas según D05. La acción de desactivar requiere T007 a T009. Las acciones sobre eventos se coordinan con Adriana. | AC-10 y AC-12. Cola y resolución de denuncias, operaciones aprobadas y pruebas de API que impiden el acceso a roles sin permiso. |
 | T013 | Conectar `admin.html` a las operaciones administrativas y revisar la pantalla con David. | T012 y coordinación de la pantalla. | AC-12. Recorrido de administración con resultado visible tras recargar y comprobación de acceso directo sin permiso. |
@@ -135,8 +137,16 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 
 **Límites y relevo.** El registro y el corte de conexiones operan en una instancia del servidor. La entrega del aviso es de mejor esfuerzo y no se guarda para clientes desconectados. El corte en otras instancias necesitaría coordinación entre ellas. La revocación SQL bloquea las nuevas peticiones y reconexiones. T012 conectará la operación interna con la administración.
 
+## Comprobaciones de T010
+
+- **Migración.** Gabriel confirmó el visto bueno de Adriana. La prueba parte del esquema `20261212210820_AnadirPush`, aplica `20261213205044_AnadirDenuncias` en LocalDB temporal y comprueba el historial anterior y el índice único filtrado. EF Core confirmó que el modelo y el snapshot coinciden. [Prueba de actualización](../../tests/Tajamar.IntegrationTests/ModeracionMigracionTests.cs).
+- **Servidor.** Los 15 casos de moderación pasaron en LocalDB temporal con Tajamar simulado. Dos sesiones del mismo usuario enviaron en paralelo y obtuvieron `201` y `409` con una sola fila pendiente. Una segunda inserción directa con esa pareja también fue rechazada por el índice de SQL Server. Se admitieron otro mensaje de la misma autora y el mismo mensaje por otro denunciante. Al marcar la primera denuncia como resuelta mediante un fixture, se pudo registrar otra pendiente para la misma pareja. También se verificaron los permisos, privacidad, revocación, CSRF, categorías y límites del comentario. [Pruebas de integración](../../tests/Tajamar.IntegrationTests/ModeracionTests.cs).
+- **Chrome.** Con la app en HTTPS local, una sesión iniciada con Tajamar simulado abrió un chat privado en solo lectura. El formulario real obtuvo `201` con estado Pendiente y `409` al repetir la denuncia. LocalDB confirmó una única fila, el comentario recortado y el historial intacto. La repetición devolvió el aviso antes de una segunda escritura y no produjo un error del índice en los logs de la app. En el avance anterior se comprobaron también el teclado, el foco y la validación del formulario a 1200 y 360 píxeles con respuestas de API simuladas.
+- **Compilación y regresiones.** `dotnet build Tajamar.slnx -p:RestoreIgnoreFailedSources=true -p:NuGetAudit=false --nologo` pasó con 0 avisos y 0 errores. `dotnet test Tajamar.slnx --no-build --no-restore --nologo -- RunConfiguration.MaxCpuCount=1 xUnit.ParallelizeTestCollections=false` pasó 153 de 153 casos. En la primera pasada hubo un timeout en una prueba de avisos de T008. La repetición de ese escenario y las pasadas en serie lo superaron. Pasaron `node --check` de `chat.js` y `git diff --check`.
+- **Alcance de la comprobación.** Se aplicó la migración a bases temporales con datos ficticios. La cola y la resolución se entregarán en T012. [Esquema y contrato](denuncias-t010.md).
+
 ## Relevo
 
-- **Último avance.** T009 aplica los efectos de chat a las reservas que T008 cancela durante la baja. Se verificaron la integración, las regresiones de reservas y el recorrido en Chrome. [Verificación de T009](verificacion-t009.md).
-- **Siguiente paso.** Revisar el PR independiente de T009 hacia `dev`. La revisión y la fusión corresponden al equipo.
+- **Último avance.** T009 ya está fusionada en `dev`. T010 queda en `codex/002-t010-denuncias-chat` desde `7f4d5b2`, con formulario y registro SQL verificados. [PR #28](https://github.com/Gabriel6966/TajamarProyect/pull/28).
+- **Siguiente paso.** Revisar el trabajo local y preparar el PR independiente a `dev` cuando Gabriel autorice publicarlo.
 - **Pendientes posteriores.** Coordinar T006 con David. T007 cubre las conexiones abiertas y T012 la operación administrativa real. El acuerdo de las 24 horas sigue en su trabajo separado.
