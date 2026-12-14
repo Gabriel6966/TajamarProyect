@@ -49,7 +49,7 @@
     </div>
   </header>
 
-  <main id="contenido" tabindex="-1" class="flex-1 max-w-5xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+  <main id="contenido" tabindex="-1" class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
     <a id="volver" href="/calendario.html" class="font-label text-label-lg text-light-primary hover:underline w-fit">← Volver al calendario</a>
 
     <!-- Avisos y acceso de prueba -->
@@ -61,12 +61,26 @@
     </form>
 
     <!-- Listado de hackatones -->
-    <section id="panel-lista" hidden class="flex flex-col gap-4">
-      <div class="flex flex-col gap-2">
-        <h1 class="font-headline text-headline-lg text-light-on-surface">Hackatones</h1>
-        <p class="text-body-lg text-light-on-surface-variant">Consulta los hackatones publicados, busca equipo y apúntate.</p>
+    <section id="panel-lista" hidden class="flex flex-col gap-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="flex flex-col gap-1">
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Hackatones</h1>
+          <p class="text-body-md text-light-on-surface-variant">Consulta los hackatones publicados, busca equipo y apúntate.</p>
+        </div>
+        <a href="/evento.html?hackaton=1#publicar" class="inline-flex items-center px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 w-fit">+ Publicar hackatón</a>
       </div>
-      <div id="lista-hackatones" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <section class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 id="hackatones-titulo" class="font-headline text-title-md">Hackatones publicados</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
+          <div id="lista-hackatones" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          <details id="hackatones-pasados-bloque" hidden>
+            <summary class="font-label text-label-lg cursor-pointer">Finalizados o pasados</summary>
+            <div id="lista-hackatones-pasados" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-3"></div>
+          </details>
+        </div>
+      </section>
     </section>
 
     <!-- Ficha del hackatón -->
@@ -99,72 +113,107 @@
       </article>
 
       <!-- Mi participación -->
-      <section id="panel-participacion" hidden class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-5 flex flex-col gap-3">
-        <h2 class="font-headline text-headline-sm text-light-on-surface">Mi participación</h2>
-        <p id="participacion-equipo" class="text-body-md text-light-on-surface"></p>
-        <ul id="participacion-solicitudes" class="flex flex-col gap-2"></ul>
-        <div class="flex flex-wrap gap-3">
-          <button id="btn-salir-equipo" type="button" hidden class="px-4 py-2 rounded border border-light-error text-light-tertiary font-label text-label-lg">Abandonar equipo</button>
+      <section id="panel-participacion" hidden class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Mi participación</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-3">
+          <p id="participacion-equipo" class="text-body-md text-light-on-surface"></p>
+          <ul id="participacion-solicitudes" class="flex flex-col gap-2"></ul>
+          <div class="flex flex-wrap gap-3">
+            <button id="btn-salir-equipo" type="button" hidden class="px-4 py-2 rounded border border-light-error text-light-tertiary font-label text-label-lg">Abandonar equipo</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chat interno del equipo -->
+      <section id="panel-chat-equipo" hidden class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Chat del equipo</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-3">
+          <p id="chat-equipo-estado" hidden class="text-body-sm text-light-on-surface-variant"></p>
+          <p id="chat-equipo-vacio" hidden class="text-body-md text-light-on-surface-variant">Todavía no hay mensajes en el equipo.</p>
+          <ul id="lista-chat-equipo" class="flex flex-col gap-2"></ul>
+          <form id="form-chat-equipo" class="flex flex-wrap items-end gap-3 pt-2">
+            <label class="flex-1 flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Mensaje</span>
+              <input name="texto" type="text" required maxlength="1000" placeholder="Escribe a tu equipo..." class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <button id="form-chat-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Enviar</button>
+          </form>
         </div>
       </section>
 
       <!-- Panel del capitán -->
-      <section id="panel-capitan" hidden class="rounded-md border border-coral-accent bg-warm-sand/60 p-5 flex flex-col gap-3">
-        <h2 class="font-headline text-headline-sm text-on-warm-cream">Solicitudes pendientes de mi equipo</h2>
-        <p id="capitan-vacio" hidden class="text-body-md text-light-on-surface-variant">Nadie ha solicitado unirse todavía.</p>
-        <ul id="lista-solicitudes" class="flex flex-col gap-2"></ul>
+      <section id="panel-capitan" hidden class="rounded-md border border-coral-accent bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Solicitudes pendientes de mi equipo</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-3">
+          <p id="capitan-vacio" hidden class="text-body-md text-light-on-surface-variant">Nadie ha solicitado unirse todavía.</p>
+          <ul id="lista-solicitudes" class="flex flex-col gap-2"></ul>
+        </div>
       </section>
 
       <!-- Crear equipo -->
-      <section id="panel-crear" hidden class="rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-4">
-        <h2 class="font-headline text-headline-md text-light-on-surface">Crear un equipo</h2>
-        <p class="text-body-md text-light-on-surface-variant">Al crear el equipo pasas a ser su capitán y ocupas una plaza.</p>
-        <form id="form-equipo" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <label class="flex flex-col gap-1.5 md:col-span-2">
-            <span class="font-label text-label-md">Nombre</span>
-            <input name="nombre" type="text" required maxlength="120" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
-          </label>
-          <label class="flex flex-col gap-1.5 md:col-span-2">
-            <span class="font-label text-label-md">Descripción</span>
-            <textarea name="descripcion" rows="3" maxlength="2000" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md"></textarea>
-          </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="font-label text-label-md">Capacidad</span>
-            <input name="capacidad" type="number" min="1" required class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
-          </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="font-label text-label-md">Habilidades que buscáis</span>
-            <input name="habilidades" type="text" placeholder="frontend, diseño" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
-          </label>
-          <div class="md:col-span-2 flex justify-end pt-2">
-            <button id="form-equipo-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Crear equipo</button>
-          </div>
-        </form>
+      <section id="panel-crear" hidden class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Crear un equipo</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
+          <p class="text-body-md text-light-on-surface-variant">Al crear el equipo pasas a ser su capitán y ocupas una plaza.</p>
+          <form id="form-equipo" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1.5 md:col-span-2">
+              <span class="font-label text-label-md">Nombre</span>
+              <input name="nombre" type="text" required maxlength="120" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <label class="flex flex-col gap-1.5 md:col-span-2">
+              <span class="font-label text-label-md">Descripción</span>
+              <textarea name="descripcion" rows="3" maxlength="2000" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md"></textarea>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Capacidad</span>
+              <input name="capacidad" type="number" min="1" required class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Habilidades que buscáis</span>
+              <input name="habilidades" type="text" placeholder="frontend, diseño" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <div class="md:col-span-2 flex justify-end pt-2">
+              <button id="form-equipo-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Crear equipo</button>
+            </div>
+          </form>
+        </div>
       </section>
 
       <!-- Buscar equipos -->
-      <section class="rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-4">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <h2 class="font-headline text-headline-md text-light-on-surface">Equipos con plazas</h2>
-          <form id="form-filtro" class="flex flex-wrap items-end gap-3">
+      <section class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Equipos con plazas</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
+          <form id="form-filtro" class="flex flex-wrap items-end justify-end gap-3">
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md">Habilidad</span>
-              <input name="habilidad" type="text" placeholder="frontend" class="rounded border border-light-outline-variant px-3.5 py-2 text-body-md w-48">
+              <input name="habilidad" type="text" placeholder="frontend" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2 text-body-md w-48">
             </label>
             <button type="submit" class="px-4 py-2 rounded bg-navy-ink text-on-navy-ink font-label text-label-lg hover:opacity-90">Buscar</button>
           </form>
+          <p id="equipos-vacio" hidden class="text-body-md text-light-on-surface-variant">No hay equipos que coincidan con la búsqueda.</p>
+          <div id="lista-equipos" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
-        <p id="equipos-vacio" hidden class="text-body-md text-light-on-surface-variant">No hay equipos que coincidan con la búsqueda.</p>
-        <div id="lista-equipos" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
       <!-- Resultados -->
-      <section id="panel-resultados" hidden class="rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-4">
-        <h2 class="font-headline text-headline-md text-light-on-surface">Clasificación</h2>
-        <div class="overflow-x-auto">
+      <section id="panel-resultados" hidden class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Clasificación</h2>
+        </header>
+        <div class="p-5 overflow-x-auto">
           <table class="w-full text-left text-body-md">
             <thead>
-              <tr class="border-b border-light-outline-variant text-light-on-surface-variant font-label text-label-md">
+              <tr class="border-b border-warm-border text-light-on-surface-variant font-label text-label-md">
                 <th class="py-2 pr-3">Posición</th>
                 <th class="py-2 pr-3">Equipo</th>
                 <th class="py-2 pr-3">Puntuación</th>
@@ -178,17 +227,19 @@
       </section>
 
       <!-- Publicar resultados (solo organizador) -->
-      <section id="panel-publicar-resultados" hidden class="rounded-md border border-coral-accent bg-warm-sand/60 p-6 flex flex-col gap-4">
-        <div class="flex flex-col gap-1">
-          <h2 class="font-headline text-headline-md text-on-warm-cream">Publicar clasificación final</h2>
+      <section id="panel-publicar-resultados" hidden class="rounded-md border border-coral-accent bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Publicar clasificación final</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
           <p class="text-body-md text-light-on-surface-variant">Al publicar los resultados, el hackatón pasa a finalizado y se cierran todos los cambios en los equipos.</p>
+          <form id="form-resultados" class="flex flex-col gap-4">
+            <div id="lista-equipos-resultados" class="flex flex-col gap-3"></div>
+            <div class="flex justify-end">
+              <button id="form-resultados-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Cerrar hackatón y publicar</button>
+            </div>
+          </form>
         </div>
-        <form id="form-resultados" class="flex flex-col gap-4">
-          <div id="lista-equipos-resultados" class="flex flex-col gap-3"></div>
-          <div class="flex justify-end">
-            <button id="form-resultados-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Cerrar hackatón y publicar</button>
-          </div>
-        </form>
       </section>
     </section>
   </main>

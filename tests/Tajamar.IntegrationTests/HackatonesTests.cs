@@ -1315,6 +1315,128 @@ public sealed class HackatonesTests : IAsyncLifetime
             (await db.Hackatones.SingleAsync(h => h.Id == escenario.HackatonId)).Estado);
     }
 
+    [Fact]
+    public async Task AceptarSolicitudEnEquipoConPlazasLibresCierraLasOtrasPendientesDelCandidato()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        var equipoA = await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId, capacidad: 4);
+        var equipoB = await SembrarEquipoAsync(escenario.HackatonId, escenario.AspiranteId, capacidad: 4);
+        var solicitudA = await SembrarSolicitudAsync(equipoA, escenario.ParticipanteId);
+        var solicitudB = await SembrarSolicitudAsync(equipoB, escenario.ParticipanteId);
+
+        await using var aplicacion = CrearAplicacion();
+        using var capitanA = await ClienteConSesionAsync(aplicacion, escenario.CapitanId);
+        using var capitanB = await ClienteConSesionAsync(aplicacion, escenario.AspiranteId);
+
+        using var aceptacion = await capitanA.PostAsync(
+            RutaSolicitud(escenario.HackatonId, equipoA, solicitudA, "aceptar"), null);
+        Assert.Equal(HttpStatusCode.OK, aceptacion.StatusCode);
+
+        // El equipo A sigue abierto (2/4), pero la solicitud pendiente en el equipo B se cerró (D-03).
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            Assert.Equal(EstadoEquipo.Abierto, (await db.Equipos.SingleAsync(e => e.Id == equipoA)).Estado);
+            Assert.Equal(EstadoSolicitudEquipo.Cerrada, (await db.SolicitudesEquipo.SingleAsync(s => s.Id == solicitudB)).Estado);
+            Assert.Single(await db.AvisosEquipo.Where(a => a.SolicitudId == solicitudB).ToListAsync());
+        }
+
+        Assert.Empty((await capitanB.GetFromJsonAsync<SolicitudCandidatoLeida[]>(
+            $"/api/hackatones/{escenario.HackatonId}/equipos/{equipoB}/solicitudes"))!);
+    }
+
+    [Fact]
+    public async Task EstadoHackatonTransicionaAEnCursoYFinalizadoSegunPlazoYFecha()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var hackaton = await db.Hackatones.SingleAsync(h => h.Id == escenario.HackatonId);
+            hackaton.FechaLimiteInscripcion = DateTimeOffset.UtcNow.AddHours(-1);
+            await db.SaveChangesAsync();
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion, escenario.ParticipanteId);
+
+        var detalleEnCurso = await cliente.GetFromJsonAsync<DetalleHackaton>($"/api/hackatones/{escenario.HackatonId}");
+        Assert.Equal(nameof(EstadoHackaton.EnCurso), detalleEnCurso!.Estado);
+        var resumenEnCurso = Assert.Single((await cliente.GetFromJsonAsync<ResumenHackaton[]>("/api/hackatones"))!);
+        Assert.Equal(nameof(EstadoHackaton.EnCurso), resumenEnCurso.Estado);
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var hackaton = await db.Hackatones.SingleAsync(h => h.Id == escenario.HackatonId);
+            var evento = await db.Eventos.SingleAsync(e => e.Id == hackaton.EventoId);
+            evento.FechaHora = DateTimeOffset.UtcNow.AddDays(-2);
+            await db.SaveChangesAsync();
+        }
+
+        var detalleFinalizado = await cliente.GetFromJsonAsync<DetalleHackaton>($"/api/hackatones/{escenario.HackatonId}");
+        Assert.Equal(nameof(EstadoHackaton.Finalizado), detalleFinalizado!.Estado);
+    }
+
+    [Fact]
+    public async Task ChatInternoDeEquipoFuncionaParaMiembrosYSeCierraAlFinalizar()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        await using var aplicacion = CrearAplicacion();
+        using var organizador = await ClienteConSesionAsync(aplicacion, escenario.OrganizadorId);
+        using var capitan = await ClienteConSesionAsync(aplicacion, escenario.CapitanId);
+        using var miembro = await ClienteConSesionAsync(aplicacion, escenario.ParticipanteId);
+        using var ajeno = await ClienteConSesionAsync(aplicacion, escenario.AspiranteId);
+
+        using var crearEquipo = await capitan.PostAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}/equipos",
+            new { Nombre = "Equipo Chat", CapacidadMaxima = 3 });
+        Assert.Equal(HttpStatusCode.Created, crearEquipo.StatusCode);
+        var equipo = await crearEquipo.Content.ReadFromJsonAsync<EquipoCreado>();
+
+        var participacionCapitan = await capitan.GetFromJsonAsync<ParticipacionLeida>(
+            $"/api/hackatones/{escenario.HackatonId}/mi-participacion");
+        Assert.NotNull(participacionCapitan?.Equipo?.ConversacionId);
+        var conversacionId = participacionCapitan!.Equipo!.ConversacionId!.Value;
+
+        // Un usuario fuera del equipo no puede leer ni enviar en el chat del equipo.
+        Assert.Equal(HttpStatusCode.NotFound, (await ajeno.GetAsync($"/api/conversaciones/{conversacionId}")).StatusCode);
+
+        // El nuevo miembro entra por solicitud aceptada y accede al chat interno.
+        using var solicitud = await miembro.PostAsync(
+            $"/api/hackatones/{escenario.HackatonId}/equipos/{equipo!.Id}/solicitudes", null);
+        Assert.Equal(HttpStatusCode.Created, solicitud.StatusCode);
+        var creada = await solicitud.Content.ReadFromJsonAsync<SolicitudLeidaMin>();
+        using var aceptar = await capitan.PostAsync(
+            RutaSolicitud(escenario.HackatonId, equipo.Id, creada!.Id, "aceptar"), null);
+        Assert.Equal(HttpStatusCode.OK, aceptar.StatusCode);
+
+        var participacionMiembro = await miembro.GetFromJsonAsync<ParticipacionLeida>(
+            $"/api/hackatones/{escenario.HackatonId}/mi-participacion");
+        Assert.Equal(conversacionId, participacionMiembro?.Equipo?.ConversacionId);
+
+        using var envioCapitan = await capitan.PostAsJsonAsync(
+            $"/api/conversaciones/{conversacionId}/mensajes", new { Texto = "Hola equipo" });
+        using var envioMiembro = await miembro.PostAsJsonAsync(
+            $"/api/conversaciones/{conversacionId}/mensajes", new { Texto = "Listo para empezar" });
+        Assert.Equal(HttpStatusCode.Created, envioCapitan.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, envioMiembro.StatusCode);
+
+        var chat = await miembro.GetFromJsonAsync<ChatEquipoLeido>($"/api/conversaciones/{conversacionId}");
+        Assert.NotNull(chat);
+        Assert.False(chat!.EscrituraCerrada);
+        Assert.Equal(new[] { "Hola equipo", "Listo para empezar" }, chat.Mensajes.Select(m => m.Texto));
+
+        // Al publicar resultados el chat queda en modo solo lectura.
+        using var publicar = await organizador.PostAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}/resultados",
+            new { Resultados = new[] { new { EquipoId = equipo.Id, Posicion = 1 } } });
+        Assert.Equal(HttpStatusCode.OK, publicar.StatusCode);
+
+        var chatCerrado = await capitan.GetFromJsonAsync<ChatEquipoLeido>($"/api/conversaciones/{conversacionId}");
+        Assert.True(chatCerrado!.EscrituraCerrada);
+        using var intentoTardio = await capitan.PostAsJsonAsync(
+            $"/api/conversaciones/{conversacionId}/mensajes", new { Texto = "Mensaje tardío" });
+        Assert.Equal(HttpStatusCode.Conflict, intentoTardio.StatusCode);
+    }
+
     private async Task<int> CrearUsuarioAsync(string nombre)
     {
         await using var db = baseTemporal.AbrirContexto();
@@ -1459,7 +1581,13 @@ public sealed class HackatonesTests : IAsyncLifetime
     private sealed record ResumenHackaton(
         int Id, int EventoId, string Nombre, string Estado, int? PlazasLibres, int Equipos);
 
-    private sealed record EquipoPropioLeido(int EquipoId, string Nombre, bool EsCapitan);
+    private sealed record EquipoPropioLeido(int EquipoId, string Nombre, bool EsCapitan, int? ConversacionId);
+
+    private sealed record SolicitudLeidaMin(int Id);
+
+    private sealed record MensajeEquipoLeido(int Id, int AutorId, string Texto);
+
+    private sealed record ChatEquipoLeido(int Id, int? EquipoId, bool EscrituraCerrada, MensajeEquipoLeido[] Mensajes);
 
     private sealed record SolicitudPropiaLeida(int Id, int EquipoId, string EquipoNombre);
 

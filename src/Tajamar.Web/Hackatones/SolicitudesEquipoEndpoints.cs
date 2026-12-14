@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Eventos;
+using Tajamar.Web.Reservas;
 
 namespace Tajamar.Web.Hackatones;
 
@@ -239,12 +240,37 @@ internal static class SolicitudesEquipoEndpoints
                 Rol = RolMiembroEquipo.Miembro
             });
 
-            // Al ocupar la última plaza el equipo se cierra y se avisa a los candidatos descartados.
-            if (ocupadas + 1 >= equipo.CapacidadMaxima)
+            var conversacion = await db.Conversaciones
+                .Include(c => c.Miembros)
+                .SingleOrDefaultAsync(c => c.EquipoId == equipoId, cancellationToken);
+            if (conversacion is null)
+            {
+                conversacion = new Conversacion { EquipoId = equipoId };
+                var actuales = await db.MiembrosEquipo
+                    .Where(m => m.EquipoId == equipoId && m.Estado == EstadoMiembroEquipo.Activo)
+                    .Select(m => m.UsuarioId)
+                    .ToListAsync(cancellationToken);
+                foreach (var id in actuales.Append(solicitud.UsuarioId).Distinct())
+                {
+                    conversacion.Miembros.Add(new MiembroConversacion { UsuarioId = id });
+                }
+
+                db.Conversaciones.Add(conversacion);
+            }
+            else if (conversacion.Miembros.All(m => m.UsuarioId != solicitud.UsuarioId))
+            {
+                conversacion.Miembros.Add(new MiembroConversacion { UsuarioId = solicitud.UsuarioId });
+            }
+
+            // Al aceptar (D-03) se cierran las demás solicitudes pendientes del candidato en otros equipos
+            // del hackatón; si además se ocupa la última plaza, se cierra el equipo y el resto de sus pendientes.
+            var equipoLleno = ocupadas + 1 >= equipo.CapacidadMaxima;
+            if (equipoLleno)
             {
                 equipo.Estado = EstadoEquipo.Completo;
-                cierres = await CerrarPendientesAsync(db, hackatonId, equipoId, solicitud, cancellationToken);
             }
+
+            cierres = await CerrarPendientesAsync(db, hackatonId, equipoId, equipoLleno, solicitud, cancellationToken);
         }
 
         solicitud.Estado = decision;
@@ -260,14 +286,15 @@ internal static class SolicitudesEquipoEndpoints
         return Results.Ok(new SolicitudVista(solicitud.Id, equipoId, solicitud.UsuarioId, solicitud.Estado.ToString()));
     }
 
-    // Cierra las demás solicitudes pendientes del equipo y las del recién aceptado en otros equipos
-    // del mismo hackatón, dejando un aviso por cada candidato descartado.
+    // Cierra las solicitudes pendientes del recién aceptado en otros equipos del mismo hackatón y,
+    // si el equipo se llena, también las demás pendientes del equipo, dejando un aviso por cierre.
     private static async Task<IReadOnlyList<AvisoEquipo>> CerrarPendientesAsync(
-        TajamarDbContext db, int hackatonId, int equipoId, SolicitudEquipo aceptada, CancellationToken cancellationToken)
+        TajamarDbContext db, int hackatonId, int equipoId, bool equipoLleno, SolicitudEquipo aceptada,
+        CancellationToken cancellationToken)
     {
         var pendientes = await db.SolicitudesEquipo
             .Where(s => s.Estado == EstadoSolicitudEquipo.Pendiente && s.Id != aceptada.Id &&
-                (s.EquipoId == equipoId ||
+                ((equipoLleno && s.EquipoId == equipoId) ||
                  (s.UsuarioId == aceptada.UsuarioId &&
                   db.Equipos.Any(e => e.Id == s.EquipoId && e.HackatonId == hackatonId))))
             .ToListAsync(cancellationToken);

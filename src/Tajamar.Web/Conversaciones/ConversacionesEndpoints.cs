@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Reservas;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Hackatones;
 using Tajamar.Web.Moderacion;
 
 namespace Tajamar.Web.Conversaciones;
@@ -24,7 +25,8 @@ internal static class ConversacionesEndpoints
             {
                 ConversacionId = conversacion.Id,
                 conversacion.TrayectoId,
-                conversacion.SolicitudId
+                conversacion.SolicitudId,
+                conversacion.EquipoId
             })
             .ToListAsync(cancellationToken);
 
@@ -55,6 +57,7 @@ internal static class ConversacionesEndpoints
                 c.Id,
                 c.SolicitudId,
                 c.TrayectoId,
+                c.EquipoId,
                 c.EscrituraCerrada
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -93,35 +96,72 @@ internal static class ConversacionesEndpoints
             puedeEnviar = privado is not null &&
                 !await ReglasBloqueo.HayBloqueoAsync(registro, usuarioId, privado.OtroId, cancellationToken);
         }
+        else if (puedeEnviar && conversacion.EquipoId is { } equipoId)
+        {
+            puedeEnviar = !await db.Equipos.AnyAsync(
+                e => e.Id == equipoId && e.Estado == EstadoEquipo.Disuelto, cancellationToken);
+        }
+
+        var autorIds = pagina.Select(m => m.AutorId).Distinct().ToArray();
+        var autores = autorIds.Length == 0
+            ? new Dictionary<int, string>()
+            : await db.UsuariosPrueba.AsNoTracking()
+                .Where(u => autorIds.Contains(u.Id))
+                .Select(u => new { u.Id, u.Nombre })
+                .ToDictionaryAsync(u => u.Id, u => u.Nombre, cancellationToken);
 
         return Results.Ok(new
         {
             conversacion.Id,
             conversacion.SolicitudId,
             conversacion.TrayectoId,
+            conversacion.EquipoId,
             EscrituraCerrada = !puedeEnviar,
             HayMasAnteriores = hayMasAnteriores,
             SiguienteCursorId = siguienteCursorId,
+            Autores = autores,
             Mensajes = pagina
         });
     }
 
     internal static async Task<IResult> EnviarAsync(
         int conversacionId, NuevoMensaje mensaje, ClaimsPrincipal usuario, TajamarDbContext db,
-        RegistroBloqueos registro, ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
+        RegistroBloqueos registro, ActualizacionesReservas actualizaciones,
+        ActualizacionesHackatones actualizacionesHackatones, CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         var autorizadas = DelParticipante(db, usuarioId).Where(c => c.Id == conversacionId);
-        var trayectoId = await autorizadas.Select(c => c.TrayectoId ?? (int?)c.Solicitud!.TrayectoId)
+        var origen = await autorizadas
+            .Select(c => new { TrayectoId = c.TrayectoId ?? (int?)c.Solicitud!.TrayectoId, c.EquipoId })
             .SingleOrDefaultAsync(cancellationToken);
-        if (trayectoId is null)
+        if (origen is null)
         {
             return Results.NotFound();
         }
 
         // El cierre y los cambios de ocupantes toman el mismo bloqueo que los envíos.
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (await db.BloquearTrayectoAsync(trayectoId.Value, cancellationToken) is null)
+        if (origen.TrayectoId is { } tid)
+        {
+            if (await db.BloquearTrayectoAsync(tid, cancellationToken) is null)
+            {
+                return Results.NotFound();
+            }
+        }
+        else if (origen.EquipoId is { } eid)
+        {
+            var equipo = await db.BloquearEquipoAsync(eid, cancellationToken);
+            if (equipo is null)
+            {
+                return Results.NotFound();
+            }
+
+            if (equipo.Estado == EstadoEquipo.Disuelto)
+            {
+                return SoloLectura();
+            }
+        }
+        else
         {
             return Results.NotFound();
         }
@@ -178,7 +218,14 @@ internal static class ConversacionesEndpoints
         db.Mensajes.Add(nuevo);
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
-        await actualizaciones.PublicarMensajeAsync(nuevo, conversacion.TrayectoId);
+        if (origen.EquipoId is { } equipoId)
+        {
+            await actualizacionesHackatones.PublicarMensajeEquipoAsync(nuevo, equipoId);
+        }
+        else
+        {
+            await actualizaciones.PublicarMensajeAsync(nuevo, conversacion.TrayectoId);
+        }
 
         return Results.Created($"/api/conversaciones/{conversacionId}", new
         {

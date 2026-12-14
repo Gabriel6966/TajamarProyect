@@ -13,8 +13,9 @@ public sealed class PushMigracionTests
         await using var baseTemporal = await BaseSqlTemporal.CrearAsync();
         await using var db = baseTemporal.AbrirContexto();
         await db.GetService<IMigrator>().MigrateAsync("20261214162734_AnadirAvisosIncorporacionTrayecto");
-        var pendiente = Assert.Single(await db.Database.GetPendingMigrationsAsync());
-        Assert.EndsWith("_VincularSuscripcionesPushASesion", pendiente, StringComparison.Ordinal);
+        // Puede haber migraciones posteriores; solo importa que esta siga pendiente.
+        Assert.Contains(await db.Database.GetPendingMigrationsAsync(),
+            m => m.EndsWith("_VincularSuscripcionesPushASesion", StringComparison.Ordinal));
         await db.Database.ExecuteSqlRawAsync("""
             INSERT INTO [UsuariosPrueba] ([Nombre], [Activo]) VALUES (N'Cuenta previa de prueba', 1);
             DECLARE @usuario int = SCOPE_IDENTITY();
