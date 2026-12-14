@@ -1,0 +1,357 @@
+.panel-administracion {
+  --salvia: #90b493;
+  --tinta: #191d17;
+  --verde: #366240;
+  --verde-hover: #294d32;
+  --foco: #223a5e;
+  --fondo: #fff;
+  --crema: #f7f4e9;
+  --borde-crema: #e2dcc7;
+  --borde: #c1c9bf;
+  --texto-secundario: #414941;
+  --superficie: #f2f5eb;
+  --superficie-suave: #f7fbf1;
+  --pendiente-fondo: #fff0c7;
+  --pendiente-texto: #3d2800;
+  --resuelta-fondo: #d8f0dc;
+  --resuelta-texto: #09381b;
+  --fuente-titulo: Montserrat, system-ui, sans-serif;
+  --fuente-texto: "Nunito Sans", system-ui, sans-serif;
+
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 1rem/1.5 var(--fuente-texto);
+}
+
+.panel-administracion *,
+.panel-administracion *::before,
+.panel-administracion *::after {
+  box-sizing: border-box;
+}
+
+.panel-administracion [hidden] {
+  display: none;
+}
+
+.panel-administracion :focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.panel-administracion :where(h1, h2, h3, p, dl, dd) {
+  margin: 0;
+}
+
+.panel-administracion :where(h1, h2, h3) {
+  font-family: var(--fuente-titulo);
+}
+
+.panel-administracion button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel-administracion .saltar {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  transform: translateY(calc(-100% - 1rem));
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.375rem;
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+.panel-administracion .saltar:focus {
+  transform: none;
+}
+
+.envoltura {
+  width: min(100% - 2 * clamp(1rem, 3.2vw, 2rem), 75rem);
+  margin-inline: auto;
+}
+
+.barra-moderacion {
+  background: var(--salvia);
+}
+
+.barra-contenido {
+  min-height: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+  padding-block: 0.625rem;
+}
+
+.marca {
+  font: 700 1.375rem/1.25 var(--fuente-titulo);
+  color: inherit;
+  text-decoration: none;
+}
+
+.marca:hover {
+  text-decoration: underline;
+}
+
+.panel-administracion .salir {
+  min-block-size: 2.75rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--superficie);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.panel-administracion .salir:hover {
+  background: var(--fondo);
+}
+
+.contenido-moderacion {
+  padding-block: clamp(1.5rem, 3.6vw, 2.5rem) 3rem;
+}
+
+.cabecera-moderacion {
+  margin-block-end: 1.5rem;
+}
+
+.cabecera-moderacion h1 {
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+
+.cabecera-moderacion p {
+  margin-block-start: 0.375rem;
+  color: var(--texto-secundario);
+  font-size: 0.9375rem;
+}
+
+.bandejas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.bandeja {
+  min-inline-size: 0;
+  padding: clamp(0.875rem, 2vw, 1.25rem);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+}
+
+.bandeja-pendientes {
+  border-color: var(--borde-crema);
+  background: var(--crema);
+}
+
+.bandeja h2 {
+  margin-block-end: 1rem;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.estado-vacio {
+  color: var(--texto-secundario);
+}
+
+.lista-denuncias {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-denuncia {
+  min-inline-size: 0;
+  padding: 1rem;
+  border: 1px solid var(--borde-crema);
+  border-radius: 0.625rem;
+  background: var(--fondo);
+}
+
+.bandeja-resueltas .tarjeta-denuncia {
+  border-color: var(--borde);
+  background: var(--superficie-suave);
+}
+
+.metadatos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 1rem;
+  margin-block-end: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.estado {
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: var(--pendiente-fondo);
+  color: var(--pendiente-texto);
+  font-weight: 700;
+}
+
+.bandeja-resueltas .estado {
+  background: var(--resuelta-fondo);
+  color: var(--resuelta-texto);
+}
+
+.fecha,
+.referencia {
+  color: var(--texto-secundario);
+}
+
+.tarjeta-denuncia h3 {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.referencia {
+  margin-block-start: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.tarjeta-denuncia .revision {
+  margin-block-start: 0.625rem;
+  border-block-start: 1px solid var(--borde);
+}
+
+.panel-administracion .ver-denuncia {
+  min-block-size: 2.75rem;
+  padding: 0.625rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--verde);
+  text-align: start;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ver-denuncia::before {
+  display: inline-block;
+  margin-inline: 0.125rem 0.5rem;
+  border-block: 0.25rem solid transparent;
+  border-inline-start: 0.4rem solid currentColor;
+  content: "";
+}
+
+.ver-denuncia[aria-expanded="true"]::before {
+  transform: rotate(90deg);
+}
+
+.revision .estado-vacio:empty {
+  display: none;
+}
+
+.revision .estado-vacio:not(:empty) {
+  margin-block-end: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.detalle {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
+  padding: 0.75rem;
+  border-inline-start: 2px solid var(--salvia);
+  background: var(--superficie);
+  font-size: 0.875rem;
+}
+
+.detalle dt {
+  margin-block-end: 0.25rem;
+  font-weight: 700;
+}
+
+.detalle dd {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.panel-administracion .resolver {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--verde);
+  color: var(--fondo);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.panel-administracion .resolver:hover {
+  background: var(--verde-hover);
+}
+
+.estado-operacion:not(:empty) {
+  margin-block-end: 1rem;
+  padding: 0.625rem 0.875rem;
+  border-inline-start: 3px solid var(--verde);
+  background: var(--resuelta-fondo);
+  color: var(--resuelta-texto);
+}
+
+.panel-administracion .secundario {
+  min-block-size: 2.75rem;
+  margin-block-start: 1rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+  background: var(--fondo);
+  color: var(--verde);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.panel-administracion .secundario:hover {
+  background: var(--superficie-suave);
+}
+
+.panel-administracion button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.error-operacion:not(:empty) {
+  margin-block-end: 1rem;
+  padding: 0.625rem 0.875rem;
+  border-inline-start: 3px solid #8a3438;
+  background: #faecec;
+  color: #61272a;
+}
+
+.tarjeta-denuncia .error-operacion:not(:empty) {
+  margin-block: 0.75rem 0;
+  font-size: 0.875rem;
+}
+
+.recuperacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-block-end: 1rem;
+}
+
+.recuperacion a {
+  color: var(--verde);
+  font-weight: 700;
+  text-underline-offset: 0.1875rem;
+}
+
+@media (max-width: 46rem) {
+  .bandejas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
