@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Reservas;
 
 namespace Tajamar.Web.Hackatones;
 
@@ -48,6 +49,34 @@ internal sealed class ActualizacionesHackatones(
             }
 
             await Task.WhenAll(envios);
+        });
+
+    internal Task PublicarMensajeEquipoAsync(Mensaje mensaje, int equipoId) =>
+        PublicarAsync(async () =>
+        {
+            using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            var activos = await (
+                from miembro in db.MiembrosConversacion.AsNoTracking()
+                join usuario in db.UsuariosPrueba.AsNoTracking() on miembro.UsuarioId equals usuario.Id
+                where miembro.ConversacionId == mensaje.ConversacionId && usuario.Activo
+                select usuario.Id)
+                .ToArrayAsync(plazo.Token);
+            if (activos.Length == 0)
+            {
+                return;
+            }
+
+            await hub.Clients.Users(activos.Select(Identificador)).SendAsync(
+                "MensajeEquipoRecibido",
+                new
+                {
+                    mensaje.Id,
+                    mensaje.ConversacionId,
+                    EquipoId = equipoId,
+                    mensaje.AutorId,
+                    mensaje.EnviadoEn
+                },
+                plazo.Token);
         });
 
     private async Task PublicarAsync(Func<Task> publicar)

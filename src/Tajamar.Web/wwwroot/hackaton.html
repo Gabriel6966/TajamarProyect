@@ -126,6 +126,25 @@
         </div>
       </section>
 
+      <!-- Chat interno del equipo -->
+      <section id="panel-chat-equipo" hidden class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Chat del equipo</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-3">
+          <p id="chat-equipo-estado" hidden class="text-body-sm text-light-on-surface-variant"></p>
+          <p id="chat-equipo-vacio" hidden class="text-body-md text-light-on-surface-variant">Todavía no hay mensajes en el equipo.</p>
+          <ul id="lista-chat-equipo" class="flex flex-col gap-2"></ul>
+          <form id="form-chat-equipo" class="flex flex-wrap items-end gap-3 pt-2">
+            <label class="flex-1 flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Mensaje</span>
+              <input name="texto" type="text" required maxlength="1000" placeholder="Escribe a tu equipo..." class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <button id="form-chat-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Enviar</button>
+          </form>
+        </div>
+      </section>
+
       <!-- Panel del capitán -->
       <section id="panel-capitan" hidden class="rounded-md border border-coral-accent bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
         <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">

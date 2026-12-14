@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Eventos;
 
 namespace Tajamar.Web.Hackatones;
 
@@ -13,12 +14,41 @@ internal static class InscripcionesHackaton
         TajamarDbContext db, int hackatonId, CancellationToken cancellationToken)
     {
         var ahora = DateTimeOffset.UtcNow;
+        var hoy = EventosEndpoints.InicioDeHoy();
         return db.Hackatones
             .Where(h => h.Id == hackatonId)
             .Select(h => h.Estado == EstadoHackaton.Abierto &&
                 h.FechaLimiteInscripcion > ahora &&
-                db.Eventos.Any(e => e.Id == h.EventoId && !e.Finalizado && !e.Cancelado))
+                db.Eventos.Any(e => e.Id == h.EventoId && !e.Finalizado && !e.Cancelado &&
+                    e.FechaHora >= hoy && e.FechaHora > ahora))
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    // Calcula el estado visible del hackatón a partir del estado guardado, el plazo de
+    // inscripción y la fecha/estado del evento vinculado.
+    internal static EstadoHackaton CalcularEstadoEfectivo(
+        EstadoHackaton estadoGuardado, DateTimeOffset fechaLimiteInscripcion,
+        DateTimeOffset fechaEvento, bool eventoFinalizado,
+        DateTimeOffset ahora, DateTimeOffset inicioDeHoy)
+    {
+        if (estadoGuardado == EstadoHackaton.Borrador)
+        {
+            return EstadoHackaton.Borrador;
+        }
+
+        if (estadoGuardado == EstadoHackaton.Finalizado || eventoFinalizado || fechaEvento < inicioDeHoy)
+        {
+            return EstadoHackaton.Finalizado;
+        }
+
+        if (estadoGuardado == EstadoHackaton.EnCurso ||
+            ahora >= fechaLimiteInscripcion ||
+            ahora >= fechaEvento)
+        {
+            return EstadoHackaton.EnCurso;
+        }
+
+        return EstadoHackaton.Abierto;
     }
 
     // Quedan plazas globales en el aforo del hackatón; cierto si no define aforo total.

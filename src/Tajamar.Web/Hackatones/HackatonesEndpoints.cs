@@ -162,6 +162,7 @@ internal static class HackatonesEndpoints
             return null;
         }
 
+        var ahora = DateTimeOffset.UtcNow;
         var hoy = EventosEndpoints.InicioDeHoy();
         var ficha = await db.Eventos
             .Where(e => e.Id == hackaton.EventoId)
@@ -175,12 +176,14 @@ internal static class HackatonesEndpoints
         var equipos = await EquiposEndpoints.ProyectarAsync(
             db, db.Equipos.Where(e => e.HackatonId == hackatonId), cancellationToken);
         var resultados = await ResultadosEndpoints.ProyectarAsync(db, hackatonId, cancellationToken);
+        var estado = InscripcionesHackaton.CalcularEstadoEfectivo(
+            hackaton.Estado, hackaton.FechaLimiteInscripcion, ficha.FechaHora, ficha.Finalizado, ahora, hoy);
 
         return new HackatonDetalle(
             hackaton.Id, hackaton.EventoId, hackaton.OrganizadorId, hackaton.Descripcion,
             hackaton.MinMiembrosEquipo, hackaton.MaxMiembrosEquipo, hackaton.AforoTotalParticipantes,
             hackaton.AforoTotalParticipantes is { } aforo ? aforo - ocupadas : null,
-            hackaton.FechaLimiteInscripcion, hackaton.Estado.ToString(), ficha, equipos, resultados);
+            hackaton.FechaLimiteInscripcion, estado.ToString(), ficha, equipos, resultados);
     }
 
     // Lista los hackatones con los datos de su evento vinculado. Con eventoId devuelve solo los
@@ -213,6 +216,7 @@ internal static class HackatonesEndpoints
             return Results.Ok(Array.Empty<HackatonResumen>());
         }
 
+        var ahora = DateTimeOffset.UtcNow;
         var hoy = EventosEndpoints.InicioDeHoy();
         var eventoIds = filas.Select(f => f.EventoId).Distinct().ToArray();
         var fichas = await db.Eventos
@@ -225,9 +229,11 @@ internal static class HackatonesEndpoints
         return Results.Ok(filas.Select(f =>
         {
             var ficha = fichas[f.EventoId];
+            var estado = InscripcionesHackaton.CalcularEstadoEfectivo(
+                f.Estado, f.FechaLimiteInscripcion, ficha.FechaHora, ficha.Finalizado, ahora, hoy);
             return new HackatonResumen(
                 f.Id, f.EventoId, ficha.Nombre, ficha.Direccion, ficha.FechaHora, ficha.EsHackaton,
-                f.Estado.ToString(), f.FechaLimiteInscripcion,
+                estado.ToString(), f.FechaLimiteInscripcion,
                 f.AforoTotalParticipantes is { } aforo ? aforo - f.Ocupadas : null, f.Equipos);
         }).ToArray());
     }
@@ -262,9 +268,13 @@ internal static class HackatonesEndpoints
                 .Where(e => e.Id == propio.EquipoId)
                 .Select(e => e.Nombre)
                 .SingleAsync(cancellationToken);
+            var conversacionId = await db.Conversaciones
+                .Where(c => c.EquipoId == propio.EquipoId && c.Miembros.Any(m => m.UsuarioId == usuarioId))
+                .Select(c => (int?)c.Id)
+                .SingleOrDefaultAsync(cancellationToken);
             equipo = new EquipoPropio(
                 propio.EquipoId, nombre, hackatonId, propio.Rol.ToString(),
-                propio.Rol == RolMiembroEquipo.Capitan);
+                propio.Rol == RolMiembroEquipo.Capitan, conversacionId);
         }
 
         var solicitudes = await db.SolicitudesEquipo
@@ -309,8 +319,9 @@ internal sealed record HackatonResumen(
     int Id, int EventoId, string Nombre, string Direccion, DateTimeOffset FechaHora, bool EsHackaton,
     string Estado, DateTimeOffset FechaLimiteInscripcion, int? PlazasLibres, int Equipos);
 
-// Equipo activo del usuario actual dentro del hackatón y si ejerce de capitán.
-internal sealed record EquipoPropio(int EquipoId, string Nombre, int HackatonId, string Rol, bool EsCapitan);
+// Equipo activo del usuario actual dentro del hackatón, si ejerce de capitán y su chat interno.
+internal sealed record EquipoPropio(
+    int EquipoId, string Nombre, int HackatonId, string Rol, bool EsCapitan, int? ConversacionId = null);
 
 // Solicitud pendiente propia, para poder retirarla desde la ficha.
 internal sealed record SolicitudPropia(int Id, int EquipoId, string EquipoNombre, DateTimeOffset CreadaEn);

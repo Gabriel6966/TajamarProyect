@@ -190,6 +190,40 @@ function pintarParticipacion() {
   $("participacion-solicitudes").replaceChildren(...solicitudes.map(filaSolicitudPropia));
 }
 
+// --- Chat del equipo ---
+
+function filaMensajeEquipo(mensaje, autores) {
+  const item = crear("li", "rounded border border-warm-border bg-light-surface px-3 py-2 flex flex-col gap-1");
+  const cabecera = crear("div", "flex flex-wrap items-center justify-between gap-2");
+  const autor = autores?.[String(mensaje.autorId)] ?? autores?.[mensaje.autorId] ?? `Usuario #${mensaje.autorId}`;
+  cabecera.append(
+    crear("span", "font-label text-label-sm text-navy-ink", autor),
+    crear("span", "text-body-sm text-light-on-surface-variant",
+      `${formatearFechaHoraCorta(mensaje.enviadoEn)}`)
+  );
+  item.append(cabecera, crear("p", "text-body-md text-light-on-surface", mensaje.texto));
+  return item;
+}
+
+async function cargarChatEquipo() {
+  const conversacionId = participacion.equipo?.conversacionId;
+  if (!conversacionId) {
+    $("panel-chat-equipo").hidden = true;
+    return;
+  }
+
+  const chat = await peticion(`/api/conversaciones/${conversacionId}?limite=50`);
+  const mensajes = chat.mensajes ?? [];
+  $("chat-equipo-vacio").hidden = mensajes.length > 0;
+  $("lista-chat-equipo").replaceChildren(...mensajes.map(m => filaMensajeEquipo(m, chat.autores)));
+
+  const cerrado = Boolean(chat.escrituraCerrada);
+  $("chat-equipo-estado").textContent = cerrado ? "Solo lectura: este chat está cerrado." : "";
+  $("chat-equipo-estado").hidden = !cerrado;
+  $("form-chat-equipo").hidden = cerrado;
+  $("panel-chat-equipo").hidden = false;
+}
+
 // --- Equipos con plazas ---
 
 function accionesEquipo(equipo) {
@@ -440,6 +474,7 @@ async function recargar() {
   ajustarCrear();
   await cargarEquipos();
   await cargarCapitan();
+  await cargarChatEquipo();
 }
 
 // Avisa por SignalR cuando aceptan una solicitud o se cierra el equipo al llenarse.
@@ -468,6 +503,11 @@ async function conectarHub() {
   conexion.on("SolicitudEquipoCerrada", async () => {
     avisar("Una de tus solicitudes se ha cerrado: el equipo ya está completo.");
     await recargar();
+  });
+  conexion.on("MensajeEquipoRecibido", async evento => {
+    if (evento?.conversacionId && evento.conversacionId === participacion.equipo?.conversacionId) {
+      await cargarChatEquipo();
+    }
   });
 
   try {
@@ -580,6 +620,27 @@ $("form-resultados").addEventListener("submit", async envio => {
     mostrarError(error);
   } finally {
     $("form-resultados-enviar").disabled = false;
+  }
+});
+
+$("form-chat-equipo").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  const conversacionId = participacion.equipo?.conversacionId;
+  if (!conversacionId) return;
+  const formulario = envio.currentTarget;
+  const texto = formulario.elements.texto.value;
+  $("form-chat-enviar").disabled = true;
+  try {
+    await peticion(`/api/conversaciones/${conversacionId}/mensajes`, {
+      method: "POST",
+      body: { texto }
+    });
+    formulario.reset();
+    await cargarChatEquipo();
+  } catch (error) {
+    mostrarError(error);
+  } finally {
+    $("form-chat-enviar").disabled = false;
   }
 });
 

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Eventos;
+using Tajamar.Web.Reservas;
 
 namespace Tajamar.Web.Hackatones;
 
@@ -125,6 +126,9 @@ internal static class EquiposEndpoints
             Rol = RolMiembroEquipo.Capitan
         });
         db.EquipoHabilidades.AddRange(habilidades.Select(h => new EquipoHabilidad { EquipoId = equipo.Id, Habilidad = h }));
+        var conversacion = new Conversacion { EquipoId = equipo.Id };
+        conversacion.Miembros.Add(new MiembroConversacion { UsuarioId = usuarioId });
+        db.Conversaciones.Add(conversacion);
         await db.SaveChangesAsync(cancellationToken);
         await transaccion.CommitAsync(cancellationToken);
 
@@ -188,6 +192,22 @@ internal static class EquiposEndpoints
             if (propio.Rol == RolMiembroEquipo.Capitan)
             {
                 restantes[0].Rol = RolMiembroEquipo.Capitan;
+            }
+        }
+
+        var conversacion = await db.Conversaciones.SingleOrDefaultAsync(c => c.EquipoId == equipoId, cancellationToken);
+        if (conversacion is not null)
+        {
+            var miembroChat = await db.MiembrosConversacion.SingleOrDefaultAsync(
+                m => m.ConversacionId == conversacion.Id && m.UsuarioId == usuarioId, cancellationToken);
+            if (miembroChat is not null)
+            {
+                db.MiembrosConversacion.Remove(miembroChat);
+            }
+
+            if (restantes.Count == 0)
+            {
+                conversacion.EscrituraCerrada = true;
             }
         }
 
