@@ -80,15 +80,27 @@ function pintarFicha() {
 // Un evento marcado como hackatón tiene su ficha de equipos en su propia pantalla.
 async function enlazarHackaton() {
   const panel = $("ficha-hackaton");
+  const configurar = $("panel-configurar-hackaton");
   panel.hidden = true;
+  configurar.hidden = true;
   if (!evento.esHackaton) return;
 
   try {
     const hackatones = await peticion(`/api/hackatones?eventoId=${eventoId}`);
     const hackaton = hackatones[0];
-    if (!hackaton) return;
-    $("link-hackaton").href = `/hackaton.html?id=${hackaton.id}`;
-    panel.hidden = false;
+    if (hackaton) {
+      $("link-hackaton").href = `/hackaton.html?id=${hackaton.id}&eventoId=${eventoId}`;
+      panel.hidden = false;
+      return;
+    }
+
+    if (evento.esMio && !evento.cancelado && !evento.finalizado) {
+      const local = enMadrid(new Date(evento.fechaHora));
+      const formHackaton = $("form-hackaton").elements;
+      formHackaton.fechaLimite.value = local.fecha;
+      formHackaton.horaLimite.value = local.hora;
+      configurar.hidden = false;
+    }
   } catch {
     // Si no hay hackatón asociado o falla la consulta, no se ofrece el acceso.
   }
@@ -203,6 +215,29 @@ formulario.addEventListener("submit", async envio => {
   } catch (error) {
     mostrarError(error);
     $("form-enviar").disabled = false;
+  }
+});
+
+$("form-hackaton").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  const datos = envio.currentTarget.elements;
+  const boton = $("form-hackaton-enviar");
+  boton.disabled = true;
+  try {
+    const creado = await peticion(`/api/eventos/${eventoId}/hackaton`, {
+      method: "POST",
+      body: {
+        descripcion: datos.descripcion.value || null,
+        minMiembrosEquipo: Number(datos.minMiembros.value),
+        maxMiembrosEquipo: Number(datos.maxMiembros.value),
+        aforoTotalParticipantes: datos.aforoTotal.value ? Number(datos.aforoTotal.value) : null,
+        fechaLimiteInscripcion: aIso(datos.fechaLimite.value, datos.horaLimite.value)
+      }
+    });
+    location.assign(`/hackaton.html?id=${creado.id}&eventoId=${eventoId}`);
+  } catch (error) {
+    mostrarError(error);
+    boton.disabled = false;
   }
 });
 

@@ -41,5 +41,25 @@ WHEN NOT MATCHED THEN
     INSERT (CreadorId, Nombre, Direccion, FechaHora, Web, EsHackaton, Finalizado, Cancelado)
     VALUES (@creador, d.Nombre, d.Direccion, d.FechaHora, d.Web, d.EsHackaton, 0, 0);
 
+MERGE Hackatones AS h
+USING (
+    SELECT e.Id AS EventoId,
+        DATEADD(day, -1, e.FechaHora) AS FechaLimiteInscripcion,
+        CASE e.Nombre
+            WHEN N'Hackatón Tajamar: movilidad sostenible'
+                THEN N'Reto por equipos para mejorar la movilidad al campus y el coche compartido.'
+            ELSE N'Edición abierta enfocada en soluciones de IA con impacto social.'
+        END AS Descripcion
+    FROM Eventos AS e
+    WHERE e.CreadorId = @creador AND e.EsHackaton = 1
+) AS d
+ON h.EventoId = d.EventoId
+WHEN MATCHED THEN
+    UPDATE SET FechaLimiteInscripcion = d.FechaLimiteInscripcion, Estado = 1
+WHEN NOT MATCHED THEN
+    INSERT (EventoId, OrganizadorId, Descripcion, MinMiembrosEquipo, MaxMiembrosEquipo,
+            AforoTotalParticipantes, FechaLimiteInscripcion, Estado)
+    VALUES (d.EventoId, @creador, d.Descripcion, 2, 5, 40, d.FechaLimiteInscripcion, 1);
+
 COMMIT;
 PRINT N'Datos de ejemplo cargados.';

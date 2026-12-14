@@ -108,6 +108,43 @@
         <p class="text-body-md text-light-on-surface">Consulta las reglas, los equipos con plazas y apúntate.</p>
         <a id="link-hackaton" class="inline-flex px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 w-fit">Ver equipos y apuntarme</a>
       </section>
+
+      <!-- Configurar ficha del hackatón -->
+      <section id="panel-configurar-hackaton" hidden class="rounded-md border border-light-outline-variant bg-light-surface p-5 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-sm text-light-on-surface">Abrir inscripciones de hackatón</h2>
+        <p class="text-body-md text-light-on-surface-variant">Configura las reglas de equipos para que los participantes puedan inscribirse.</p>
+        <form id="form-hackaton" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label class="flex flex-col gap-1.5 md:col-span-2">
+            <span class="font-label text-label-md">Descripción</span>
+            <textarea name="descripcion" rows="3" maxlength="2000" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md"></textarea>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md">Mínimo por equipo</span>
+            <input name="minMiembros" type="number" min="1" value="2" required class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md">Máximo por equipo</span>
+            <input name="maxMiembros" type="number" min="1" value="5" required class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md">Aforo total (opcional)</span>
+            <input name="aforoTotal" type="number" min="1" placeholder="Sin límite" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Fecha límite</span>
+              <input name="fechaLimite" type="date" required class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Hora límite</span>
+              <input name="horaLimite" type="time" required class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+            </label>
+          </div>
+          <div class="md:col-span-2 flex justify-end pt-1">
+            <button id="form-hackaton-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Activar ficha de hackatón</button>
+          </div>
+        </form>
+      </section>
     </section>
 
     <!-- Publicar o editar -->

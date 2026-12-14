@@ -168,12 +168,27 @@
                 <th class="py-2 pr-3">Posición</th>
                 <th class="py-2 pr-3">Equipo</th>
                 <th class="py-2 pr-3">Puntuación</th>
+                <th class="py-2 pr-3">Mención</th>
                 <th class="py-2">Integrantes</th>
               </tr>
             </thead>
             <tbody id="tabla-resultados"></tbody>
           </table>
         </div>
+      </section>
+
+      <!-- Publicar resultados (solo organizador) -->
+      <section id="panel-publicar-resultados" hidden class="rounded-md border border-coral-accent bg-warm-sand/60 p-6 flex flex-col gap-4">
+        <div class="flex flex-col gap-1">
+          <h2 class="font-headline text-headline-md text-on-warm-cream">Publicar clasificación final</h2>
+          <p class="text-body-md text-light-on-surface-variant">Al publicar los resultados, el hackatón pasa a finalizado y se cierran todos los cambios en los equipos.</p>
+        </div>
+        <form id="form-resultados" class="flex flex-col gap-4">
+          <div id="lista-equipos-resultados" class="flex flex-col gap-3"></div>
+          <div class="flex justify-end">
+            <button id="form-resultados-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Cerrar hackatón y publicar</button>
+          </div>
+        </form>
       </section>
     </section>
   </main>

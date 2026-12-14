@@ -22,8 +22,8 @@ internal static class EquiposEndpoints
             return Results.NotFound();
         }
 
-        // Un hackatón cerrado no admite búsqueda de vacantes.
-        if (estado != EstadoHackaton.Abierto)
+        // Un hackatón cerrado, vencido o con evento cancelado/finalizado no admite búsqueda de vacantes.
+        if (estado != EstadoHackaton.Abierto || !await InscripcionesHackaton.EstanAbiertasAsync(db, hackatonId, cancellationToken))
         {
             return Results.Ok(Array.Empty<EquipoVista>());
         }
@@ -156,11 +156,7 @@ internal static class EquiposEndpoints
             return Results.NotFound();
         }
 
-        var hackaton = await db.Hackatones
-            .Where(h => h.Id == hackatonId)
-            .Select(h => new { h.Estado, h.FechaLimiteInscripcion })
-            .SingleAsync(cancellationToken);
-        if (hackaton.Estado != EstadoHackaton.Abierto || DateTimeOffset.UtcNow > hackaton.FechaLimiteInscripcion)
+        if (!await InscripcionesHackaton.EstanAbiertasAsync(db, hackatonId, cancellationToken))
         {
             return Results.Conflict(new { Mensaje = "Las inscripciones del hackatón ya están cerradas." });
         }

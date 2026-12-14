@@ -63,9 +63,10 @@ function mostrarError(error) {
   avisar(error.message);
 }
 
-// El hackatón admite inscripciones: está abierto y no ha pasado el plazo.
+// El hackatón admite inscripciones: está abierto, su evento no ha terminado y no ha pasado el plazo.
 function inscripcionesAbiertas() {
   return hackaton !== null && hackaton.estado === "Abierto" &&
+    !hackaton.ficha?.finalizado && !hackaton.ficha?.cancelado &&
     new Date(hackaton.fechaLimiteInscripcion).getTime() > Date.now();
 }
 
@@ -220,8 +221,14 @@ function tarjetaEquipo(equipo) {
 }
 
 async function cargarEquipos() {
-  const ruta = filtro
-    ? `/api/hackatones/${hackatonId}/equipos?habilidad=${encodeURIComponent(filtro)}`
+  const habilidades = filtro.split(",").map(item => item.trim()).filter(item => item.length > 0);
+  const consulta = new URLSearchParams();
+  for (const habilidad of habilidades) {
+    consulta.append("habilidad", habilidad);
+  }
+  const sufijo = consulta.toString();
+  const ruta = sufijo
+    ? `/api/hackatones/${hackatonId}/equipos?${sufijo}`
     : `/api/hackatones/${hackatonId}/equipos`;
   const equipos = await peticion(ruta);
   $("lista-equipos").replaceChildren(...equipos.map(tarjetaEquipo));
@@ -269,6 +276,7 @@ function filaResultado(resultado) {
     crear("td", "py-2 pr-3 font-label text-label-lg tabular-nums", String(resultado.posicion)),
     crear("td", "py-2 pr-3", resultado.equipoNombre),
     crear("td", "py-2 pr-3 tabular-nums", resultado.puntuacion === null ? "—" : String(resultado.puntuacion)),
+    crear("td", "py-2 pr-3", resultado.mencion ?? "—"),
     crear("td", "py-2", resultado.integrantes.map(integrante => integrante.nombre).join(", "))
   );
   return fila;
@@ -278,6 +286,55 @@ function pintarResultados() {
   const resultados = hackaton.resultados ?? [];
   $("tabla-resultados").replaceChildren(...resultados.map(filaResultado));
   $("panel-resultados").hidden = resultados.length === 0;
+}
+
+function filaPublicarResultado(equipo, indice) {
+  const fila = crear("div",
+    "grid grid-cols-1 md:grid-cols-12 gap-3 items-end rounded border border-warm-border bg-light-surface p-3");
+  fila.dataset.equipoId = String(equipo.id);
+
+  const checkLabel = crear("label", "md:col-span-4 flex items-center gap-2");
+  const incluir = crear("input");
+  incluir.type = "checkbox";
+  incluir.checked = true;
+  incluir.name = "incluir";
+  checkLabel.append(incluir, crear("span", "font-label text-label-lg", equipo.nombre));
+
+  const posLabel = crear("label", "md:col-span-2 flex flex-col gap-1");
+  const posInput = crear("input", "rounded border border-light-outline-variant px-2.5 py-1.5 text-body-md");
+  posInput.type = "number";
+  posInput.min = "1";
+  posInput.name = "posicion";
+  posInput.value = String(indice + 1);
+  posLabel.append(crear("span", "font-label text-label-sm", "Posición"), posInput);
+
+  const ptsLabel = crear("label", "md:col-span-2 flex flex-col gap-1");
+  const ptsInput = crear("input", "rounded border border-light-outline-variant px-2.5 py-1.5 text-body-md");
+  ptsInput.type = "number";
+  ptsInput.step = "0.01";
+  ptsInput.name = "puntuacion";
+  ptsLabel.append(crear("span", "font-label text-label-sm", "Puntuación"), ptsInput);
+
+  const menLabel = crear("label", "md:col-span-4 flex flex-col gap-1");
+  const menInput = crear("input", "rounded border border-light-outline-variant px-2.5 py-1.5 text-body-md");
+  menInput.type = "text";
+  menInput.maxLength = 300;
+  menInput.name = "mencion";
+  menInput.placeholder = "Opcional";
+  menLabel.append(crear("span", "font-label text-label-sm", "Mención"), menInput);
+
+  fila.append(checkLabel, posLabel, ptsLabel, menLabel);
+  return fila;
+}
+
+function pintarPublicarResultados() {
+  const equipos = (hackaton.equipos ?? []).filter(equipo => equipo.estado !== "Disuelto");
+  const visible = Boolean(participacion.esOrganizador) &&
+    hackaton.estado !== "Finalizado" &&
+    equipos.length > 0;
+  $("panel-publicar-resultados").hidden = !visible;
+  if (!visible) return;
+  $("lista-equipos-resultados").replaceChildren(...equipos.map(filaPublicarResultado));
 }
 
 // --- Acciones ---
@@ -348,6 +405,7 @@ async function recargar() {
   pintarFicha();
   pintarParticipacion();
   pintarResultados();
+  pintarPublicarResultados();
   ajustarCrear();
   await cargarEquipos();
   await cargarCapitan();
@@ -356,6 +414,14 @@ async function recargar() {
 // Avisa por SignalR cuando aceptan una solicitud o se cierra el equipo al llenarse.
 async function conectarHub() {
   if (typeof window.signalR === "undefined") return;
+  if (conexion) {
+    try {
+      await conexion.stop();
+    } catch {
+      // Ignora el cierre previo al reconectar con otra sesión.
+    }
+    conexion = null;
+  }
 
   const token = obtenerToken();
   const opciones = token ? { accessTokenFactory: () => token } : { withCredentials: true };
@@ -395,8 +461,10 @@ async function iniciar() {
       return;
     }
 
-    $("volver").href = "/hackaton.html";
-    $("volver").textContent = "← Todos los hackatones";
+    if (!eventoId) {
+      $("volver").href = "/hackaton.html";
+      $("volver").textContent = "← Todos los hackatones";
+    }
     await recargar();
     await conectarHub();
   } catch (error) {
@@ -440,6 +508,46 @@ $("form-equipo").addEventListener("submit", async envio => {
     mostrarError(error);
   } finally {
     $("form-equipo-enviar").disabled = false;
+  }
+});
+
+$("form-resultados").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  const filas = Array.from($("lista-equipos-resultados").children);
+  const resultados = [];
+  for (const fila of filas) {
+    const incluir = fila.querySelector('input[name="incluir"]');
+    if (!incluir?.checked) continue;
+    const posicion = Number(fila.querySelector('input[name="posicion"]').value);
+    const puntuacionBruta = fila.querySelector('input[name="puntuacion"]').value.trim();
+    const mencionBruta = fila.querySelector('input[name="mencion"]').value.trim();
+    resultados.push({
+      equipoId: Number(fila.dataset.equipoId),
+      posicion,
+      puntuacion: puntuacionBruta === "" ? null : Number(puntuacionBruta),
+      mencion: mencionBruta === "" ? null : mencionBruta
+    });
+  }
+
+  if (resultados.length === 0) {
+    avisar("Selecciona al menos un equipo para publicar la clasificación.");
+    return;
+  }
+
+  if (!confirm("¿Publicar resultados y cerrar definitivamente las inscripciones?")) return;
+
+  $("form-resultados-enviar").disabled = true;
+  try {
+    await peticion(`/api/hackatones/${hackatonId}/resultados`, {
+      method: "POST",
+      body: { resultados }
+    });
+    avisar("Clasificación final publicada.");
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  } finally {
+    $("form-resultados-enviar").disabled = false;
   }
 });
 
