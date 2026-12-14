@@ -9,6 +9,43 @@ namespace Tajamar.Web.Hackatones;
 // Ciclo de solicitudes de unión: crear, aceptar, rechazar y retirar.
 internal static class SolicitudesEquipoEndpoints
 {
+    // Solicitudes pendientes de un equipo. Solo su capitán puede verlas para poder aceptarlas o
+    // rechazarlas; el resto de usuarios no necesita conocer quién quiere entrar.
+    internal static async Task<IResult> ListarAsync(
+        int hackatonId, int equipoId, HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(http.User);
+
+        if (!await db.Equipos.AnyAsync(e => e.Id == equipoId && e.HackatonId == hackatonId, cancellationToken))
+        {
+            return Results.NotFound();
+        }
+
+        if (!await db.MiembrosEquipo.AnyAsync(
+                m => m.EquipoId == equipoId && m.UsuarioId == usuarioId &&
+                    m.Estado == EstadoMiembroEquipo.Activo && m.Rol == RolMiembroEquipo.Capitan,
+                cancellationToken))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var solicitudes = await db.SolicitudesEquipo
+            .Where(s => s.EquipoId == equipoId && s.Estado == EstadoSolicitudEquipo.Pendiente)
+            .OrderBy(s => s.CreadaEn).ThenBy(s => s.Id)
+            .Select(s => new { s.Id, s.UsuarioId, s.CreadaEn })
+            .ToListAsync(cancellationToken);
+
+        var usuarioIds = solicitudes.Select(s => s.UsuarioId).Distinct().ToArray();
+        var nombres = await db.UsuariosPrueba
+            .Where(u => usuarioIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Nombre })
+            .ToDictionaryAsync(u => u.Id, u => u.Nombre, cancellationToken);
+
+        return Results.Ok(solicitudes.Select(s => new SolicitudCandidatoVista(
+            s.Id, equipoId, s.UsuarioId, nombres.GetValueOrDefault(s.UsuarioId, string.Empty), s.CreadaEn))
+            .ToArray());
+    }
+
     // Un usuario activo sin equipo en el hackatón solicita unirse a un equipo abierto con plazas.
     // El índice único filtrado deja una sola solicitud Pendiente por usuario y equipo, también
     // ante envíos simultáneos.
@@ -249,3 +286,7 @@ internal static class SolicitudesEquipoEndpoints
 
 // Vista de una solicitud de unión con su estado actual.
 internal sealed record SolicitudVista(int Id, int EquipoId, int UsuarioId, string Estado);
+
+// Solicitud pendiente vista por el capitán del equipo, con el nombre del candidato.
+internal sealed record SolicitudCandidatoVista(
+    int Id, int EquipoId, int UsuarioId, string Nombre, DateTimeOffset CreadaEn);

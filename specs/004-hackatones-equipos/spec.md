@@ -1,22 +1,22 @@
 # Hackatones y formación de equipos
 
-**Revisión del diseño.** Propuesta inicial de la funcionalidad 004 (`docs/004-especificacion`) pendiente de revisión y aprobación por el equipo antes de fusionar en `dev`. La implementación se entregará en el PR de `feat/004-hackatones-equipos` hacia `dev`.
+**Estado del diseño.** Especificación `004` fusionada desde `docs/004-especificacion` (PR #29) e implementada en `feat/004-hackatones-equipos` hacia `dev`.
 
 Como participante activo, quiero consultar las fichas de los hackatones disponibles, crear un equipo o unirme a uno según las habilidades buscadas y conocer el resultado final. Como organizador o capitán de equipo, quiero gestionar las plazas y las habilidades requeridas para que ningún equipo supere el aforo máximo ni se altere tras cerrarse las inscripciones.
 
 ## Alcance
 
-Esta funcionalidad parte de usuarios activos e inactivos ficticios y de fichas de evento o actividad base ya existentes en el sistema, a las que se vincula cada hackatón. Abarca la consulta de la ficha vinculada del hackatón, la creación de equipos, la solicitud o incorporación de miembros, la ocupación de la última plaza del equipo y del hackatón, el etiquetado y filtrado por habilidades requeridas, la baja de miembros antes del cierre y la publicación y consulta de resultados.
+Esta funcionalidad parte de usuarios activos e inactivos ficticios y de fichas de evento o actividad base ya existentes en el sistema, a las que se vincula cada hackatón. Abarca la configuración del hackatón sobre su ficha de evento, la consulta de la ficha vinculada, la creación de equipos, la solicitud o incorporación de miembros, la ocupación de la última plaza del equipo y del hackatón, el etiquetado y filtrado por habilidades requeridas, la baja de miembros antes del cierre y la publicación y consulta de resultados.
 
 Se observarán los estados del hackatón y de los equipos, el cumplimiento de aforos, la lista de habilidades demandadas por equipo, los avisos de cierre por falta de plazas y la clasificación final. La autenticación real del centro, el envío de entregas de código/repositorios y la votación pública quedan fuera del alcance de esta especificación.
 
-## Decisiones pendientes del equipo (❓)
+## Decisiones resueltas del equipo
 
-* **❓ D-01 (Mecanismo de entrada a un equipo):** ¿La incorporación a un equipo con plazas libres es **directa/inmediata** (primer clic ocupa plaza, estilo reserva instantánea) o requiere **solicitud pendiente + aprobación del capitán** (como en `001-reserva-plaza`)? *(En esta propuesta se modela con solicitud y aceptación del capitán para garantizar control de habilidades, con opción de simplificar a unión directa).*
-* **❓ D-02 (Aforo mínimo y máximo por equipo):** ¿Cada hackatón define su propio rango `[MinMiembros, MaxMiembros]` (ej. mínimo 2, máximo 5) o existe un límite fijo global para todo el centro?
-* **❓ D-03 (Unicidad de participación):** ¿Un usuario activo puede pertenecer únicamente a **un equipo por hackatón** (pudiendo participar en distintos hackatones simultáneos), y puede tener solo **una solicitud pendiente** a la vez dentro del mismo hackatón?
-* **❓ D-04 (Catálogo de habilidades):** ¿Las habilidades (`Frontend`, `Backend`, `Diseño`, `Datos`, `DevOps`, etc.) provienen de un catálogo cerrado administrado por el sistema o los capitanes pueden introducir etiquetas libres?
-* **❓ D-05 (Quién publica resultados y formato):** ¿Solo el organizador del hackatón publica la clasificación final (puesto, puntuación y mención/premio), y al publicarse se cierra automáticamente cualquier cambio en los equipos?
+* **D-01 (Mecanismo de entrada a un equipo, resuelta):** La incorporación a un equipo requiere solicitud pendiente y aceptación explícita del capitán (`AC-03` a `AC-06`).
+* **D-02 (Aforo mínimo y máximo por equipo, resuelta):** Cada hackatón define su propio rango `[MinMiembrosEquipo, MaxMiembrosEquipo]` y opcionalmente `AforoTotalParticipantes`.
+* **D-03 (Unicidad de participación, resuelta):** Un usuario activo pertenece como máximo a un único equipo activo por hackatón (índice único filtrado en SQL Server) y puede tener solicitudes pendientes en distintos equipos del mismo hackatón; al aceptarse una, las demás pendientes en otros equipos del hackatón se cierran automáticamente.
+* **D-04 (Catálogo de habilidades, resuelta):** Los capitanes introducen etiquetas libres normalizadas por equipo en `EquipoHabilidades` (`EquipoId`, `Habilidad`).
+* **D-05 (Quién publica resultados y formato, resuelta):** Solo el organizador del hackatón (`OrganizadorId`) publica la clasificación final (posición, puntuación y mención opcional), pasando el hackatón a `Finalizado` y bloqueando cualquier cambio posterior en equipos o solicitudes (`AC-09`).
 
 ## Criterios de aceptación
 
@@ -35,5 +35,5 @@ Se observarán los estados del hackatón y de los equipos, el cumplimiento de af
 ## Límites de los acuerdos
 
 * En **AC-06**, cuando compiten dos operaciones sobre la última plaza de un equipo, cualquiera de los dos candidatos puede obtenerla siempre que nunca se supere el máximo de miembros del equipo ni el aforo global del hackatón.
-* Si el capitán abandona el equipo (**❓ D-06**), queda pendiente acordar con el equipo si el rol de capitán se transfiere al miembro más antiguo o si el equipo se disuelve cuando queda sin integrantes.
+* Cuando el capitán abandona el equipo (**❓ D-06, resuelta el 2026-12-14**), el rol de capitán se transfiere al miembro activo más antiguo (`FechaAlta`); si no queda ningún integrante activo, el equipo pasa a estado **Disuelto**.
 * El chat interno de equipo reutilizará el módulo `Conversaciones` de `001-reserva-plaza` una vez cerrada esta especificación, pero su integración no bloquea las pruebas de dominio de `004-hackatones-equipos`.
