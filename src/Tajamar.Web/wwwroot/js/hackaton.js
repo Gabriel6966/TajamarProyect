@@ -116,9 +116,8 @@ function tarjetaHackaton(resumen) {
 async function cargarListado() {
   const ruta = eventoId ? `/api/hackatones?eventoId=${eventoId}` : "/api/hackatones";
   const resumenes = await peticion(ruta);
-  const ahora = Date.now();
-  const proximos = resumenes.filter(r => r.estado !== "Finalizado" && new Date(r.fechaHora).getTime() >= ahora);
-  const pasados = resumenes.filter(r => r.estado === "Finalizado" || new Date(r.fechaHora).getTime() < ahora).reverse();
+  const proximos = resumenes.filter(r => r.estado !== "Finalizado");
+  const pasados = resumenes.filter(r => r.estado === "Finalizado").reverse();
 
   $("hackatones-titulo").textContent = `Hackatones publicados (${proximos.length})`;
   $("lista-hackatones").replaceChildren(...(proximos.length
@@ -395,7 +394,7 @@ function filaPublicarResultado(equipo, indice) {
 function pintarPublicarResultados() {
   const equipos = (hackaton.equipos ?? []).filter(equipo => equipo.estado !== "Disuelto");
   const visible = Boolean(participacion.esOrganizador) &&
-    hackaton.estado !== "Finalizado" &&
+    (hackaton.resultados ?? []).length === 0 &&
     equipos.length > 0;
   $("panel-publicar-resultados").hidden = !visible;
   if (!visible) return;
@@ -501,7 +500,7 @@ async function conectarHub() {
     await recargar();
   });
   conexion.on("SolicitudEquipoCerrada", async () => {
-    avisar("Una de tus solicitudes se ha cerrado: el equipo ya está completo.");
+    avisar("Una de tus solicitudes se ha cerrado: el equipo está completo o ya te han aceptado en otro.");
     await recargar();
   });
   conexion.on("MensajeEquipoRecibido", async evento => {
