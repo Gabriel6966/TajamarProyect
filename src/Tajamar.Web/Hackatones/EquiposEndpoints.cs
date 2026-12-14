@@ -89,6 +89,7 @@ internal static class EquiposEndpoints
         }
 
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+        await db.BloquearHackatonAsync(hackatonId, cancellationToken);
         if (!await InscripcionesHackaton.HayAforoDisponibleAsync(db, hackatonId, cancellationToken))
         {
             return Results.Conflict(new { Mensaje = "El hackatón ha alcanzado su aforo total de participantes." });

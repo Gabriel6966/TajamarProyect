@@ -50,6 +50,20 @@ public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options)
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    // Protege el aforo global: las altas de participantes de un mismo hackatón esperan su turno.
+    // Se toma siempre antes que el bloqueo del equipo.
+    internal Task<Hackaton?> BloquearHackatonAsync(int hackatonId, CancellationToken cancellationToken)
+    {
+        if (Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("El bloqueo del hackatón requiere una transacción.");
+        }
+
+        return Hackatones
+            .FromSql($"SELECT * FROM [Hackatones] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {hackatonId}")
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     // Serializa las aceptaciones sobre la última plaza de un equipo hasta el commit.
     internal Task<Equipo?> BloquearEquipoAsync(int equipoId, CancellationToken cancellationToken)
     {

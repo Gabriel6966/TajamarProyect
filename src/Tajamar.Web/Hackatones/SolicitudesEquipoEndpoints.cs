@@ -158,6 +158,12 @@ internal static class SolicitudesEquipoEndpoints
         // El bloqueo del equipo se conserva hasta el commit: dos aceptaciones simultáneas sobre
         // la última plaza se serializan y solo una ocupa la plaza.
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+        if (decision == EstadoSolicitudEquipo.Aceptada)
+        {
+            // Aceptar consume aforo global, también entre equipos distintos.
+            await db.BloquearHackatonAsync(hackatonId, cancellationToken);
+        }
+
         var equipo = await db.BloquearEquipoAsync(equipoId, cancellationToken);
         if (equipo is null || equipo.HackatonId != hackatonId)
         {
