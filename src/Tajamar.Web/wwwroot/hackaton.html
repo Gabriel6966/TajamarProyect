@@ -92,7 +92,10 @@
             <h1 id="ficha-nombre" class="font-headline text-headline-lg text-on-warm-cream"></h1>
             <p id="ficha-descripcion" class="text-body-md text-on-warm-cream max-w-prose"></p>
           </div>
-          <a id="ficha-evento" class="shrink-0 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 w-fit">Ver ficha del evento ↗</a>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-editar-hackaton" type="button" hidden class="px-4 py-2.5 rounded border border-light-primary text-light-primary font-label text-label-lg hover:bg-light-primary/10">Editar ficha</button>
+            <a id="ficha-evento" class="shrink-0 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 w-fit">Ver ficha del evento ↗</a>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-warm-border">
@@ -111,6 +114,51 @@
 
         <a id="ficha-web" hidden target="_blank" rel="noopener noreferrer" class="font-label text-label-lg text-light-primary hover:underline w-fit">Web del evento ↗</a>
       </article>
+
+      <!-- Editar ficha del hackatón (solo organizador) -->
+      <section id="panel-editar-hackaton" hidden class="rounded-md border border-coral-accent bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 class="font-headline text-title-md">Editar ficha del hackatón</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
+          <form id="form-editar-hackaton" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1.5 md:col-span-2">
+              <span class="font-label text-label-md">Descripción</span>
+              <textarea name="descripcion" rows="3" maxlength="2000" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md"></textarea>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Mínimo por equipo</span>
+              <input name="minMiembros" type="number" min="1" required class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Máximo por equipo</span>
+              <input name="maxMiembros" type="number" min="1" required class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Aforo total (opcional)</span>
+              <input name="aforoTotal" type="number" min="1" placeholder="Sin límite" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md">Fecha límite</span>
+                <input name="fechaLimite" type="date" required class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md">Hora límite</span>
+                <input name="horaLimite" type="time" required class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+              </label>
+            </div>
+            <label class="flex flex-col gap-1.5 md:col-span-2">
+              <span class="font-label text-label-md">Resumen de resultados / notas</span>
+              <textarea name="resultados" rows="3" maxlength="4000" placeholder="Crónica, premios o notas del hackatón" class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md"></textarea>
+            </label>
+            <div class="md:col-span-2 flex flex-wrap justify-end gap-3 pt-1">
+              <button id="btn-cancelar-edicion" type="button" class="px-4 py-2.5 rounded border border-light-outline-variant text-light-on-surface font-label text-label-lg">Cancelar</button>
+              <button id="form-editar-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Guardar cambios</button>
+            </div>
+          </form>
+        </div>
+      </section>
 
       <!-- Mi participación -->
       <section id="panel-participacion" hidden class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
@@ -210,19 +258,50 @@
         <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
           <h2 class="font-headline text-title-md">Clasificación</h2>
         </header>
-        <div class="p-5 overflow-x-auto">
-          <table class="w-full text-left text-body-md">
-            <thead>
-              <tr class="border-b border-warm-border text-light-on-surface-variant font-label text-label-md">
-                <th class="py-2 pr-3">Posición</th>
-                <th class="py-2 pr-3">Equipo</th>
-                <th class="py-2 pr-3">Puntuación</th>
-                <th class="py-2 pr-3">Mención</th>
-                <th class="py-2">Integrantes</th>
-              </tr>
-            </thead>
-            <tbody id="tabla-resultados"></tbody>
-          </table>
+        <div class="p-5 flex flex-col gap-4">
+          <p id="resultados-resumen" hidden class="text-body-md text-light-on-surface whitespace-pre-line"></p>
+          <div id="tabla-resultados-contenedor" class="overflow-x-auto">
+            <table class="w-full text-left text-body-md">
+              <thead>
+                <tr class="border-b border-warm-border text-light-on-surface-variant font-label text-label-md">
+                  <th class="py-2 pr-3">Posición</th>
+                  <th class="py-2 pr-3">Equipo</th>
+                  <th class="py-2 pr-3">Puntuación</th>
+                  <th class="py-2 pr-3">Mención</th>
+                  <th class="py-2">Integrantes</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-resultados"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Galería de fotos -->
+      <section id="panel-galeria" class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
+        <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
+          <h2 id="galeria-titulo" class="font-headline text-title-md">Galería de fotos</h2>
+        </header>
+        <div class="p-5 flex flex-col gap-4">
+          <p id="galeria-vacio" hidden class="text-body-md text-light-on-surface-variant">Todavía no hay fotos en la galería.</p>
+          <div id="lista-galeria" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          <form id="form-galeria" hidden class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-warm-border">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Subir imagen (PNG, JPEG o WebP)</span>
+              <input name="archivo" type="file" accept="image/png,image/jpeg,image/webp" class="rounded border border-light-outline-variant bg-light-surface px-3 py-2 text-body-md">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">O pegar URL de imagen</span>
+              <input name="url" type="url" maxlength="1000" placeholder="https://..." class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <label class="flex flex-col gap-1.5 md:col-span-2">
+              <span class="font-label text-label-md">Pie de foto (opcional)</span>
+              <input name="pie" type="text" maxlength="300" placeholder="Presentación final, entrega de premios..." class="rounded border border-light-outline-variant bg-light-surface px-3.5 py-2.5 text-body-md">
+            </label>
+            <div class="md:col-span-2 flex justify-end">
+              <button id="form-galeria-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Añadir foto</button>
+            </div>
+          </form>
         </div>
       </section>
 
