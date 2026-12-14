@@ -13,8 +13,8 @@ public sealed class PushMigracionTests
         await using var baseTemporal = await BaseSqlTemporal.CrearAsync();
         await using var db = baseTemporal.AbrirContexto();
         await db.GetService<IMigrator>().MigrateAsync("20261214162734_AnadirAvisosIncorporacionTrayecto");
-        var pendiente = Assert.Single(await db.Database.GetPendingMigrationsAsync());
-        Assert.EndsWith("_VincularSuscripcionesPushASesion", pendiente, StringComparison.Ordinal);
+        var pendiente = Assert.Single(await db.Database.GetPendingMigrationsAsync(),
+            id => id.EndsWith("_VincularSuscripcionesPushASesion", StringComparison.Ordinal));
         await db.Database.ExecuteSqlRawAsync("""
             INSERT INTO [UsuariosPrueba] ([Nombre], [Activo]) VALUES (N'Cuenta previa de prueba', 1);
             DECLARE @usuario int = SCOPE_IDENTITY();
@@ -24,6 +24,7 @@ public sealed class PushMigracionTests
 
         await db.Database.MigrateAsync();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        Assert.Contains(pendiente, await db.Database.GetAppliedMigrationsAsync());
         var anterior = await db.SuscripcionesPush.AsNoTracking().SingleAsync();
         Assert.Null(anterior.SesionAccesoId);
         Assert.Null(anterior.MaterialNavegadorProtegido);

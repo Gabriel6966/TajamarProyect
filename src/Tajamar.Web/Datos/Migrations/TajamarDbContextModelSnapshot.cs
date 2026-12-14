@@ -30,6 +30,11 @@ namespace Tajamar.Web.Datos.Migrations
                     b.Property<DateTimeOffset>("ExpiraEn")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<byte>("RolAutorizado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)0);
+
                     b.Property<int>("UsuarioId")
                         .HasColumnType("int");
 

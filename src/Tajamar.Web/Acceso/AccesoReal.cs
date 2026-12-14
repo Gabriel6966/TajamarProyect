@@ -74,10 +74,10 @@ internal static class AccesoReal
         return true;
     }
 
-    internal static async Task<bool> IniciarSesionAsync(HttpContext http, TajamarDbContext db, int idExterno,
-        string? nombreVisible, CancellationToken cancellationToken)
+    internal static async Task<bool> IniciarSesionAsync(HttpContext http, TajamarDbContext db,
+        ResultadoAccesoTajamar acceso, CancellationToken cancellationToken)
     {
-        var usuario = await BuscarOCrearUsuarioAsync(db, idExterno, cancellationToken);
+        var usuario = await BuscarOCrearUsuarioAsync(db, acceso.IdExterno, cancellationToken);
         await using var transaccion = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Mantener el bloqueo hasta guardar la sesión ordena el inicio con la desactivación de esa cuenta.
@@ -88,13 +88,14 @@ internal static class AccesoReal
 
         await db.UsuariosPrueba.Where(cuenta => cuenta.Id == usuario.Id)
             .ExecuteUpdateAsync(cambios => cambios.SetProperty(cuenta => cuenta.Nombre,
-                nombreVisible ?? NombreVisibleUsuario.Marcador), cancellationToken);
+                acceso.NombreVisible ?? NombreVisibleUsuario.Marcador), cancellationToken);
 
         var sesion = new SesionAcceso
         {
             Id = Guid.NewGuid(),
             UsuarioId = usuario.Id,
-            ExpiraEn = DateTimeOffset.UtcNow.Add(DuracionSesion)
+            ExpiraEn = DateTimeOffset.UtcNow.Add(DuracionSesion),
+            RolAutorizado = acceso.RolAutorizado
         };
 
         await RevocarAsync(db, http.User, cancellationToken);
@@ -207,11 +208,12 @@ internal static class AccesoReal
             return;
         }
 
+        var rol = sesion.RolAutorizado == RolUsuario.Administrador ? RolUsuario.Administrador : RolUsuario.Alumno;
         var identidad = new ClaimsIdentity(
         [
             new Claim(ClaimSesion, id.ToString("D")),
             new Claim(ClaimTypes.NameIdentifier, sesion.UsuarioId.ToString(CultureInfo.InvariantCulture)),
-            new Claim(ClaimTypes.Role, nameof(RolUsuario.Alumno))
+            new Claim(ClaimTypes.Role, rol.ToString())
         ], Esquema);
         contexto.ReplacePrincipal(new ClaimsPrincipal(identidad));
     }

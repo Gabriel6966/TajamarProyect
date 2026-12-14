@@ -18,6 +18,7 @@ Leer primero la especificación y el plan técnico. Cada tarea de código comien
 - [ ] T010 **Denuncias de mensajes.** Implementación y comprobaciones terminadas en la rama local, con migración aprobada por Adriana. Pendiente de revisión y fusión. [Comprobaciones de T010](#comprobaciones-de-t010).
 
 - [ ] T011 **Bloqueo entre usuarios.** Reglas, avisos y persistencia comprobados en la rama local con el esquema aprobado por Adriana. Pendiente de revisión humana. [Comprobaciones de T011](#comprobaciones-de-t011).
+- [ ] T012 **Administración de denuncias.** Cola y resolución comprobadas. También se verificaron el acceso a la cola con la cuenta real autorizada y la revocación de su sesión al salir. Pendiente de revisión humana. [Comprobaciones de T012](#comprobaciones-de-t012).
 
 ## Tareas y evidencias previstas
 
@@ -163,8 +164,17 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 - **Regresiones de la ampliación.** La compilación terminó con 0 avisos y 0 errores. La suite en serie pasó 191 de 191 casos en LocalDB temporal. Pasaron la comprobación de EF, `node --check` en los seis scripts de la ampliación y `git diff --check`.
 - **Entrega.** La primera parte reúne el bloqueo, la migración del aviso y la bandeja. La segunda incorpora la vinculación del navegador y la entrega Web Push. [Esquema aprobado](bloqueos-t011.md#ampliación-aprobada-por-gabriel).
 
+## Comprobaciones de T012
+
+- **Base.** `codex/002-t012-administracion` parte de `origin/dev` en `9e075c7`, con T011 fusionada. [PR #34](https://github.com/Gabriel6966/TajamarProyect/pull/34).
+- **AC-10 y AC-12, API de denuncias.** Pasaron siete casos con LocalDB temporal. Una petición anónima devuelve `401`; alumno, profesor, rol desconocido y administrador inactivo obtienen `403` en las tres operaciones. Un administrador activo pagina y consulta las denuncias. El detalle se limita al mensaje denunciado. En acceso real, un CSRF ausente o ajeno devuelve `400`. Dos administradores concurrentes obtienen `200` con una sola transición, un solo evento operativo y el estado **Resuelta** al volver a consultar. [Pruebas de administración](../../tests/Tajamar.IntegrationTests/AdminDenunciasTests.cs).
+- **Identidad real.** Gabriel aprobó la asignación administrativa y confirmó el visto bueno verbal de Adriana a `SesionesAcceso.RolAutorizado`. La migración inmediata anterior se probó con una sesión vigente y una suscripción vinculada. La actualización deja esa sesión como Alumno y conserva la suscripción. Con Tajamar simulado, un perfil activo sin curso accedió a la cola como Administrador, resolvió una denuncia con CSRF y dejó de acceder al cerrar sesión. La operación interna de baja revocó dos sesiones de prueba. Los casos con rol ausente, inválido o discrepante mantuvieron acceso ordinario y recibieron `403` de la API de administración. [Pruebas de Acceso real](../../tests/Tajamar.IntegrationTests/AccesoRealTests.cs) · [Condiciones de asignación](administracion-t012.md#asignación-administrativa-y-decisiones-del-equipo).
+- **Cuenta real autorizada.** En HTTPS local, con la API de pruebas de Tajamar y LocalDB temporal, iniciar sesión devolvió `204`, consultar `GET /api/admin/denuncias` devolvió `200` y salir devolvió `204`. Repetir la consulta con la sesión anterior devolvió `401`. [Comprobación real](administracion-t012.md#comprobación-con-la-cuenta-real).
+- **Interfaz.** El subagente de frontend revisó el marcador de `admin.html`, los enlaces de navegación y el uso de sesión y CSRF. Gabriel entregó la captura de Stitch. El recorrido visual y la conexión al contrato corresponden a T013. [Relevo de frontend](administracion-t012.md#relevo-para-t013).
+- **Compilación y regresiones.** Compilación con 0 avisos y 0 errores. EF Core confirmó que el modelo y el snapshot coinciden. Pasaron 53 casos específicos de acceso real, administración y baja, y 216 de 216 en la suite completa en serie con LocalDB temporal. La primera pasada detectó que la prueba de Web Push asumía que su migración era la última. Se ajustó para seleccionar su migración y comprobar que las suscripciones se conservan al aplicar también T012. Pasó `git diff --check`.
+
 ## Relevo
 
-- **Último avance.** T011 queda en la rama local `codex/002-t011-bloqueos`, desde `37af4c6`. La base contiene T010 y el correctivo de EF. [PR #31](https://github.com/Gabriel6966/TajamarProyect/pull/31) · [PR #32](https://github.com/Gabriel6966/TajamarProyect/pull/32).
-- **Siguiente paso.** Revisar los dos commits locales de T011 antes de preparar su PR a dev.
+- **Último avance.** API de denuncias de T012 y relevos de identidad y frontend en la rama local `codex/002-t012-administracion`. [Contrato y decisiones](administracion-t012.md).
+- **Siguiente paso.** Revisar el cambio local de T012 antes de publicar su PR hacia `dev`. T013 parte de `dev` tras la fusión de su dependencia y continúa con la captura recibida.
 - **Pendientes posteriores.** Coordinar T006 con David. T007 cubre las conexiones abiertas y T012 la operación administrativa real. El acuerdo de las 24 horas sigue en su trabajo separado.

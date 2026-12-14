@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -22,6 +23,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Microsoft.AspNetCore.WebUtilities;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Moderacion;
 using Tajamar.Web.Notificaciones;
 using Tajamar.Web.Reservas;
 using Xunit;
@@ -34,6 +36,7 @@ public sealed class AccesoRealTests : IAsyncLifetime
     private const string UrlProveedor = "https://apicharlasalumnostajamartesting2026.azurewebsites.net";
     private const string RutaSesion = "/api/acceso/sesion";
     private const string RutaCsrf = "/api/acceso/csrf";
+    private const string RutaAdminDenuncias = "/api/admin/denuncias";
     private const string CookieSesion = "__Host-Tajamar.Sesion";
     private const string CabeceraCsrf = "X-CSRF-TOKEN";
     private const string UsuarioSimulado = "usuario-simulado";
@@ -132,6 +135,7 @@ public sealed class AccesoRealTests : IAsyncLifetime
     [Theory]
     [InlineData("credenciales", HttpStatusCode.Unauthorized, 1)]
     [InlineData("inactiva", HttpStatusCode.Unauthorized, 2)]
+    [InlineData("perfil-admin-inactivo", HttpStatusCode.Unauthorized, 2)]
     [InlineData("perfil-ausente", HttpStatusCode.ServiceUnavailable, 2)]
     [InlineData("perfil-malformado", HttpStatusCode.ServiceUnavailable, 2)]
     [InlineData("id-invalido", HttpStatusCode.ServiceUnavailable, 2)]
@@ -334,6 +338,159 @@ public sealed class AccesoRealTests : IAsyncLifetime
         Assert.Empty(await db.SuscripcionesPush.AsNoTracking().ToListAsync());
     }
 
+    [Theory]
+    [InlineData("rol-solo-login")]
+    [InlineData("rol-solo-perfil")]
+    [InlineData("rol-contradictorio")]
+    [InlineData("rol-nombre-distinto")]
+    [InlineData("rol-codigo-no-numerico")]
+    [InlineData("alumno")]
+    public async Task ConservaUnaSesionOrdinariaSiElRolAdministrativoNoSeVerifica(string escenario)
+    {
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion,
+            new SimuladorTajamar(IdExterno, escenario));
+        using var cliente = CrearCliente(aplicacion);
+
+        using var datosCliente = JsonContent.Create(new
+        {
+            userName = UsuarioSimulado, password = ClaveSimulada, idRole = 3, role = "ADMINISTRADOR"
+        });
+        await VerificarEstadoAsync(EnviarConCsrfAsync(cliente, HttpMethod.Post, datosCliente), HttpStatusCode.NoContent);
+        await VerificarEstadoAsync(cliente.GetAsync("/api/eventos"), HttpStatusCode.OK);
+        await VerificarEstadoAsync(cliente.GetAsync(RutaAdminDenuncias), HttpStatusCode.Forbidden);
+
+        await using var db = baseTemporal.AbrirContexto();
+        var rol = await db.Database.SqlQueryRaw<byte>("SELECT [RolAutorizado] AS [Value] FROM [SesionesAcceso]")
+            .SingleAsync();
+        Assert.Equal((byte)0, rol);
+    }
+
+    [Fact]
+    public async Task ElAdministradorSinCursoResuelveYElCierreRevocaSuSesionSql()
+    {
+        var recursos = await CrearRecursosAsync();
+        await using var db = baseTemporal.AbrirContexto();
+        var mensaje = await db.Mensajes.SingleAsync();
+        var denuncia = new Denuncia
+        {
+            MensajeId = mensaje.Id, DenuncianteId = recursos.UsuarioId, Categoria = CategoriaDenuncia.Spam,
+            Estado = EstadoDenuncia.Pendiente, CreadaEn = DateTimeOffset.UtcNow
+        };
+        db.Denuncias.Add(denuncia);
+        await db.SaveChangesAsync();
+
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion,
+            new SimuladorTajamar(IdExterno, "perfil-admin-sin-curso"));
+        using var cliente = CrearCliente(aplicacion);
+        using var entrada = await EntrarAsync(cliente);
+        Assert.Equal(HttpStatusCode.NoContent, entrada.StatusCode);
+        var cuenta = await db.UsuariosPrueba.SingleAsync(candidata => candidata.Id == recursos.UsuarioId);
+        Assert.Equal(IdExterno, cuenta.IdUsuarioTajamar);
+        Assert.True(cuenta.Activo);
+
+        var cookie = ObtenerCookie(entrada, CookieSesion);
+        var formato = aplicacion.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get("AccesoReal").TicketDataFormat;
+        var referencia = Assert.Single(Assert.IsType<AuthenticationTicket>(formato.Unprotect(cookie.Value.ToString()))
+            .Principal.Claims);
+        Assert.Equal("tajamar:sesion", referencia.Type);
+        var sesionId = Guid.Parse(referencia.Value);
+        var validez = await db.Database.SqlQuery<int>($"""
+            SELECT [UsuarioId] AS [Value] FROM [SesionesAcceso]
+            WHERE [Id] = {sesionId} AND [RolAutorizado] = 2
+            """).SingleAsync();
+        Assert.Equal(cuenta.Id, validez);
+
+        var cola = await cliente.GetFromJsonAsync<JsonElement>(RutaAdminDenuncias);
+        Assert.Equal(denuncia.Id, Assert.Single(cola.GetProperty("denuncias").EnumerateArray()).GetProperty("id").GetInt32());
+        var ruta = $"{RutaAdminDenuncias}/{denuncia.Id}/resolucion";
+        await VerificarEstadoAsync(cliente.PutAsync(ruta, content: null), HttpStatusCode.BadRequest);
+        await VerificarEstadoAsync(EnviarConCsrfAsync(cliente, HttpMethod.Put, ruta: ruta), HttpStatusCode.OK);
+        var detalle = await cliente.GetFromJsonAsync<JsonElement>($"{RutaAdminDenuncias}/{denuncia.Id}");
+        Assert.Equal("Resuelta", detalle.GetProperty("estado").GetString());
+        Assert.Equal(EstadoDenuncia.Resuelta,
+            await db.Denuncias.Where(fila => fila.Id == denuncia.Id).Select(fila => fila.Estado).SingleAsync());
+
+        await VerificarEstadoAsync(EnviarConCsrfAsync(cliente, HttpMethod.Delete), HttpStatusCode.NoContent);
+        using var anterior = CrearCliente(aplicacion, cookies: false);
+        anterior.DefaultRequestHeaders.Add("Cookie", $"{cookie.Name}={cookie.Value}");
+        await VerificarEstadoAsync(anterior.GetAsync(RutaAdminDenuncias), HttpStatusCode.Unauthorized);
+        Assert.Equal(0, await ContarSesionesAsync());
+    }
+
+    [Fact]
+    public async Task DesactivarLaCuentaRevocaAmbasSesionesDeAdministrador()
+    {
+        var simulador = new SimuladorTajamar(IdExterno, "perfil-admin-sin-curso");
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, simulador);
+        using var primera = CrearCliente(aplicacion);
+        using var segunda = CrearCliente(aplicacion);
+        await VerificarEstadoAsync(EntrarAsync(primera), HttpStatusCode.NoContent);
+        await VerificarEstadoAsync(EntrarAsync(segunda), HttpStatusCode.NoContent);
+        await VerificarEstadoAsync(primera.GetAsync(RutaAdminDenuncias), HttpStatusCode.OK);
+        await VerificarEstadoAsync(segunda.GetAsync(RutaAdminDenuncias), HttpStatusCode.OK);
+
+        await using var db = baseTemporal.AbrirContexto();
+        var usuarioId = await db.UsuariosPrueba.Select(usuario => usuario.Id).SingleAsync();
+        var servidor = typeof(Program).Assembly;
+        var desactivar = servidor.GetType("Tajamar.Web.Acceso.AccesoReal", throwOnError: true)!
+            .GetMethod("DesactivarUsuarioAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var conexiones = aplicacion.Services.GetRequiredService(
+            servidor.GetType("Tajamar.Web.Acceso.ConexionesAcceso", throwOnError: true)!);
+        var resultado = (Task<bool>)desactivar.Invoke(null, [db, conexiones, usuarioId, null, CancellationToken.None])!;
+        Assert.True(await resultado);
+
+        await VerificarEstadoAsync(primera.GetAsync(RutaAdminDenuncias), HttpStatusCode.Unauthorized);
+        await VerificarEstadoAsync(segunda.GetAsync(RutaAdminDenuncias), HttpStatusCode.Unauthorized);
+        await VerificarEstadoAsync(EntrarAsync(primera), HttpStatusCode.Unauthorized);
+        Assert.False(await db.UsuariosPrueba.Select(usuario => usuario.Activo).SingleAsync());
+        Assert.Equal(0, await ContarSesionesAsync());
+    }
+
+    [Fact]
+    public async Task LaMigracionConservaLaSesionAnteriorConElRolOrdinario()
+    {
+        await using var anterior = await BaseSqlTemporal.CrearAsync();
+        await using var db = anterior.AbrirContexto();
+        await db.GetService<IMigrator>().MigrateAsync("20261214163552_VincularSuscripcionesPushASesion");
+        var pendiente = Assert.Single(await db.Database.GetPendingMigrationsAsync(),
+            id => id.EndsWith("_AnadirRolAutorizadoASesionesAcceso", StringComparison.Ordinal));
+        var sesionId = Guid.NewGuid();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO [UsuariosPrueba] ([Nombre], [Activo], [IdUsuarioTajamar])
+                VALUES (N'Cuenta anterior de prueba', 1, {IdExterno});
+            DECLARE @usuario int = SCOPE_IDENTITY();
+            INSERT INTO [SesionesAcceso] ([Id], [UsuarioId], [ExpiraEn])
+                VALUES ({sesionId}, @usuario, DATEADD(hour, 1, SYSDATETIMEOFFSET()));
+            INSERT INTO [SuscripcionesPush] ([UsuarioId], [Direccion], [CreadaEn], [SesionAccesoId])
+                VALUES (@usuario, N'https://fcm.googleapis.com/fcm/send/sesion-anterior-simulada',
+                    SYSDATETIMEOFFSET(), {sesionId});
+            """);
+        await db.Database.MigrateAsync();
+        Assert.Contains(pendiente, await db.Database.GetAppliedMigrationsAsync());
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        var rol = await db.Database.SqlQuery<byte>($"""
+            SELECT [RolAutorizado] AS [Value] FROM [SesionesAcceso] WHERE [Id] = {sesionId}
+            """).SingleAsync();
+        Assert.Equal((byte)0, rol);
+        Assert.Equal(sesionId, (await db.SuscripcionesPush.SingleAsync()).SesionAccesoId);
+
+        var simulador = new SimuladorTajamar(IdExterno);
+        await using var aplicacion = new AplicacionPruebas(anterior.CadenaConexion, simulador);
+        using var cliente = CrearCliente(aplicacion, cookies: false);
+        const string esquema = "AccesoReal";
+        var formato = aplicacion.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(esquema).TicketDataFormat;
+        var identidad = new ClaimsIdentity([new Claim("tajamar:sesion", sesionId.ToString("D"))], esquema);
+        var propiedades = new AuthenticationProperties { ExpiresUtc = DateTimeOffset.UtcNow.AddHours(1) };
+        var cookie = formato.Protect(new AuthenticationTicket(new ClaimsPrincipal(identidad), propiedades, esquema));
+        cliente.DefaultRequestHeaders.Add("Cookie", $"{CookieSesion}={cookie}");
+        await VerificarEstadoAsync(cliente.GetAsync("/api/eventos"), HttpStatusCode.OK);
+        await VerificarEstadoAsync(cliente.GetAsync(RutaAdminDenuncias), HttpStatusCode.Forbidden);
+        Assert.Equal(0, simulador.Llamadas);
+    }
+
+
     [Fact]
     public async Task ReemplazaLaSesionAnteriorYRechazaUnaSesionCaducadaEnSql()
     {
@@ -420,9 +577,9 @@ public sealed class AccesoRealTests : IAsyncLifetime
         await EnviarConCsrfAsync(cliente, HttpMethod.Post, CrearCredenciales());
 
     private static async Task<HttpResponseMessage> EnviarConCsrfAsync(
-        HttpClient cliente, HttpMethod metodo, HttpContent? contenido = null)
+        HttpClient cliente, HttpMethod metodo, HttpContent? contenido = null, string ruta = RutaSesion)
     {
-        using var peticion = new HttpRequestMessage(metodo, RutaSesion) { Content = contenido };
+        using var peticion = new HttpRequestMessage(metodo, ruta) { Content = contenido };
         var csrf = Assert.IsType<RespuestaCsrf>(await cliente.GetFromJsonAsync<RespuestaCsrf>(RutaCsrf));
         peticion.Headers.Add(CabeceraCsrf, csrf.Token);
         return await cliente.SendAsync(peticion);
@@ -476,6 +633,11 @@ public sealed class AccesoRealTests : IAsyncLifetime
                     "timeout" => throw new TaskCanceledException("Espera agotada simulada"),
                     "token-ausente" => Json("{}"),
                     "token-invalido" => Json("""{"response":"token con espacios"}"""),
+                    "alumno" =>
+                        Json(JsonSerializer.Serialize(new { response = TokenSimulado, idrole = 7, role = "ALUMNO" })),
+                    "rol-solo-login" or "rol-contradictorio" or "rol-nombre-distinto" or "rol-codigo-no-numerico"
+                        or "perfil-admin-sin-curso" or "perfil-admin-inactivo" =>
+                        Json(JsonSerializer.Serialize(new { response = TokenSimulado, idrole = 3, role = "ADMINISTRADOR" })),
                     _ => Json(JsonSerializer.Serialize(new { response = TokenSimulado, role = "Administrador" }))
                 };
             }
@@ -492,6 +654,38 @@ public sealed class AccesoRealTests : IAsyncLifetime
                 "estado-ausente" => Json("""{"usuario":{"idUsuario":820}}"""),
                 "token-rechazado" => new(HttpStatusCode.Forbidden),
                 "token-caducado" => new(HttpStatusCode.Unauthorized),
+                "alumno" =>
+                    Json(JsonSerializer.Serialize(new
+                    {
+                        usuario = new { idUsuario = idExterno, estadoUsuario = true, idRole = 7, role = "ALUMNO" }
+                    })),
+                "rol-nombre-distinto" =>
+                    Json(JsonSerializer.Serialize(new
+                    {
+                        usuario = new { idUsuario = idExterno, estadoUsuario = true, idRole = 3, role = "ALUMNO" }
+                    })),
+                "rol-codigo-no-numerico" =>
+                    Json(JsonSerializer.Serialize(new
+                    {
+                        usuario = new { idUsuario = idExterno, estadoUsuario = true, idRole = "3", role = "ADMINISTRADOR" }
+                    })),
+                "perfil-admin-sin-curso" or "perfil-admin-inactivo" or "rol-solo-perfil" =>
+                    Json(JsonSerializer.Serialize(new
+                    {
+                        usuario = new
+                        {
+                            idUsuario = idExterno, estadoUsuario = escenario != "perfil-admin-inactivo", nombre = "Cuenta de prueba",
+                            idRole = 3, role = "ADMINISTRADOR", idCurso = 0, idCursoUsuario = 0
+                        },
+                        charlas = Array.Empty<object>()
+                    })),
+                "rol-solo-login" =>
+                    Json(JsonSerializer.Serialize(new { usuario = new { idUsuario = idExterno, estadoUsuario = true } })),
+                "rol-contradictorio" =>
+                    Json(JsonSerializer.Serialize(new
+                    {
+                        usuario = new { idUsuario = idExterno, estadoUsuario = true, idRole = 1, role = "ADMINISTRADOR" }
+                    })),
                 _ => Json(JsonSerializer.Serialize(new
                 {
                     usuario = new
