@@ -20,7 +20,8 @@ Leer primero la especificación y el plan técnico. Cada tarea de código comien
 - [ ] T011 **Bloqueo entre usuarios.** Reglas, avisos y persistencia comprobados en la rama local con el esquema aprobado por Adriana. Pendiente de revisión humana. [Comprobaciones de T011](#comprobaciones-de-t011).
 - [x] T012 **Administración de denuncias.** Fusionada en `dev` en `d5b34dc`. [PR #39](https://github.com/Gabriel6966/TajamarProyect/pull/39) · [Comprobaciones de T012](#comprobaciones-de-t012).
 
-- [ ] T013 **Panel de moderación.** Implementación local y recorrido de administración comprobados. Pendiente de revisión humana y de acordar el acceso desde la navegación móvil. [Comprobaciones de T013](#comprobaciones-de-t013).
+- [ ] T013 **Panel de moderación.** Integrada en `dev` en `8f6f6ee`. Queda acordar el acceso desde la navegación móvil. [PR #40](https://github.com/Gabriel6966/TajamarProyect/pull/40) · [Comprobaciones de T013](#comprobaciones-de-t013).
+- [ ] T014 **Verificación del bloque 002.** Comprobación integrada de denuncias y regresiones superada sobre `220b789`. Propuesta de cierre del alcance técnico pendiente de revisión humana. [Evidencia de T014](verificacion-t014.md#verificación-integrada-tras-t013).
 
 ## Tareas y evidencias previstas
 
@@ -188,6 +189,6 @@ La tabla recoge la evidencia documental disponible y las pruebas previstas para 
 
 ## Relevo
 
-- **Último avance.** Panel real de denuncias de T013 en la rama local `codex/002-t013-panel-moderacion`. [Evidencia de T013](#comprobaciones-de-t013).
-- **Siguiente paso.** Revisar el panel de T013 con Gabriel y David y acordar la entrada desde la navegación móvil. T014 sigue su proceso de validación tras integrar T013.
+- **Último avance.** T014 verificó en Chrome el recorrido de denuncia desde el chat, revisión y resolución en el panel, persistencia al recargar y revocación de la sesión. La suite pasó 225 de 225 pruebas y EF Core confirmó la concordancia del modelo. [Ejecución integrada](verificacion-t014.md#verificación-integrada-tras-t013).
+- **Siguiente paso.** Revisar la evidencia y acordar el cierre de T014 para el alcance aprobado. El bloque 002 conserva los acuerdos pendientes de D05 y de navegación. [Propuesta de cierre](verificacion-t014.md#propuesta-de-cierre-de-t014).
 - **Pendientes posteriores.** Coordinar T006 con David. T007 cubre las conexiones abiertas y T012 la operación administrativa real. El acuerdo de las 24 horas sigue en su trabajo separado.
