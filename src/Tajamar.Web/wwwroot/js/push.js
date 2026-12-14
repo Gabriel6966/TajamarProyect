@@ -2,7 +2,9 @@
 import { peticion } from "./sesion.js";
 
 const $ = id => document.getElementById(id);
-const disponible = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const disponible = window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window &&
+  "Notification" in window;
+const permisoBloqueado = "El navegador tiene bloqueadas las notificaciones de esta web.";
 
 const bytes = texto => Uint8Array.from(
   atob(texto.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -20,9 +22,19 @@ function estado(activo, mensaje) {
   $("push-quitar").hidden = !activo;
 }
 
+function mientrasSolicita(enCurso) {
+  $("push-activar").disabled = enCurso || Notification.permission === "denied";
+  $("push-quitar").disabled = enCurso;
+}
+
 export async function pintarPush() {
   if (!disponible) return;
   $("push").hidden = false;
+  if (Notification.permission === "denied") {
+    estado(false, permisoBloqueado);
+    mientrasSolicita(false);
+    return;
+  }
   const actual = await suscripcion();
   const activo = actual
     ? (await peticion("/api/push/estado", { method: "POST", body: { direccion: actual.endpoint } })).activo
@@ -31,25 +43,31 @@ export async function pintarPush() {
 }
 
 $("push-activar").addEventListener("click", async () => {
+  mientrasSolicita(true);
   try {
     if (await Notification.requestPermission() !== "granted") {
-      estado(false, "El navegador tiene bloqueadas las notificaciones de esta web.");
+      estado(false, permisoBloqueado);
       return;
     }
 
     const { clave } = await peticion("/api/push");
     const registro = await navigator.serviceWorker.ready;
-    const nueva = await registro.pushManager.subscribe({
+    const nueva = await registro.pushManager.getSubscription() ?? await registro.pushManager.subscribe({
       userVisibleOnly: true, applicationServerKey: bytes(clave)
     });
-    await peticion("/api/push", { method: "POST", body: { direccion: nueva.endpoint } });
+    await peticion("/api/push", {
+      method: "POST", body: { direccion: nueva.endpoint, claves: nueva.toJSON().keys }
+    });
     estado(true);
-  } catch (error) {
-    estado(false, `No se pudieron activar: ${error.message}`);
+  } catch {
+    estado(false, "No se pudieron activar las notificaciones en este dispositivo.");
+  } finally {
+    mientrasSolicita(false);
   }
 });
 
 $("push-quitar").addEventListener("click", async () => {
+  mientrasSolicita(true);
   try {
     const actual = await suscripcion();
     if (actual) {
@@ -57,7 +75,9 @@ $("push-quitar").addEventListener("click", async () => {
       await actual.unsubscribe();
     }
     estado(false);
-  } catch (error) {
-    estado(true, error.message);
+  } catch {
+    estado(true, "No se pudieron desactivar las notificaciones. Vuelve a intentarlo.");
+  } finally {
+    mientrasSolicita(false);
   }
 });

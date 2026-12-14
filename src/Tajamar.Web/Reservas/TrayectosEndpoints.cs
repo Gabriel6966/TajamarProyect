@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Moderacion;
 
 namespace Tajamar.Web.Reservas;
 
@@ -136,7 +137,8 @@ internal static class TrayectosEndpoints
     }
 
     internal static async Task<IResult> ConsultarAsync(
-        int trayectoId, ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
+        int trayectoId, ClaimsPrincipal usuario, HttpContext http, TajamarDbContext db, RegistroBloqueos registro,
+        CancellationToken cancellationToken)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         var confirmadas = db.ReservasConfirmadas.Where(s => s.TrayectoId == trayectoId);
@@ -209,6 +211,30 @@ internal static class TrayectosEndpoints
             parada.Estado
         });
 
+        object? avisoBloqueos = null;
+        if (!trayecto.EsConductor && trayecto.Publicado && !trayecto.Cancelado && trayecto.Salida > DateTimeOffset.UtcNow)
+        {
+            var estado = await db.Solicitudes.Where(s => s.TrayectoId == trayectoId && s.ViajeroId == usuarioId &&
+                    (s.Estado == EstadoSolicitud.Aceptada || s.Estado == EstadoSolicitud.Pendiente))
+                .Select(s => (EstadoSolicitud?)s.Estado).SingleOrDefaultAsync(cancellationToken);
+            var yaSolicito = estado == EstadoSolicitud.Pendiente;
+            if (estado != EstadoSolicitud.Aceptada && (yaSolicito || (trayecto.PlazasLibres > 0 && trayecto.ConductorActivo)))
+            {
+                var coincidencias = await ReglasBloqueo.CoincidenciasPropiasAsync(registro, db, usuarioId, trayectoId,
+                    yaSolicito, cancellationToken);
+                if (coincidencias.Length > 0)
+                {
+                    http.Response.Headers.CacheControl = "no-store";
+                    avisoBloqueos = new
+                    {
+                        Cantidad = coincidencias.Length,
+                        ConfirmarEnDetalle = yaSolicito,
+                        Aviso = ReglasBloqueo.EmitirAviso(http, usuarioId, trayectoId, coincidencias)
+                    };
+                }
+            }
+        }
+
         return Results.Ok(new
         {
             trayecto.Id,
@@ -227,7 +253,8 @@ internal static class TrayectosEndpoints
             trayecto.DuracionEstimadaMinutos,
             trayecto.Cancelado,
             trayecto.GrupoId,
-            Paradas = paradasPublicas
+            Paradas = paradasPublicas,
+            AvisoBloqueos = avisoBloqueos
         });
     }
 }

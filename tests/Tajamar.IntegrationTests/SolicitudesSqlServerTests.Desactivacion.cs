@@ -143,8 +143,10 @@ public sealed partial class SolicitudesSqlServerTests
             DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
             CancellationToken cancellationToken = default)
         {
-            // La comprobación de actividad ya pasó y todavía no se ha guardado la solicitud.
-            if (command.Transaction is not null && command.CommandText.Contains("FROM [Solicitudes]", StringComparison.Ordinal))
+            // Pausa en la comprobación de una solicitud activa, tras bloquear las cuentas del trayecto.
+            if (command.Transaction is not null &&
+                command.CommandText.Contains("EXISTS (", StringComparison.Ordinal) &&
+                command.CommandText.Contains("FROM [Solicitudes]", StringComparison.Ordinal))
             {
                 alConsultar.TrySetResult();
                 await continuar.Task.WaitAsync(cancellationToken);

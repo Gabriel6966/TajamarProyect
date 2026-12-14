@@ -147,6 +147,17 @@ export async function conectarHubReservas({
 
   conexion.on("ReservaAfectadaPorDesactivacion", mostrarBajaDeViajero);
 
+  const avisosDeBloqueos = new Set();
+  conexion.on("ViajeroBloqueadoSeUne", aviso => {
+    if (cuentaDesactivada || !Number.isInteger(aviso?.id) || !Number.isInteger(aviso.trayectoId) ||
+        avisosDeBloqueos.has(aviso.id)) {
+      return;
+    }
+    avisosDeBloqueos.add(aviso.id);
+    mostrarAviso(document.getElementById("aviso-global"), "info",
+      `Un viajero al que has bloqueado se ha unido al trayecto #${aviso.trayectoId}.`);
+  });
+
   conexion.on("CuentaDesactivada", aviso => {
     cuentaDesactivada = true;
     const mensaje = typeof aviso?.mensaje === "string" && aviso.mensaje

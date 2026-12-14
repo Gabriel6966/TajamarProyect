@@ -157,9 +157,87 @@ function pintarAvisos(avisos) {
   $("avisos").hidden = !avisos.length;
 }
 
+const rutaAvisosTrayecto = "/api/avisos/trayectos";
+let cursorAvisosTrayecto = null;
+let consultaAvisosTrayecto = 0;
+
+function tarjetaAvisoTrayecto(aviso) {
+  const elemento = crear("li",
+    "rounded border border-warm-border bg-light-surface p-3 flex flex-col gap-2", "");
+  elemento.append(
+    crear("h3", "font-label text-label-lg", "Trayecto #" + aviso.trayectoId),
+    crear("p", "text-body-md", aviso.texto)
+  );
+
+  const estado = crear("p", "text-body-sm", fechaCorta(aviso.creadoEn) + (aviso.leido ? " · Leído" : " · Sin leer"));
+  elemento.append(estado);
+  if (!aviso.leido) {
+    const boton = crear("button",
+      "self-start px-4 py-2 rounded-full border border-light-primary text-light-on-primary font-label text-label-lg",
+      "Marcar como leído");
+    boton.type = "button";
+    boton.setAttribute("aria-label", "Marcar como leído el aviso del trayecto #" + aviso.trayectoId);
+    estado.tabIndex = -1;
+    boton.addEventListener("click", async () => {
+      boton.disabled = true;
+      $("avisos-trayecto-estado").textContent = "";
+      try {
+        await peticion(rutaAvisosTrayecto + "/" + aviso.id + "/leido", { method: "PUT" });
+        estado.textContent = fechaCorta(aviso.creadoEn) + " · Leído";
+        boton.remove();
+        if (estado.isConnected) estado.focus();
+      } catch {
+        if (boton.isConnected) {
+          $("avisos-trayecto-estado").textContent = "No se pudo marcar el aviso como leído.";
+          boton.disabled = false;
+        }
+      }
+    });
+    elemento.append(boton);
+  }
+  return elemento;
+}
+
+async function cargarAvisosTrayecto(anteriores = false) {
+  const numeroConsulta = ++consultaAvisosTrayecto;
+  const seccion = $("avisos-trayecto");
+  const lista = $("avisos-trayecto-lista");
+  const estado = $("avisos-trayecto-estado");
+  const boton = $("avisos-trayecto-anteriores");
+  boton.disabled = true;
+  try {
+    const pagina = await peticion(anteriores
+      ? rutaAvisosTrayecto + "?antesDeId=" + cursorAvisosTrayecto
+      : rutaAvisosTrayecto);
+    if (numeroConsulta !== consultaAvisosTrayecto) return;
+    if (!anteriores) lista.replaceChildren();
+    lista.append(...pagina.avisos.map(tarjetaAvisoTrayecto));
+    cursorAvisosTrayecto = pagina.siguienteCursorId ?? null;
+    boton.hidden = cursorAvisosTrayecto === null;
+    estado.textContent = lista.childElementCount ? "" : "Todavía no tienes avisos de trayectos.";
+    seccion.hidden = false;
+    if (!anteriores && window.location.hash === "#avisos-trayecto") {
+      $("avisos-trayecto-titulo").focus();
+    }
+  } catch (error) {
+    if (numeroConsulta !== consultaAvisosTrayecto) return;
+    if (error instanceof ErrorApi && [401, 403, 404].includes(error.status)) {
+      seccion.hidden = true;
+      cursorAvisosTrayecto = null;
+      lista.replaceChildren();
+      return;
+    }
+    seccion.hidden = false;
+    estado.textContent = "No se pudieron cargar los avisos de trayectos.";
+  } finally {
+    if (numeroConsulta === consultaAvisosTrayecto) boton.disabled = false;
+  }
+}
+
 async function cargar() {
   $("acceso").hidden = true;
   try {
+<<<<<<< HEAD
     const [eventos, avisos, hackatones] = await Promise.all([
       peticion("/api/eventos"),
       peticion("/api/eventos/avisos"),
@@ -168,6 +246,11 @@ async function cargar() {
     pintar(eventos);
     pintarHackatones(hackatones);
     pintarAvisos(avisos);
+=======
+    pintar(await peticion("/api/eventos"));
+    pintarAvisos(await peticion("/api/eventos/avisos"));
+    cargarAvisosTrayecto();
+>>>>>>> origin/dev
     await pintarTelegram();
     avisar("");
     // Sin esperar: el service worker puede tardar o no estar.
@@ -191,4 +274,12 @@ $("acceso").addEventListener("submit", async envio => {
   }
 });
 
+$("avisos-trayecto-anteriores").addEventListener("click", () => cargarAvisosTrayecto(true));
+
+navigator.serviceWorker?.addEventListener("message", evento => {
+  if (evento.data?.tipo === "avisos-trayecto") cargarAvisosTrayecto();
+});
+window.addEventListener("hashchange", () => {
+  if (window.location.hash === "#avisos-trayecto") cargarAvisosTrayecto();
+});
 await cargar();

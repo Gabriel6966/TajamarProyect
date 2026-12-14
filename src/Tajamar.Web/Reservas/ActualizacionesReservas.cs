@@ -1,15 +1,18 @@
 using System.Data;
 using System.Globalization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Notificaciones;
 
 namespace Tajamar.Web.Reservas;
 
 public sealed class ReservasHub : Hub { }
 
 internal sealed class ActualizacionesReservas(
-    IHubContext<ReservasHub> hub, TajamarDbContext db, ILogger<ActualizacionesReservas> logger)
+    IHubContext<ReservasHub> hub, TajamarDbContext db, PushServicio push,
+    IDataProtectionProvider proteccion, ILogger<ActualizacionesReservas> logger)
 {
     internal Task PublicarAceptacionAsync(Solicitud solicitud, int grupoId, IReadOnlyList<AvisoCierre> cierres) =>
         PublicarAsync(async () =>
@@ -39,6 +42,45 @@ internal sealed class ActualizacionesReservas(
 
             await Task.WhenAll(envios);
         });
+
+    internal Task PublicarViajeroBloqueadoAceptadoAsync(int solicitudId, int trayectoId,
+        IReadOnlyList<AvisoIncorporacionTrayecto> avisos) =>
+        PublicarAsync(async () =>
+        {
+            using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, plazo.Token);
+            var trayecto = await db.BloquearTrayectoAsync(trayectoId, plazo.Token);
+            if (trayecto is null || trayecto.Cancelado ||
+                !await db.ReservasConfirmadas.AnyAsync(s => s.Id == solicitudId && s.TrayectoId == trayectoId, plazo.Token))
+            {
+                return;
+            }
+
+            var destinatarios = avisos.Select(aviso => aviso.DestinatarioId).ToArray();
+            var activos = await (
+                from reserva in db.ReservasConfirmadas
+                join usuario in db.UsuariosPrueba on reserva.ViajeroId equals usuario.Id
+                where reserva.TrayectoId == trayectoId && usuario.Activo && destinatarios.Contains(usuario.Id)
+                select usuario.Id).ToHashSetAsync(plazo.Token);
+
+            await Task.WhenAll(avisos.Where(aviso => activos.Contains(aviso.DestinatarioId))
+                .Select(aviso => hub.Clients.User(Identificador(aviso.DestinatarioId)).SendAsync("ViajeroBloqueadoSeUne",
+                    new { aviso.Id, TrayectoId = trayectoId }, plazo.Token)));
+        });
+
+    internal async Task EnviarPushIncorporacionAsync(IReadOnlyList<AvisoIncorporacionTrayecto> avisos)
+    {
+        try
+        {
+            using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await push.EnviarIncorporacionesAsync(db, proteccion, avisos, plazo.Token);
+        }
+        catch (Exception error)
+        {
+            // La reserva y el aviso privado ya están guardados. El destino y las claves quedan fuera del log.
+            logger.LogWarning("No se pudo enviar un aviso de incorporación por Web Push ({Tipo}).", error.GetType().Name);
+        }
+    }
 
     internal Task PublicarTrayectoCanceladoAsync(int trayectoId, IReadOnlyCollection<int> destinatarios) =>
         PublicarAsync(async () =>

@@ -1,1 +1,207 @@
-<!-- Ficha y equipos. -->
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hackatones — TajaCar</title>
+  <link rel="icon" href="/img/icono-192.png" />
+  <link rel="apple-touch-icon" href="/img/icono-180.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#223A5E" />
+  <link rel="stylesheet" href="/css/stitch.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="font-headline text-headline-md tracking-tight text-on-sage-header shrink-0">TajaCar</a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Inicio</span>
+        </a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Calendario</span>
+        </a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Mi agenda</span>
+        </a>
+        <a href="/hackaton.html" aria-current="page" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          <span>Hackatones</span>
+        </a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Coche compartido</span>
+        </a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Chat</span>
+        </a>
+        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          <span>Admin</span>
+        </a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          <span class="font-label text-label-md">Mi cuenta</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span>Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1" class="flex-1 max-w-5xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
+    <a id="volver" href="/calendario.html" class="font-label text-label-lg text-light-primary hover:underline w-fit">← Volver al calendario</a>
+
+    <!-- Avisos y acceso de prueba -->
+    <p id="aviso" role="status" hidden class="rounded border border-warm-border bg-warm-cream p-3 text-body-md"></p>
+    <form id="acceso" hidden class="flex flex-wrap items-center gap-3">
+      <label for="acceso-usuario" class="font-label text-label-lg">Usuario de prueba</label>
+      <input id="acceso-usuario" type="number" min="1" value="1" required class="rounded border border-light-outline-variant px-3 py-2 w-40">
+      <button type="submit" class="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Entrar</button>
+    </form>
+
+    <!-- Listado de hackatones -->
+    <section id="panel-lista" hidden class="flex flex-col gap-4">
+      <div class="flex flex-col gap-2">
+        <h1 class="font-headline text-headline-lg text-light-on-surface">Hackatones</h1>
+        <p class="text-body-lg text-light-on-surface-variant">Consulta los hackatones publicados, busca equipo y apúntate.</p>
+      </div>
+      <div id="lista-hackatones" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- Ficha del hackatón -->
+    <section id="panel-ficha" hidden class="flex flex-col gap-6">
+      <article class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream p-6 md:p-8 flex flex-col gap-6">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div class="flex flex-col gap-2">
+            <span id="ficha-estado" class="px-3 py-1 rounded-full bg-coral-accent text-on-coral-accent font-label text-label-sm w-fit"></span>
+            <h1 id="ficha-nombre" class="font-headline text-headline-lg text-on-warm-cream"></h1>
+            <p id="ficha-descripcion" class="text-body-md text-on-warm-cream max-w-prose"></p>
+          </div>
+          <a id="ficha-evento" class="shrink-0 px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90 w-fit">Ver ficha del evento ↗</a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-warm-border">
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Fecha</span><span id="ficha-fecha" class="font-label text-label-lg"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Hora</span><span id="ficha-hora" class="font-label text-label-lg tabular-nums"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Ubicación</span><span id="ficha-direccion" class="font-label text-label-lg"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Plazas libres</span><span id="ficha-plazas" class="font-label text-label-lg tabular-nums"></span></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-warm-border">
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Inscripción hasta</span><span id="ficha-limite" class="font-label text-label-lg"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Tamaño de equipo</span><span id="ficha-tamano" class="font-label text-label-lg tabular-nums"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Aforo total</span><span id="ficha-aforo" class="font-label text-label-lg tabular-nums"></span></div>
+          <div><span class="block font-label text-label-sm text-light-on-surface-variant">Equipos</span><span id="ficha-equipos" class="font-label text-label-lg tabular-nums"></span></div>
+        </div>
+
+        <a id="ficha-web" hidden target="_blank" rel="noopener noreferrer" class="font-label text-label-lg text-light-primary hover:underline w-fit">Web del evento ↗</a>
+      </article>
+
+      <!-- Mi participación -->
+      <section id="panel-participacion" hidden class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-5 flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm text-light-on-surface">Mi participación</h2>
+        <p id="participacion-equipo" class="text-body-md text-light-on-surface"></p>
+        <ul id="participacion-solicitudes" class="flex flex-col gap-2"></ul>
+        <div class="flex flex-wrap gap-3">
+          <button id="btn-salir-equipo" type="button" hidden class="px-4 py-2 rounded border border-light-error text-light-tertiary font-label text-label-lg">Abandonar equipo</button>
+        </div>
+      </section>
+
+      <!-- Panel del capitán -->
+      <section id="panel-capitan" hidden class="rounded-md border border-coral-accent bg-warm-sand/60 p-5 flex flex-col gap-3">
+        <h2 class="font-headline text-headline-sm text-on-warm-cream">Solicitudes pendientes de mi equipo</h2>
+        <p id="capitan-vacio" hidden class="text-body-md text-light-on-surface-variant">Nadie ha solicitado unirse todavía.</p>
+        <ul id="lista-solicitudes" class="flex flex-col gap-2"></ul>
+      </section>
+
+      <!-- Crear equipo -->
+      <section id="panel-crear" hidden class="rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Crear un equipo</h2>
+        <p class="text-body-md text-light-on-surface-variant">Al crear el equipo pasas a ser su capitán y ocupas una plaza.</p>
+        <form id="form-equipo" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label class="flex flex-col gap-1.5 md:col-span-2">
+            <span class="font-label text-label-md">Nombre</span>
+            <input name="nombre" type="text" required maxlength="120" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+          </label>
+          <label class="flex flex-col gap-1.5 md:col-span-2">
+            <span class="font-label text-label-md">Descripción</span>
+            <textarea name="descripcion" rows="3" maxlength="2000" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md"></textarea>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md">Capacidad</span>
+            <input name="capacidad" type="number" min="1" required class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md">Habilidades que buscáis</span>
+            <input name="habilidades" type="text" placeholder="frontend, diseño" class="rounded border border-light-outline-variant px-3.5 py-2.5 text-body-md">
+          </label>
+          <div class="md:col-span-2 flex justify-end pt-2">
+            <button id="form-equipo-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Crear equipo</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Buscar equipos -->
+      <section class="rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-4">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <h2 class="font-headline text-headline-md text-light-on-surface">Equipos con plazas</h2>
+          <form id="form-filtro" class="flex flex-wrap items-end gap-3">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md">Habilidad</span>
+              <input name="habilidad" type="text" placeholder="frontend" class="rounded border border-light-outline-variant px-3.5 py-2 text-body-md w-48">
+            </label>
+            <button type="submit" class="px-4 py-2 rounded bg-navy-ink text-on-navy-ink font-label text-label-lg hover:opacity-90">Buscar</button>
+          </form>
+        </div>
+        <p id="equipos-vacio" hidden class="text-body-md text-light-on-surface-variant">No hay equipos que coincidan con la búsqueda.</p>
+        <div id="lista-equipos" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- Resultados -->
+      <section id="panel-resultados" hidden class="rounded-md border border-light-outline-variant bg-light-surface p-6 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Clasificación</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-body-md">
+            <thead>
+              <tr class="border-b border-light-outline-variant text-light-on-surface-variant font-label text-label-md">
+                <th class="py-2 pr-3">Posición</th>
+                <th class="py-2 pr-3">Equipo</th>
+                <th class="py-2 pr-3">Puntuación</th>
+                <th class="py-2 pr-3">Mención</th>
+                <th class="py-2">Integrantes</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-resultados"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Publicar resultados (solo organizador) -->
+      <section id="panel-publicar-resultados" hidden class="rounded-md border border-coral-accent bg-warm-sand/60 p-6 flex flex-col gap-4">
+        <div class="flex flex-col gap-1">
+          <h2 class="font-headline text-headline-md text-on-warm-cream">Publicar clasificación final</h2>
+          <p class="text-body-md text-light-on-surface-variant">Al publicar los resultados, el hackatón pasa a finalizado y se cierran todos los cambios en los equipos.</p>
+        </div>
+        <form id="form-resultados" class="flex flex-col gap-4">
+          <div id="lista-equipos-resultados" class="flex flex-col gap-3"></div>
+          <div class="flex justify-end">
+            <button id="form-resultados-enviar" type="submit" class="px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">Cerrar hackatón y publicar</button>
+          </div>
+        </form>
+      </section>
+    </section>
+  </main>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+    <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Inicio</span></a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Calendario</span></a>
+    <a href="/hackaton.html" aria-current="page" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="font-label text-label-sm">Hackatones</span></a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Coche</span></a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Agenda</span></a>
+  </nav>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script type="module" src="/js/hackaton.js"></script>
+  <script type="module" src="/js/pwa.js"></script>
+</body></html>

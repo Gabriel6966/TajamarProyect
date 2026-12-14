@@ -5,6 +5,7 @@ import {
   cancelarTrayecto,
   consultarAvisosCierres,
   consultarTrayecto,
+  consentirBloqueosEnTrayecto,
   crearSolicitud,
   obtenerSesion,
   proponerParada,
@@ -265,12 +266,56 @@ function renderizarDetalleTrayecto(detalle) {
   const acciones = document.createElement("div");
   acciones.className = "acciones";
 
-  if (!esConductor && !detalle.cancelado) {
+  const avisoBloqueos = detalle.avisoBloqueos;
+  const avisoViaje = avisoBloqueos?.cantidad > 0 ? document.createElement("div") : null;
+  let aceptarAviso = null;
+  if (avisoViaje) {
+    avisoViaje.className = "aviso aviso-info pila";
+    const cantidad = avisoBloqueos.cantidad;
+    const aviso = crearElementoTexto("p", cantidad === 1
+      ? "Hay una persona vinculada a este trayecto a la que has bloqueado."
+      : `Hay ${cantidad} personas vinculadas a este trayecto a las que has bloqueado.`, "texto-suave");
+    aviso.id = "aviso-bloqueos-trayecto";
+    const etiqueta = document.createElement("label");
+    aceptarAviso = document.createElement("input");
+    aceptarAviso.type = "checkbox";
+    aceptarAviso.setAttribute("aria-describedby", aviso.id);
+    etiqueta.append(aceptarAviso, " Acepto compartir este trayecto");
+    avisoViaje.append(aviso, etiqueta);
+  }
+
+  if (avisoViaje && avisoBloqueos.confirmarEnDetalle) {
+    const btnConsentir = crearElementoTexto("button", "Confirmar consentimiento", "boton");
+    btnConsentir.type = "button";
+    btnConsentir.disabled = true;
+    aceptarAviso.addEventListener("change", () => { btnConsentir.disabled = !aceptarAviso.checked; });
+    btnConsentir.addEventListener("click", async () => {
+      if (!aceptarAviso.checked) return;
+      btnConsentir.disabled = true;
+      try {
+        await consentirBloqueosEnTrayecto(detalle.id, avisoBloqueos.aviso);
+        await cargarDetalleTrayecto(detalle.id);
+        mostrarAviso(avisoGlobal, "ok", "Has consentido compartir este trayecto.");
+      } catch (error) {
+        if (error.status === 409) await cargarDetalleTrayecto(detalle.id);
+        mostrarAviso(avisoGlobal, "error", error.message);
+      } finally {
+        btnConsentir.disabled = !aceptarAviso.checked;
+      }
+    });
+    avisoViaje.appendChild(btnConsentir);
+  }
+
+  if (!esConductor && !detalle.cancelado && !avisoBloqueos?.confirmarEnDetalle) {
     const btnSolicitar = crearElementoTexto("button", "Solicitar plaza", "boton boton-verde");
     btnSolicitar.type = "button";
+    btnSolicitar.disabled = Boolean(aceptarAviso);
+    aceptarAviso?.addEventListener("change", () => { btnSolicitar.disabled = !aceptarAviso.checked; });
     btnSolicitar.addEventListener("click", async () => {
+      if (aceptarAviso && !aceptarAviso.checked) return;
+      btnSolicitar.disabled = true;
       try {
-        const res = await crearSolicitud(detalle.id);
+        const res = await crearSolicitud(detalle.id, avisoBloqueos?.aviso);
         registrarSolicitudEnSesion({
           trayectoId: detalle.id,
           solicitudId: res.solicitudId,
@@ -284,7 +329,10 @@ function renderizarDetalleTrayecto(detalle) {
         );
         await cargarDetalleTrayecto(detalle.id);
       } catch (error) {
+        if (error.status === 409 && aceptarAviso) await cargarDetalleTrayecto(detalle.id);
         mostrarAviso(avisoGlobal, "error", error.message);
+      } finally {
+        btnSolicitar.disabled = Boolean(aceptarAviso && !aceptarAviso.checked);
       }
     });
     acciones.appendChild(btnSolicitar);
@@ -325,7 +373,9 @@ function renderizarDetalleTrayecto(detalle) {
   enlaceChat.href = `/chat.html?trayectoId=${detalle.id}`;
   acciones.appendChild(enlaceChat);
 
-  detalleContenidoEl.append(cabecera, resumen, coords, acciones);
+  detalleContenidoEl.append(cabecera, resumen, coords);
+  if (avisoViaje) detalleContenidoEl.appendChild(avisoViaje);
+  detalleContenidoEl.appendChild(acciones);
 
   // Paradas registradas visibles según permiso del usuario.
   const tituloParadas = crearElementoTexto("h4", "Paradas del trayecto");

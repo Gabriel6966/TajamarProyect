@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Moderacion;
 
 namespace Tajamar.Web.Reservas;
 
@@ -12,6 +13,7 @@ internal static class ParadasEndpoints
         int solicitudId,
         NuevaParada propuesta,
         ClaimsPrincipal usuario,
+        RegistroBloqueos registro,
         TajamarDbContext db,
         CancellationToken cancellationToken)
     {
@@ -67,6 +69,13 @@ internal static class ParadasEndpoints
             return Results.Conflict(new { Mensaje = "Este trayecto no admite paradas." });
         }
 
+        if (solicitud.Estado == EstadoSolicitud.Pendiente &&
+            await ReglasBloqueo.ComprobarParadaPendienteAsync(registro, db, usuarioId, trayecto.ConductorId,
+                cancellationToken) is { } conflicto)
+        {
+            return conflicto;
+        }
+
         var parada = new Parada
         {
             TrayectoId = trayectoId,
@@ -90,6 +99,7 @@ internal static class ParadasEndpoints
         int trayectoId,
         int paradaId,
         ClaimsPrincipal usuario,
+        RegistroBloqueos registro,
         TajamarDbContext db,
         RutasServicio rutas,
         ActualizacionesReservas actualizaciones,
@@ -102,7 +112,8 @@ internal static class ParadasEndpoints
             db,
             rutas,
             actualizaciones,
-            cancellationToken);
+            cancellationToken,
+            registro);
 
     internal static Task<IResult> RechazarAsync(
         int trayectoId,
@@ -130,7 +141,8 @@ internal static class ParadasEndpoints
         TajamarDbContext db,
         RutasServicio rutas,
         ActualizacionesReservas actualizaciones,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        RegistroBloqueos? registro = null)
     {
         var snapshot = await (
                 from propuesta in db.Paradas.AsNoTracking()
@@ -144,6 +156,7 @@ internal static class ParadasEndpoints
                     propuesta.Longitud,
                     propuesta.Estado,
                     solicitud.Estado,
+                    solicitud.ViajeroId,
                     viaje.ConductorId,
                     viaje.Publicado,
                     viaje.Cancelado,
@@ -178,6 +191,12 @@ internal static class ParadasEndpoints
             snapshot.Salida <= DateTimeOffset.UtcNow)
         {
             return Results.Conflict(new { Mensaje = "La propuesta o el trayecto ya no están activos." });
+        }
+
+        if (snapshot.SolicitudEstado == EstadoSolicitud.Pendiente && registro is not null &&
+            await ReglasBloqueo.HayBloqueoAsync(registro, snapshot.ConductorId, snapshot.ViajeroId, cancellationToken))
+        {
+            return ReglasBloqueo.InteraccionNoDisponible();
         }
 
         var paradasAceptadas = await db.Paradas
@@ -235,6 +254,13 @@ internal static class ParadasEndpoints
             trayecto.Salida <= DateTimeOffset.UtcNow)
         {
             return Results.Conflict(new { Mensaje = "La propuesta o el trayecto ya no están activos." });
+        }
+
+        if (solicitudParada.Estado == EstadoSolicitud.Pendiente && registro is not null &&
+            await ReglasBloqueo.ComprobarParadaPendienteAsync(registro, db, trayecto.ConductorId, solicitudParada.ViajeroId,
+                cancellationToken) is { } conflicto)
+        {
+            return conflicto;
         }
 
         var paradasAceptadasAhora = await db.Paradas
@@ -369,6 +395,7 @@ internal static class ParadasEndpoints
         decimal ParadaLongitud,
         EstadoParada Estado,
         EstadoSolicitud SolicitudEstado,
+        int ViajeroId,
         int ConductorId,
         bool Publicado,
         bool Cancelado,
