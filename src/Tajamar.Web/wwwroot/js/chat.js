@@ -40,6 +40,13 @@ const btnEnviarMensaje = document.getElementById("btn-enviar-mensaje");
 const inputConversacionId = document.getElementById("input-conversacion-id");
 const listaSolicitudesEl = document.getElementById("lista-solicitudes");
 const listaAvisosEl = document.getElementById("lista-avisos");
+const dialogoDenuncia = document.getElementById("dialogo-denuncia");
+const formDenuncia = document.getElementById("form-denuncia");
+const categoriaDenuncia = document.getElementById("categoria-denuncia");
+const campoComentarioDenuncia = document.getElementById("campo-comentario-denuncia");
+const comentarioDenuncia = document.getElementById("comentario-denuncia");
+const enviarDenuncia = document.getElementById("enviar-denuncia");
+const errorDenuncia = document.getElementById("error-denuncia");
 
 let conversacionActivaId = null;
 let estadoConversacion = null;
@@ -48,6 +55,7 @@ let conexionHub = null;
 let modoChat;
 let sesionReal;
 let cuentaDesactivada = false;
+let denunciaActiva = null;
 
 function sesionDelChat() {
   return modoChat === "piloto" ? obtenerSesion() : sesionReal;
@@ -70,6 +78,7 @@ function leerConversacion(conversacionId, opciones) {
 }
 
 function perderAcceso() {
+  if (dialogoDenuncia.open) dialogoDenuncia.close();
   sesionReal = null;
   conversacionActivaId = null;
   estadoConversacion = null;
@@ -157,6 +166,14 @@ function renderizarMensajes() {
       "mensaje-meta"
     );
     const cuerpo = crearElementoTexto("div", msg.texto);
+    if (sesion && !propio) {
+      cuerpo.id = `mensaje-chat-${msg.id}`;
+      const denunciar = crearElementoTexto("button", "Denunciar", "denunciar-mensaje");
+      denunciar.type = "button";
+      denunciar.setAttribute("aria-describedby", cuerpo.id);
+      denunciar.addEventListener("click", () => abrirDenuncia(msg.id, denunciar));
+      meta.appendChild(denunciar);
+    }
     burbuja.append(meta, cuerpo);
     listaMensajesEl.appendChild(burbuja);
   }
@@ -493,6 +510,98 @@ btnRecargarChat.addEventListener("click", async () => {
 
 inputMensaje.addEventListener("input", actualizarContador);
 
+function actualizarComentarioDenuncia() {
+  const esOtro = categoriaDenuncia.value === "otro";
+  campoComentarioDenuncia.hidden = !esOtro;
+  comentarioDenuncia.disabled = !esOtro;
+  comentarioDenuncia.required = esOtro;
+  comentarioDenuncia.removeAttribute("aria-invalid");
+  if (!esOtro) comentarioDenuncia.value = "";
+  mostrarAviso(errorDenuncia, "info", "");
+}
+
+function abrirDenuncia(mensajeId, activador) {
+  denunciaActiva = { mensajeId, activador };
+  enviarDenuncia.disabled = false;
+  enviarDenuncia.textContent = "Enviar denuncia";
+  formDenuncia.reset();
+  actualizarComentarioDenuncia();
+  dialogoDenuncia.showModal();
+  categoriaDenuncia.focus();
+}
+
+document.getElementById("cancelar-denuncia").addEventListener("click", () => dialogoDenuncia.close());
+categoriaDenuncia.addEventListener("change", actualizarComentarioDenuncia);
+comentarioDenuncia.addEventListener("input", () => {
+  comentarioDenuncia.removeAttribute("aria-invalid");
+  mostrarAviso(errorDenuncia, "info", "");
+});
+dialogoDenuncia.addEventListener("close", () => {
+  if (dialogoDenuncia.open) return;
+  const activador = denunciaActiva?.activador;
+  denunciaActiva = null;
+  formDenuncia.reset();
+  actualizarComentarioDenuncia();
+  const destino = activador?.isConnected ? activador : document.getElementById("titulo-conversacion");
+  destino.focus();
+});
+
+formDenuncia.addEventListener("submit", async evento => {
+  evento.preventDefault();
+  const actual = denunciaActiva;
+  if (!actual || !sesionDelChat() || enviarDenuncia.disabled) return;
+
+  const categoria = categoriaDenuncia.value;
+  const body = { mensajeId: actual.mensajeId, categoria };
+  if (categoria === "otro") {
+    const comentario = comentarioDenuncia.value.trim();
+    if (comentario.length < 10 || comentario.length > comentarioDenuncia.maxLength) {
+      comentarioDenuncia.setAttribute("aria-invalid", "true");
+      mostrarAviso(errorDenuncia, "error", "El comentario debe tener entre 10 y 500 caracteres.");
+      comentarioDenuncia.focus();
+      return;
+    }
+    body.comentario = comentario;
+  }
+
+  mostrarAviso(errorDenuncia, "info", "");
+  enviarDenuncia.disabled = true;
+  enviarDenuncia.textContent = "Enviando…";
+
+  try {
+    let resultado;
+    if (modoChat === "real") {
+      const { token } = await solicitarChatReal("/api/acceso/csrf");
+      if (!dialogoDenuncia.open || denunciaActiva !== actual || !sesionDelChat()) return;
+      resultado = await solicitarChatReal("/api/denuncias", {
+        method: "POST", headers: { "X-CSRF-TOKEN": token }, body
+      });
+    } else {
+      resultado = await solicitarApi("/api/denuncias", { method: "POST", body });
+    }
+
+    if (!dialogoDenuncia.open || denunciaActiva !== actual) return;
+    if (resultado?.estado !== "Pendiente") throw new Error("No se pudo confirmar la denuncia.");
+    dialogoDenuncia.close();
+    mostrarAviso(avisoGlobal, "ok", "Denuncia registrada como Pendiente.");
+  } catch (error) {
+    if (!dialogoDenuncia.open || denunciaActiva !== actual) return;
+    if (error.status === 409) {
+      dialogoDenuncia.close();
+      mostrarAviso(avisoGlobal, "info", "Ya has denunciado este mensaje");
+    } else if (error.status === 401 && modoChat === "real") {
+      mostrarErrorChat(error);
+    } else {
+      mostrarAviso(errorDenuncia, "error", error.message);
+    }
+  } finally {
+    if (dialogoDenuncia.open && denunciaActiva === actual) {
+      enviarDenuncia.disabled = false;
+      enviarDenuncia.textContent = "Enviar denuncia";
+    }
+  }
+});
+
 document.getElementById("form-enviar-mensaje").addEventListener("submit", async evento => {
   evento.preventDefault();
   const id = conversacionActivaId;
@@ -592,6 +701,7 @@ async function iniciarPiloto(params, paramConv) {
     avisoElemento: avisoGlobal,
     alCambiarSesion: async sesion => {
       if (!sesion) {
+        if (dialogoDenuncia.open) dialogoDenuncia.close();
         estadoConversacion = null;
         mensajesActuales = [];
         renderizarMensajes();

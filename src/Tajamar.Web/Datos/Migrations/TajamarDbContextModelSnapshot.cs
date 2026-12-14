@@ -427,6 +427,45 @@ namespace Tajamar.Web.Datos.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Moderacion.Denuncia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<byte>("Categoria")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("CreadaEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DenuncianteId")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Estado")
+                        .HasColumnType("tinyint");
+
+                    b.Property<int>("MensajeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MensajeId");
+
+                    b.HasIndex("DenuncianteId", "MensajeId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Denuncias_DenuncianteId_MensajeId_Pendiente")
+                        .HasFilter("[Estado] = 0");
+
+                    b.ToTable("Denuncias");
+                });
+
             modelBuilder.Entity("Tajamar.Web.Notificaciones.SuscripcionPush", b =>
                 {
                     b.Property<int>("Id")
@@ -930,6 +969,21 @@ namespace Tajamar.Web.Datos.Migrations
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Moderacion.Denuncia", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("DenuncianteId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Tajamar.Web.Reservas.Mensaje", null)
+                        .WithMany()
+                        .HasForeignKey("MensajeId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

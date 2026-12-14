@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Eventos;
 using Tajamar.Web.Hackatones;
+using Tajamar.Web.Moderacion;
 using Tajamar.Web.Notificaciones;
 using Tajamar.Web.Reservas;
 
@@ -22,6 +23,7 @@ public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options)
     public DbSet<Conversacion> Conversaciones => Set<Conversacion>();
     public DbSet<MiembroConversacion> MiembrosConversacion => Set<MiembroConversacion>();
     public DbSet<Mensaje> Mensajes => Set<Mensaje>();
+    public DbSet<Denuncia> Denuncias => Set<Denuncia>();
     public DbSet<AvisoCierre> AvisosCierre => Set<AvisoCierre>();
     public DbSet<Hackaton> Hackatones => Set<Hackaton>();
     public DbSet<Equipo> Equipos => Set<Equipo>();
