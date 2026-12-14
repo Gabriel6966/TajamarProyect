@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#90b493">
+  <meta name="referrer" content="no-referrer">
+  <title>Administración y moderación · TajaCar</title>
+  <link rel="icon" href="/img/icono-192.png">
+  <link rel="stylesheet" href="/css/administracion.css">
+  <script type="module" src="/js/administracion.js"></script>
+</head>
+<body class="panel-administracion">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="barra-moderacion">
+    <div class="envoltura barra-contenido">
+      <a class="marca" href="/">TajaCar</a>
+      <button class="salir" id="salir" type="button">Salir</button>
+    </div>
+  </header>
+
+  <main class="envoltura contenido-moderacion" id="contenido" tabindex="-1">
+    <div class="cabecera-moderacion">
+      <div>
+        <h1>Administración y moderación</h1>
+        <p>Revisa las denuncias de mensajes de los chats de TajaCar.</p>
+      </div>
+    </div>
+
+    <p class="estado-operacion" id="estado-operacion" role="status" aria-atomic="true"></p>
+    <p class="error-operacion" id="error-operacion" role="alert"></p>
+    <div class="recuperacion" id="recuperacion" hidden>
+      <a href="/login.html" id="enlace-login">Iniciar sesión</a>
+      <a href="/">Volver al inicio</a>
+    </div>
+    <noscript><p>Activa JavaScript para consultar las denuncias.</p></noscript>
+
+    <div id="paneles">
+      <section class="bandejas" id="panel-denuncias" aria-label="Bandejas de denuncias">
+        <section class="bandeja bandeja-pendientes" aria-labelledby="titulo-pendientes">
+          <h2 id="titulo-pendientes" tabindex="-1">Pendientes de revisión</h2>
+          <p class="estado-vacio" id="carga-pendientes" role="status">Cargando denuncias pendientes…</p>
+          <ul class="lista-denuncias" id="denuncias-pendientes" role="list" aria-busy="true"></ul>
+          <p class="estado-vacio" id="pendientes-vacias" hidden>No hay denuncias pendientes.</p>
+          <button class="secundario" id="cargar-pendientes" type="button" hidden>Cargar más denuncias</button>
+        </section>
+
+        <section class="bandeja bandeja-resueltas" aria-labelledby="titulo-resueltas">
+          <h2 id="titulo-resueltas">Resueltas recientemente</h2>
+          <ul class="lista-denuncias" id="denuncias-resueltas" role="list"></ul>
+          <p class="estado-vacio" id="resueltas-vacias">Las resoluciones de esta vista aparecerán aquí.</p>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <template id="tarjeta-denuncia">
+    <li class="tarjeta-denuncia">
+      <div class="metadatos">
+        <span class="estado" data-estado></span>
+        <span class="fecha">Recibida <time></time></span>
+      </div>
+      <h3 data-categoria></h3>
+      <p class="referencia" data-referencia></p>
+      <div class="revision">
+        <button class="ver-denuncia" type="button" aria-expanded="false" data-ver>Ver mensaje denunciado</button>
+        <div data-detalle hidden>
+          <p class="estado-vacio" data-estado-detalle role="status"></p>
+          <dl class="detalle" data-informacion hidden>
+            <div>
+              <dt>Mensaje</dt>
+              <dd data-mensaje></dd>
+            </div>
+            <div data-comentario-contenedor hidden>
+              <dt>Comentario de la denuncia</dt>
+              <dd data-comentario></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+      <button class="resolver" type="button" data-resolver>Marcar resuelta</button>
+      <p class="error-operacion" data-error role="alert"></p>
+    </li>
+  </template>
+</body>
+</html>

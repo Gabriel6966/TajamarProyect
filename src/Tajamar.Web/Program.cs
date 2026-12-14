@@ -96,6 +96,7 @@ app.MapHealthChecks("/health");
 if (accesoReal)
 {
     AccesoEndpoints.Mapear(app);
+    PanelModeracionEndpoints.Mapear(app);
 }
 
 if (pilotoLocal)
