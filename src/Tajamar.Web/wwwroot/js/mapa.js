@@ -12,7 +12,8 @@ import {
   publicarTrayecto,
   rechazarParada,
   registrarConversacionEnSesion,
-  registrarSolicitudEnSesion
+  registrarSolicitudEnSesion,
+  solicitarApi
 } from "./api.js";
 import "./sesion.js";
 import {
@@ -37,6 +38,12 @@ let capaDetalle = null;
 let trayectoSeleccionadoId = null;
 let ultimaLista = [];
 let conexionHub = null;
+let sesionReal = null;
+
+// La cuenta de Tajamar (cookie) tiene prioridad sobre el usuario de prueba.
+function sesionActual() {
+  return sesionReal ?? obtenerSesion();
+}
 
 function inicializarFechaPorDefecto() {
   const inputSalida = document.getElementById("pub-salida");
@@ -167,7 +174,7 @@ function renderizarListaTrayectos(trayectos) {
   ultimaLista = trayectos;
   listaTrayectosEl.replaceChildren();
 
-  if (!obtenerSesion()) {
+  if (!sesionActual()) {
     listaTrayectosEl.appendChild(
       crearElementoTexto("li", "Inicia sesión arriba para buscar trayectos disponibles.", "texto-suave")
     );
@@ -232,7 +239,7 @@ function renderizarDetalleTrayecto(detalle) {
     return;
   }
 
-  const sesion = obtenerSesion();
+  const sesion = sesionActual();
   const esConductor = sesion ? detalle.conductorId === sesion.usuarioId : false;
 
   const cabecera = crearElementoTexto(
@@ -538,7 +545,7 @@ function renderizarDetalleTrayecto(detalle) {
 }
 
 async function cargarTrayectos() {
-  if (!obtenerSesion()) {
+  if (!sesionActual()) {
     renderizarListaTrayectos([]);
     return;
   }
@@ -568,7 +575,7 @@ async function cargarTrayectos() {
 }
 
 async function cargarDetalleTrayecto(trayectoId) {
-  if (!obtenerSesion() || !trayectoId) {
+  if (!sesionActual() || !trayectoId) {
     return;
   }
 
@@ -585,7 +592,7 @@ async function cargarDetalleTrayecto(trayectoId) {
 
 async function cargarAvisos() {
   listaAvisosEl.replaceChildren();
-  if (!obtenerSesion()) {
+  if (!sesionActual()) {
     listaAvisosEl.appendChild(
       crearElementoTexto("li", "Conecta una sesión para consultar tus avisos.", "texto-suave")
     );
@@ -631,6 +638,7 @@ async function iniciarTiempoReal() {
   }
 
   conexionHub = await conectarHubReservas({
+    usarCookie: Boolean(sesionReal),
     alCambiarEstado: texto => {
       estadoTiempoReal.textContent = texto;
     },
@@ -742,24 +750,47 @@ document.getElementById("btn-refrescar-avisos").addEventListener("click", cargar
 inicializarFechaPorDefecto();
 inicializarMapa();
 
-vincularBarraSesion({
-  formulario: document.getElementById("form-sesion"),
-  inputUsuarioId: document.getElementById("sesion-usuario-id"),
-  botonCerrar: document.getElementById("btn-cerrar-sesion"),
-  estadoElemento: document.getElementById("estado-sesion"),
-  avisoElemento: avisoGlobal,
-  alCambiarSesion: async sesion => {
-    trayectoSeleccionadoId = null;
-    renderizarDetalleTrayecto(null);
-    await Promise.all([cargarTrayectos(), cargarAvisos(), iniciarTiempoReal()]);
-    if (!sesion && capaDetalle) {
-      capaDetalle.clearLayers();
+async function iniciarPagina() {
+  let contexto;
+  try {
+    contexto = await solicitarApi("/api/conversaciones", { requiereAuth: false });
+  } catch (error) {
+    if (error.status === 401) {
+      location.replace("/login.html");
+      return;
     }
+    mostrarAviso(avisoGlobal, "error", error.message);
+    return;
   }
-});
 
-if (obtenerSesion()) {
-  await Promise.all([cargarTrayectos(), cargarAvisos(), iniciarTiempoReal()]);
-} else {
-  renderizarListaTrayectos([]);
+  if (contexto?.modo === "real") {
+    sesionReal = { usuarioId: contexto.usuarioId };
+    document.getElementById("form-sesion").classList.add("oculto");
+    document.getElementById("btn-cerrar-sesion").classList.add("oculto");
+    document.getElementById("estado-sesion").textContent = "Sesión iniciada";
+  } else {
+    vincularBarraSesion({
+      formulario: document.getElementById("form-sesion"),
+      inputUsuarioId: document.getElementById("sesion-usuario-id"),
+      botonCerrar: document.getElementById("btn-cerrar-sesion"),
+      estadoElemento: document.getElementById("estado-sesion"),
+      avisoElemento: avisoGlobal,
+      alCambiarSesion: async sesion => {
+        trayectoSeleccionadoId = null;
+        renderizarDetalleTrayecto(null);
+        await Promise.all([cargarTrayectos(), cargarAvisos(), iniciarTiempoReal()]);
+        if (!sesion && capaDetalle) {
+          capaDetalle.clearLayers();
+        }
+      }
+    });
+  }
+
+  if (sesionActual()) {
+    await Promise.all([cargarTrayectos(), cargarAvisos(), iniciarTiempoReal()]);
+  } else {
+    renderizarListaTrayectos([]);
+  }
 }
+
+await iniciarPagina();

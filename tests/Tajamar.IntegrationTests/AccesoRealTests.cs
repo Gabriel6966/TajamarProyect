@@ -213,6 +213,41 @@ public sealed class AccesoRealTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task PublicaYBuscaTrayectosConLaCuentaDeTajamarExigiendoCsrf()
+    {
+        var simulador = new SimuladorTajamar(IdExterno);
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, simulador);
+        using var cliente = CrearCliente(aplicacion);
+        await VerificarEstadoAsync(EntrarAsync(cliente), HttpStatusCode.NoContent);
+        var trayecto = new
+        {
+            Capacidad = 2,
+            Salida = DateTimeOffset.UtcNow.AddDays(2),
+            Sentido = 0,
+            AdmiteParadas = false,
+            OrigenZona = "Vallecas",
+            OrigenLatitud = 40.3895m,
+            OrigenLongitud = -3.6601m,
+            DestinoLatitud = 40.3969m,
+            DestinoLongitud = -3.6665m
+        };
+
+        await VerificarEstadoAsync(cliente.PostAsJsonAsync("/api/trayectos", trayecto), HttpStatusCode.BadRequest);
+
+        var csrf = Assert.IsType<RespuestaCsrf>(await cliente.GetFromJsonAsync<RespuestaCsrf>(RutaCsrf));
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/trayectos")
+        {
+            Content = JsonContent.Create(trayecto)
+        };
+        peticion.Headers.Add(CabeceraCsrf, csrf.Token);
+        await VerificarEstadoAsync(cliente.SendAsync(peticion), HttpStatusCode.Created);
+        await VerificarEstadoAsync(cliente.GetAsync("/api/trayectos"), HttpStatusCode.OK);
+
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Single(await db.Trayectos.ToListAsync());
+    }
+
+    [Fact]
     public async Task RequiereHttpsYCsrfAntesDeEnviarCredenciales()
     {
         var simulador = new SimuladorTajamar(IdExterno);
