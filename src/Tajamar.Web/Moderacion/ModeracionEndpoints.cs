@@ -14,6 +14,7 @@ internal static class ModeracionEndpoints
 
     internal static void MapearDenuncias(RouteGroupBuilder api, bool accesoReal)
     {
+        AdminDenunciasEndpoints.Mapear(api, accesoReal);
         var alta = api.MapPost("/denuncias", CrearDenunciaAsync);
         if (accesoReal)
         {

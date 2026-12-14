@@ -5,9 +5,9 @@ namespace Tajamar.Web.Acceso;
 
 internal enum RolUsuario
 {
-    Alumno,
-    Profesor,
-    Administrador
+    Alumno = 0,
+    Profesor = 1,
+    Administrador = 2
 }
 
 internal readonly record struct Usuario(int Id, RolUsuario? Rol)

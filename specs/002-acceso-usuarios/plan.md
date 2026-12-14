@@ -9,7 +9,7 @@ El diseño extiende la aplicación ASP.NET Core, EF Core y SQL Server del equipo
 | Identificador del actor | Ambos modos leen el `UsuarioId` interno de la identidad autenticada. El servidor valida por separado los identificadores de recursos o destinatarios. T005 vincula `usuario.idUsuario` con el ID interno según el esquema descrito abajo. |
 | Nombre visible | El inicio real guarda el `usuario.nombre` válido del perfil en `UsuarioPrueba.Nombre` y actualiza la cuenta vinculada. Si el perfil carece de nombre válido, se guarda el marcador local «Usuario de Tajamar». El aviso al conductor usa un texto genérico en ese caso. |
 | Estado activo | El inicio real exige `usuario.estadoUsuario = true`. La política común consulta `UsuarioPrueba.Activo` en cada operación protegida y para administrar. |
-| Rol | El contrato interno conserva Alumno, Profesor y Administrador. T005 usa Alumno como rol de partida y la política administrativa exige una asignación explícita de confianza. T003 comprueba otros roles desde el host de pruebas. |
+| Rol | El contrato interno conserva Alumno, Profesor y Administrador. Alumno es el rol de partida. En T012, el servidor conserva el rol administrativo validado en `SesionesAcceso.RolAutorizado` tras comprobar el par `3` / `ADMINISTRADOR` en login y perfil activo. [Asignación administrativa](administracion-t012.md#asignación-administrativa-y-decisiones-del-equipo). |
 
 El inicio local del piloto por `/api/desarrollo/sesion` exige `Development`, loopback y una cuenta del piloto activa. Al configurar el acceso real, la aplicación deshabilita esa ruta incluso en `Development`. [Acceso de desarrollo](../../src/Tajamar.Web/Acceso/AccesoDesarrollo.cs) · [Acuerdo de Usuario](../../docs/acuerdos/usuario.md) · [Desarrollo local](../../docs/desarrollo-local.md).
 
@@ -41,7 +41,7 @@ La comprobación manual con la API autorizada de Tajamar se completó el 11 de d
 
 **Archivos comunes.** Si una tarea requiere una modificación concreta en `Program.cs`, `Datos/`, `DbContext`, migraciones, snapshot, `.csproj`, utilidades de pruebas compartidas u otro archivo común, Gabriel recibe aviso previo con el cambio y su impacto. Las pruebas de la funcionalidad se ubicarán en los archivos dedicados [AccesoTests.cs](../../tests/Tajamar.IntegrationTests/AccesoTests.cs) y [ModeracionTests.cs](../../tests/Tajamar.IntegrationTests/ModeracionTests.cs) cuando corresponda.
 
-**Migraciones.** T005 incorpora la única migración aprobada para el vínculo y las sesiones. Gabriel confirmó en T003 que `Rol` queda fuera del esquema. Coordinar con Adriana el orden y la revisión de cambios futuros de SQL Server. [Acuerdo de Usuario](../../docs/acuerdos/usuario.md) · [Plan del equipo](<../../docs/plan-completo-15-diciembre (2).pdf>).
+**Migraciones.** T005 incorpora la migración del vínculo y las sesiones. En T012, Adriana dio el visto bueno al campo `SesionesAcceso.RolAutorizado` para el rol por sesión. Coordinar con Adriana el orden y la revisión de cambios futuros de SQL Server. [Acuerdo de Usuario](../../docs/acuerdos/usuario.md) · [Plan del equipo](<../../docs/plan-completo-15-diciembre (2).pdf>).
 
 ## Integración de la baja en reservas (T008)
 

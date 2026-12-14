@@ -11,6 +11,7 @@ internal sealed class SesionAccesoConfiguracion : IEntityTypeConfiguration<Sesio
     {
         builder.ToTable("SesionesAcceso");
         builder.Property(sesion => sesion.Id).ValueGeneratedNever();
+        builder.Property(sesion => sesion.RolAutorizado).HasConversion<byte>().HasDefaultValue(RolUsuario.Alumno);
         builder.HasOne<UsuarioPrueba>().WithMany().HasForeignKey(sesion => sesion.UsuarioId)
             .OnDelete(DeleteBehavior.NoAction);
     }

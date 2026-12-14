@@ -10,6 +10,8 @@ internal sealed class ClienteTajamar(HttpClient http)
 {
     internal const string Nombre = "AccesoTajamar";
     internal const string UrlAutorizada = "https://apicharlasalumnostajamartesting2026.azurewebsites.net";
+    private const int IdAdministradorTajamar = 3;
+    private const string NombreAdministradorTajamar = "ADMINISTRADOR";
 
     internal async Task<ResultadoAccesoTajamar> ValidarAsync(
         string userName, string password, CancellationToken cancellationToken)
@@ -27,8 +29,9 @@ internal sealed class ClienteTajamar(HttpClient http)
                 return new(EstadoAccesoTajamar.NoDisponible);
             }
 
-            var token = (await login.Content.ReadFromJsonAsync<RespuestaLogin>(cancellationToken))?.Response;
-            if (string.IsNullOrEmpty(token) || token.Any(caracter => !char.IsAsciiLetterOrDigit(caracter) &&
+            var respuestaLogin = await login.Content.ReadFromJsonAsync<RespuestaLogin>(cancellationToken);
+            if (respuestaLogin is not { Response: { Length: > 0 } token } ||
+                token.Any(caracter => !char.IsAsciiLetterOrDigit(caracter) &&
                     caracter is not ('-' or '.' or '_' or '~' or '+' or '/' or '=')))
             {
                 return new(EstadoAccesoTajamar.NoDisponible);
@@ -65,7 +68,11 @@ internal sealed class ClienteTajamar(HttpClient http)
                 nombre = null;
             }
 
-            return new(EstadoAccesoTajamar.Validado, usuario.IdUsuario.Value, nombre);
+            var rol = EsAdministrador(respuestaLogin.IdRole, respuestaLogin.Role) &&
+                EsAdministrador(usuario.IdRole, usuario.Role)
+                ? RolUsuario.Administrador
+                : RolUsuario.Alumno;
+            return new(EstadoAccesoTajamar.Validado, usuario.IdUsuario.Value, nombre, rol);
         }
         catch (Exception error) when (error is HttpRequestException or JsonException or InvalidOperationException)
         {
@@ -77,14 +84,24 @@ internal sealed class ClienteTajamar(HttpClient http)
         }
     }
 
-    private sealed record RespuestaLogin(string? Response);
+    private static bool EsAdministrador(JsonElement idRole, JsonElement role) =>
+        idRole.ValueKind == JsonValueKind.Number &&
+        idRole.TryGetInt32(out var id) && id == IdAdministradorTajamar &&
+        role.ValueKind == JsonValueKind.String &&
+        string.Equals(role.GetString(), NombreAdministradorTajamar, StringComparison.Ordinal);
+
+    private sealed record RespuestaLogin(
+        string? Response, [property: JsonPropertyName("idrole")] JsonElement IdRole, JsonElement Role);
+
     private sealed record RespuestaPerfil(PerfilUsuario? Usuario);
+
     private sealed record PerfilUsuario(
         [property: JsonNumberHandling(JsonNumberHandling.Strict)] int? IdUsuario, bool? EstadoUsuario,
-        JsonElement Nombre);
+        JsonElement Nombre, JsonElement IdRole, JsonElement Role);
 }
 
 internal enum EstadoAccesoTajamar { Validado, Rechazado, NoDisponible }
 
 internal readonly record struct ResultadoAccesoTajamar(
-    EstadoAccesoTajamar Estado, int IdExterno = 0, string? NombreVisible = null);
+    EstadoAccesoTajamar Estado, int IdExterno = 0, string? NombreVisible = null,
+    RolUsuario RolAutorizado = RolUsuario.Alumno);
