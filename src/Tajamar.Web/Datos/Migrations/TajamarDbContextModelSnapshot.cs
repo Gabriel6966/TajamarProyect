@@ -691,6 +691,9 @@ namespace Tajamar.Web.Datos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("EquipoId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("EscrituraCerrada")
                         .HasColumnType("bit");
 
@@ -702,6 +705,10 @@ namespace Tajamar.Web.Datos.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EquipoId")
+                        .IsUnique()
+                        .HasFilter("[EquipoId] IS NOT NULL");
+
                     b.HasIndex("SolicitudId")
                         .IsUnique()
                         .HasFilter("[SolicitudId] IS NOT NULL");
@@ -712,7 +719,7 @@ namespace Tajamar.Web.Datos.Migrations
 
                     b.ToTable("Conversaciones", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Conversaciones_Origen", "([SolicitudId] IS NOT NULL AND [TrayectoId] IS NULL) OR ([SolicitudId] IS NULL AND [TrayectoId] IS NOT NULL)");
+                            t.HasCheckConstraint("CK_Conversaciones_Origen", "([SolicitudId] IS NOT NULL AND [TrayectoId] IS NULL AND [EquipoId] IS NULL) OR ([SolicitudId] IS NULL AND [TrayectoId] IS NOT NULL AND [EquipoId] IS NULL) OR ([SolicitudId] IS NULL AND [TrayectoId] IS NULL AND [EquipoId] IS NOT NULL)");
                         });
                 });
 
@@ -1216,6 +1223,11 @@ namespace Tajamar.Web.Datos.Migrations
 
             modelBuilder.Entity("Tajamar.Web.Reservas.Conversacion", b =>
                 {
+                    b.HasOne("Tajamar.Web.Hackatones.Equipo", null)
+                        .WithOne()
+                        .HasForeignKey("Tajamar.Web.Reservas.Conversacion", "EquipoId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Tajamar.Web.Reservas.Solicitud", "Solicitud")
                         .WithOne()
                         .HasForeignKey("Tajamar.Web.Reservas.Conversacion", "SolicitudId")

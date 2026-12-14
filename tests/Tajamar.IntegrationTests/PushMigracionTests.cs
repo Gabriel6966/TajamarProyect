@@ -13,6 +13,7 @@ public sealed class PushMigracionTests
         await using var baseTemporal = await BaseSqlTemporal.CrearAsync();
         await using var db = baseTemporal.AbrirContexto();
         await db.GetService<IMigrator>().MigrateAsync("20261214162734_AnadirAvisosIncorporacionTrayecto");
+        // Puede haber otras migraciones pendientes además de la de Push.
         var pendiente = Assert.Single(await db.Database.GetPendingMigrationsAsync(),
             id => id.EndsWith("_VincularSuscripcionesPushASesion", StringComparison.Ordinal));
         await db.Database.ExecuteSqlRawAsync("""

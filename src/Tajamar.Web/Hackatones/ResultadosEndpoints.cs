@@ -83,6 +83,13 @@ internal static class ResultadosEndpoints
             Mencion = string.IsNullOrWhiteSpace(r.Mencion) ? null : r.Mencion.Trim()
         }));
         hackaton.Estado = EstadoHackaton.Finalizado;
+        var conversaciones = await db.Conversaciones
+            .Where(c => c.EquipoId != null && equiposDelHackaton.Contains(c.EquipoId.Value))
+            .ToListAsync(cancellationToken);
+        foreach (var conversacion in conversaciones)
+        {
+            conversacion.EscrituraCerrada = true;
+        }
 
         try
         {

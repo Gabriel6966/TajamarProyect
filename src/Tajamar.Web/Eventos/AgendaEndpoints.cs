@@ -54,11 +54,12 @@ internal static class AgendaEndpoints
             .Distinct()
             .ToArray();
 
+        var ahora = DateTimeOffset.UtcNow;
         var hackatones = (hackatonIds.Length == 0 && asistidosIds.Count == 0)
             ? []
             : await db.Hackatones
                 .Where(h => hackatonIds.Contains(h.Id) || asistidosIds.Contains(h.EventoId))
-                .Select(h => new { h.Id, h.EventoId, h.Estado })
+                .Select(h => new { h.Id, h.EventoId, h.Estado, h.FechaLimiteInscripcion })
                 .ToListAsync(cancellationToken);
 
         var eventoIds = asistidosIds
@@ -118,9 +119,14 @@ internal static class AgendaEndpoints
                 }
             }
 
+            var estadoHackaton = hackaton is null
+                ? null
+                : InscripcionesHackaton.CalcularEstadoEfectivo(
+                    hackaton.Estado, hackaton.FechaLimiteInscripcion, e.FechaHora, e.Finalizado, ahora, hoy).ToString();
+
             return new HackatonAgendaItem(
                 e.Id, e.Nombre, e.Direccion, e.FechaHora, e.Finalizado, e.Cancelado,
-                hackaton?.Id, hackaton?.Estado.ToString(), asistidos.Contains(e.Id),
+                hackaton?.Id, estadoHackaton, asistidos.Contains(e.Id),
                 equipo, pendientes);
         }).ToArray());
     }

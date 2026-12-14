@@ -452,7 +452,7 @@ public sealed class AccesoRealTests : IAsyncLifetime
     {
         await using var anterior = await BaseSqlTemporal.CrearAsync();
         await using var db = anterior.AbrirContexto();
-        await db.GetService<IMigrator>().MigrateAsync("20261214163552_VincularSuscripcionesPushASesion");
+        await db.GetService<IMigrator>().MigrateAsync("20261214213000_CrearChatsEquiposExistentes");
         var pendiente = Assert.Single(await db.Database.GetPendingMigrationsAsync(),
             id => id.EndsWith("_AnadirRolAutorizadoASesionesAcceso", StringComparison.Ordinal));
         var sesionId = Guid.NewGuid();
