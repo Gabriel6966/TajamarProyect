@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Eventos;
 using Tajamar.Web.Reservas;
 using Xunit;
 
@@ -151,19 +152,48 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RechazaEventoHastaQueExistaUnaFuenteParaValidarlo()
+    public async Task PublicaHaciaUnEventoSoloSiExisteYSigueAbierto()
     {
+        var abiertoId = await CrearEventoAsync(DateTimeOffset.UtcNow.AddDays(3));
+        var canceladoId = await CrearEventoAsync(DateTimeOffset.UtcNow.AddDays(3), cancelado: true);
+        var pasadoId = await CrearEventoAsync(DateTimeOffset.UtcNow.AddDays(-3));
         await using var aplicacion = CrearAplicacion();
         using var cliente = aplicacion.CreateClient();
         await IniciarSesionAsync(cliente, conductorId);
+        var solicitud = SolicitudValida(DateTimeOffset.UtcNow.AddDays(1));
 
-        using var respuesta = await cliente.PostAsJsonAsync(
-            "/api/trayectos",
-            SolicitudValida(DateTimeOffset.UtcNow.AddDays(1)) with { EventoId = 123 });
+        using var inexistente = await cliente.PostAsJsonAsync(
+            "/api/trayectos", solicitud with { EventoId = pasadoId + 1000 });
+        using var cancelado = await cliente.PostAsJsonAsync(
+            "/api/trayectos", solicitud with { EventoId = canceladoId });
+        using var pasado = await cliente.PostAsJsonAsync(
+            "/api/trayectos", solicitud with { EventoId = pasadoId });
+        using var abierto = await cliente.PostAsJsonAsync(
+            "/api/trayectos", solicitud with { EventoId = abiertoId });
 
-        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, inexistente.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, cancelado.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, pasado.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, abierto.StatusCode);
         await using var db = baseTemporal.AbrirContexto();
-        Assert.Empty(await db.Trayectos.ToListAsync());
+        Assert.Equal(abiertoId, (await db.Trayectos.SingleAsync()).EventoId);
+    }
+
+    private async Task<int> CrearEventoAsync(DateTimeOffset fechaHora, bool cancelado = false)
+    {
+        await using var db = baseTemporal.AbrirContexto();
+        var evento = new Evento
+        {
+            CreadorId = conductorId,
+            Nombre = "Charla de prueba",
+            Direccion = "Calle de prueba 1",
+            FechaHora = fechaHora,
+            Web = "https://ejemplo.test/charla",
+            Cancelado = cancelado
+        };
+        db.Eventos.Add(evento);
+        await db.SaveChangesAsync();
+        return evento.Id;
     }
 
     [Fact]

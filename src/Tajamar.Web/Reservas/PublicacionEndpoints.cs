@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Eventos;
 
 namespace Tajamar.Web.Reservas;
 
@@ -29,12 +30,19 @@ internal static class PublicacionEndpoints
             return Results.BadRequest(new { Mensaje = "Los datos del trayecto no son válidos." });
         }
 
-        if (publicacion.EventoId.HasValue)
+        if (publicacion.EventoId is { } eventoId)
         {
-            return Results.Conflict(new
+            var evento = await db.Eventos.AsNoTracking()
+                .SingleOrDefaultAsync(e => e.Id == eventoId, cancellationToken);
+            if (evento is null)
             {
-                Mensaje = "La publicación hacia eventos estará disponible cuando se integre Eventos (T-05)."
-            });
+                return Results.BadRequest(new { Mensaje = "El evento no existe." });
+            }
+
+            if (evento.Cancelado || evento.Finalizado || evento.FechaHora < EventosEndpoints.InicioDeHoy())
+            {
+                return Results.Conflict(new { Mensaje = "El evento está cancelado o ya ha finalizado." });
+            }
         }
 
         var origen = new Coordenada(publicacion.OrigenLatitud.Value, publicacion.OrigenLongitud.Value);
@@ -55,7 +63,7 @@ internal static class PublicacionEndpoints
             Salida = publicacion.Salida,
             Publicado = true,
             Sentido = publicacion.Sentido,
-            EventoId = null,
+            EventoId = publicacion.EventoId,
             AdmiteParadas = publicacion.AdmiteParadas,
             OrigenZona = origenZona,
             OrigenLatitud = origen.Latitud,

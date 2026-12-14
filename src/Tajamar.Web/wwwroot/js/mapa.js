@@ -39,20 +39,84 @@ let trayectoSeleccionadoId = null;
 let ultimaLista = [];
 let conexionHub = null;
 let sesionReal = null;
+const eventos = new Map();
+const selectEvento = document.getElementById("pub-evento");
+const ayudaEvento = document.getElementById("pub-evento-ayuda");
+
+function nombreEvento(eventoId) {
+  return eventos.get(Number(eventoId))?.nombre ?? `evento #${eventoId}`;
+}
+
+// Eventos a los que todavía se puede ir en coche. Si se llega desde la ficha de uno, queda elegido.
+async function cargarEventos() {
+  let lista;
+  try {
+    lista = await solicitarApi("/api/eventos");
+  } catch (error) {
+    mostrarAviso(avisoGlobal, "error", error.message);
+    return;
+  }
+
+  eventos.clear();
+  selectEvento.length = 1;
+  for (const evento of lista) {
+    eventos.set(evento.id, evento);
+    if (!evento.cancelado && !evento.finalizado) {
+      selectEvento.add(new Option(`${evento.nombre} · ${formatearFecha(evento.fechaHora)}`, evento.id));
+    }
+  }
+
+  const pedido = new URLSearchParams(location.search).get("eventoId");
+  if (pedido && [...selectEvento.options].some(opcion => opcion.value === pedido)) {
+    selectEvento.value = pedido;
+    document.getElementById("filtro-evento-id").value = pedido;
+    elegirEvento();
+  }
+}
+
+// El punto del evento es el destino a la ida y el origen a la vuelta.
+function elegirEvento() {
+  const campos = ["pub-origen-lat", "pub-origen-lon", "pub-destino-lat", "pub-destino-lon"]
+    .map(id => document.getElementById(id));
+  campos.forEach(campo => { campo.value = campo.defaultValue; });
+  ayudaEvento.textContent = "";
+
+  const evento = eventos.get(Number(selectEvento.value));
+  if (!evento) {
+    inicializarFechaPorDefecto();
+    return;
+  }
+
+  const vuelta = document.getElementById("pub-sentido").value === "1";
+  // Se propone salir una hora antes del evento, o volver dos horas después de que empiece.
+  ponerSalida(new Date(new Date(evento.fechaHora).getTime() + (vuelta ? 2 : -1) * 60 * 60 * 1000));
+  const [latitud, longitud] = vuelta ? campos.slice(0, 2) : campos.slice(2);
+  const punto = vuelta ? "origen" : "destino";
+  latitud.value = evento.latitud ?? "";
+  longitud.value = evento.longitud ?? "";
+  modoClicSelect.value = punto;
+  ayudaEvento.textContent = evento.latitud == null
+    ? `${evento.direccion}. Marca el ${punto} haciendo clic en el mapa.`
+    : `${evento.direccion}. El ${punto} es la ubicación del evento.`;
+}
+
+selectEvento.addEventListener("change", elegirEvento);
+document.getElementById("pub-sentido").addEventListener("change", elegirEvento);
 
 // La cuenta de Tajamar (cookie) tiene prioridad sobre el usuario de prueba.
 function sesionActual() {
   return sesionReal ?? obtenerSesion();
 }
 
+function ponerSalida(fecha) {
+  const local = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000);
+  document.getElementById("pub-salida").value = local.toISOString().slice(0, 16);
+}
+
 function inicializarFechaPorDefecto() {
-  const inputSalida = document.getElementById("pub-salida");
   const manana = new Date(Date.now() + 24 * 60 * 60 * 1000);
   manana.setMinutes(0, 0, 0);
-  const localIso = new Date(manana.getTime() - manana.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-  inputSalida.value = localIso;
+  ponerSalida(manana);
 }
 
 function inicializarMapa() {
@@ -197,7 +261,8 @@ function renderizarListaTrayectos(trayectos) {
 
     const titulo = crearElementoTexto(
       "strong",
-      `Trayecto #${trayecto.id} · ${trayecto.origenZona ?? "Sin zona"} (${trayecto.sentido})`
+      `Trayecto #${trayecto.id} · ${trayecto.origenZona ?? "Sin zona"} (${trayecto.sentido})` +
+        (trayecto.eventoId ? ` · ${nombreEvento(trayecto.eventoId)}` : "")
     );
     const meta = crearElementoTexto(
       "p",
@@ -244,7 +309,8 @@ function renderizarDetalleTrayecto(detalle) {
 
   const cabecera = crearElementoTexto(
     "h3",
-    `Trayecto #${detalle.id} · ${detalle.origenZona ?? "Madrid"} (${detalle.sentido})`
+    `Trayecto #${detalle.id} · ${detalle.origenZona ?? "Madrid"} (${detalle.sentido})` +
+      (detalle.eventoId ? ` · ${nombreEvento(detalle.eventoId)}` : "")
   );
   cabecera.style.margin = "0";
 
@@ -725,7 +791,7 @@ document.getElementById("form-publicar").addEventListener("submit", async evento
       capacidad: Number(document.getElementById("pub-capacidad").value),
       salida: salidaIso,
       sentido: Number(document.getElementById("pub-sentido").value),
-      eventoId: null,
+      eventoId: Number(selectEvento.value) || null,
       admiteParadas: document.getElementById("pub-admite-paradas").checked,
       origenZona: document.getElementById("pub-origen-zona").value,
       origenLatitud: Number(document.getElementById("pub-origen-lat").value),
@@ -778,6 +844,7 @@ async function iniciarPagina() {
       alCambiarSesion: async sesion => {
         trayectoSeleccionadoId = null;
         renderizarDetalleTrayecto(null);
+        if (sesion) await cargarEventos();
         await Promise.all([cargarTrayectos(), cargarAvisos(), iniciarTiempoReal()]);
         if (!sesion && capaDetalle) {
           capaDetalle.clearLayers();
@@ -787,6 +854,8 @@ async function iniciarPagina() {
   }
 
   if (sesionActual()) {
+    // Primero los eventos, para poder mostrar su nombre y filtrar por el elegido.
+    await cargarEventos();
     await Promise.all([cargarTrayectos(), cargarAvisos(), iniciarTiempoReal()]);
   } else {
     renderizarListaTrayectos([]);
