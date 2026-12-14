@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Eventos;
+using Tajamar.Web.Hackatones;
 using Tajamar.Web.Reservas;
 using Xunit;
 
@@ -372,6 +373,131 @@ public sealed class EventosTests : IAsyncLifetime
         return aplicacion;
     }
 
+    [Fact]
+    public async Task AgendaHackatonesReuneAsistenciasEquiposYSolicitudes()
+    {
+        int otroUsuarioId;
+        int hackatonConAsistenciaId;
+        int eventoSoloAsistenciaId;
+        int eventoGeneralId;
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var otro = new UsuarioPrueba { Nombre = "Otro usuario", Activo = true };
+            db.UsuariosPrueba.Add(otro);
+            await db.SaveChangesAsync();
+            otroUsuarioId = otro.Id;
+
+            var fecha = new DateTimeOffset(2027, 6, 1, 9, 0, 0, TimeSpan.FromHours(2));
+            var eventoSoloAsistencia = Nuevo(esHackaton: true, web: null, fecha: fecha);
+            eventoSoloAsistencia.Nombre = "Hackatón solo asistencia";
+            var eventoConEquipo = Nuevo(esHackaton: true, web: null, fecha: fecha.AddDays(5));
+            eventoConEquipo.Nombre = "Hackatón con equipo";
+            var eventoConSolicitud = Nuevo(esHackaton: true, web: null, fecha: fecha.AddDays(10));
+            eventoConSolicitud.Nombre = "Hackatón con solicitud";
+            var eventoGeneral = Nuevo(esHackaton: false, web: "https://ejemplo.test/charla", fecha: fecha.AddDays(2));
+            eventoGeneral.Nombre = "Charla general";
+            var eventoAjeno = Nuevo(esHackaton: true, web: null, fecha: fecha.AddDays(15));
+            eventoAjeno.Nombre = "Hackatón de otro";
+            db.Eventos.AddRange(eventoSoloAsistencia, eventoConEquipo, eventoConSolicitud, eventoGeneral, eventoAjeno);
+            await db.SaveChangesAsync();
+            eventoSoloAsistenciaId = eventoSoloAsistencia.Id;
+            eventoGeneralId = eventoGeneral.Id;
+
+            var hackConEquipo = new Hackaton
+            {
+                EventoId = eventoConEquipo.Id,
+                OrganizadorId = otroUsuarioId,
+                MinMiembrosEquipo = 2,
+                MaxMiembrosEquipo = 4,
+                FechaLimiteInscripcion = fecha.AddDays(4),
+                Estado = EstadoHackaton.Abierto
+            };
+            var hackConSolicitud = new Hackaton
+            {
+                EventoId = eventoConSolicitud.Id,
+                OrganizadorId = otroUsuarioId,
+                MinMiembrosEquipo = 2,
+                MaxMiembrosEquipo = 4,
+                FechaLimiteInscripcion = fecha.AddDays(9),
+                Estado = EstadoHackaton.Abierto
+            };
+            var hackAjeno = new Hackaton
+            {
+                EventoId = eventoAjeno.Id,
+                OrganizadorId = otroUsuarioId,
+                MinMiembrosEquipo = 2,
+                MaxMiembrosEquipo = 4,
+                FechaLimiteInscripcion = fecha.AddDays(14),
+                Estado = EstadoHackaton.Abierto
+            };
+            db.Hackatones.AddRange(hackConEquipo, hackConSolicitud, hackAjeno);
+            await db.SaveChangesAsync();
+            hackatonConAsistenciaId = hackConEquipo.Id;
+
+            var equipoPropio = new Equipo { HackatonId = hackConEquipo.Id, Nombre = "Los Titanes", CapacidadMaxima = 4 };
+            var equipoSolicitado = new Equipo { HackatonId = hackConSolicitud.Id, Nombre = "Equipo Beta", CapacidadMaxima = 4 };
+            var equipoAjeno = new Equipo { HackatonId = hackAjeno.Id, Nombre = "Equipo Ajeno", CapacidadMaxima = 4 };
+            db.Equipos.AddRange(equipoPropio, equipoSolicitado, equipoAjeno);
+            await db.SaveChangesAsync();
+
+            db.MiembrosEquipo.AddRange(
+                new MiembroEquipo
+                {
+                    EquipoId = equipoPropio.Id,
+                    HackatonId = hackConEquipo.Id,
+                    UsuarioId = creadorId,
+                    Rol = RolMiembroEquipo.Capitan
+                },
+                new MiembroEquipo
+                {
+                    EquipoId = equipoAjeno.Id,
+                    HackatonId = hackAjeno.Id,
+                    UsuarioId = otroUsuarioId,
+                    Rol = RolMiembroEquipo.Capitan
+                });
+            db.SolicitudesEquipo.Add(new SolicitudEquipo
+            {
+                EquipoId = equipoSolicitado.Id,
+                UsuarioId = creadorId,
+                Estado = EstadoSolicitudEquipo.Pendiente
+            });
+            db.Asistencias.AddRange(
+                new Asistencia { EventoId = eventoSoloAsistencia.Id, UsuarioId = creadorId },
+                new Asistencia { EventoId = eventoConEquipo.Id, UsuarioId = creadorId },
+                new Asistencia { EventoId = eventoGeneral.Id, UsuarioId = creadorId },
+                new Asistencia { EventoId = eventoAjeno.Id, UsuarioId = otroUsuarioId });
+            await db.SaveChangesAsync();
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+
+        var items = await cliente.GetFromJsonAsync<HackatonAgendaLeido[]>("/api/agenda/hackatones");
+        Assert.NotNull(items);
+        Assert.Equal(3, items.Length);
+        Assert.DoesNotContain(items, i => i.EventoId == eventoGeneralId);
+
+        var primero = items[0];
+        Assert.Equal(eventoSoloAsistenciaId, primero.EventoId);
+        Assert.True(primero.Asisto);
+        Assert.Null(primero.HackatonId);
+        Assert.Null(primero.Equipo);
+
+        var segundo = items[1];
+        Assert.Equal(hackatonConAsistenciaId, segundo.HackatonId);
+        Assert.True(segundo.Asisto);
+        Assert.NotNull(segundo.Equipo);
+        Assert.Equal("Los Titanes", segundo.Equipo.Nombre);
+        Assert.True(segundo.Equipo.EsCapitan);
+
+        var tercero = items[2];
+        Assert.False(tercero.Asisto);
+        Assert.Null(tercero.Equipo);
+        var pendiente = Assert.Single(tercero.Solicitudes);
+        Assert.Equal("Equipo Beta", pendiente.EquipoNombre);
+    }
+
     private async Task<HttpClient> ClienteConSesionAsync(AplicacionPruebas aplicacion, int? usuarioId = null)
     {
         var cliente = aplicacion.CreateClient();
@@ -410,6 +536,14 @@ public sealed class EventosTests : IAsyncLifetime
     private sealed record EventoLeido(int Id, int CreadorId, string Nombre);
 
     private sealed record Creado(EventoLeido Evento, bool PosibleDuplicado);
+
+    private sealed record EquipoAgendaLeido(int EquipoId, string Nombre, bool EsCapitan);
+
+    private sealed record SolicitudAgendaLeido(int Id, int EquipoId, string EquipoNombre);
+
+    private sealed record HackatonAgendaLeido(
+        int EventoId, string Nombre, int? HackatonId, bool Asisto,
+        EquipoAgendaLeido? Equipo, SolicitudAgendaLeido[] Solicitudes);
 
     private sealed class AplicacionPruebas(string cadenaConexion) : WebApplicationFactory<Program>
     {

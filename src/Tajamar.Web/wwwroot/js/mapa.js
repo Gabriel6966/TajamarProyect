@@ -14,6 +14,7 @@ import {
   registrarConversacionEnSesion,
   registrarSolicitudEnSesion
 } from "./api.js";
+import "./sesion.js";
 import {
   conectarHubReservas,
   crearElementoTexto,

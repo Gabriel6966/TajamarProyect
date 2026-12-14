@@ -19,6 +19,7 @@ internal static class EventosEndpoints
         eventos.MapPost("/{eventoId:int}/cancelar", CancelarAsync);
         eventos.MapPut("/{eventoId:int}/asistencia", AsistenciaEndpoints.ApuntarseAsync);
         eventos.MapDelete("/{eventoId:int}/asistencia", AsistenciaEndpoints.BorrarseAsync);
+        app.MapAgenda();
         app.MapTelegram();
         app.MapPush();
     }

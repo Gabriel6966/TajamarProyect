@@ -14,6 +14,7 @@ import {
   retirarSolicitud,
   solicitarApi
 } from "./api.js";
+import "./sesion.js";
 import {
   conectarHubReservas,
   crearElementoTexto,
