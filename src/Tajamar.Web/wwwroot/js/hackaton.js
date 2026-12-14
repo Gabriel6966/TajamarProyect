@@ -76,8 +76,21 @@ function plazasTexto(plazas) {
 
 // --- Listado de hackatones ---
 
+const formatearFechaHoraCorta = instante =>
+  new Intl.DateTimeFormat("es-ES", {
+    timeZone: ZONA, weekday: "short", day: "numeric", month: "short",
+    hour: "2-digit", minute: "2-digit"
+  }).format(new Date(instante));
+
+function claseEstadoTarjeta(estado) {
+  if (estado === "Abierto") return "bg-success-container text-on-success-container";
+  if (estado === "Finalizado") return "bg-warning-container text-on-warning-container";
+  return "bg-light-secondary-container text-light-on-secondary-container";
+}
+
 function tarjetaHackaton(resumen) {
-  const enlace = crear("a", "ficha-evento ficha-hackaton");
+  const enlace = crear("a",
+    "rounded border border-coral-accent bg-light-surface p-4 hover:border-light-primary flex flex-col gap-2");
   enlace.href = `/hackaton.html?id=${resumen.id}`;
 
   const datos = [`${resumen.equipos === 1 ? "1 equipo" : `${resumen.equipos} equipos`}`];
@@ -85,25 +98,34 @@ function tarjetaHackaton(resumen) {
     datos.push(plazasTexto(resumen.plazasLibres));
   }
 
-  const cuerpo = crear("span", "ficha-cuerpo");
-  cuerpo.append(
-    crear("span", "font-headline text-headline-sm", resumen.nombre),
-    crear("span", "text-body-md",
-      `${formatearFecha(resumen.fechaHora)} · ${formatearHora(resumen.fechaHora)}`),
-    crear("span", "text-body-md", resumen.direccion),
-    crear("span", "text-label-md text-light-on-surface-variant",
-      `${etiquetaEstado(resumen.estado)} · ${datos.join(" · ")}`)
+  const cabecera = crear("div", "flex flex-wrap items-center justify-between gap-2");
+  cabecera.append(
+    crear("span", "font-label text-label-sm text-navy-ink", formatearFechaHoraCorta(resumen.fechaHora)),
+    crear("span", `px-2 py-0.5 rounded-full font-label text-label-sm ${claseEstadoTarjeta(resumen.estado)}`,
+      etiquetaEstado(resumen.estado))
   );
-  enlace.append(crear("span", "ficha-pestana", formatearFecha(resumen.fechaHora)), cuerpo);
+  enlace.append(
+    cabecera,
+    crear("h3", "font-headline text-title-md text-light-on-surface", resumen.nombre),
+    crear("span", "text-body-sm text-light-on-surface-variant", resumen.direccion),
+    crear("span", "text-body-sm text-light-on-surface-variant", datos.join(" · "))
+  );
   return enlace;
 }
 
 async function cargarListado() {
   const ruta = eventoId ? `/api/hackatones?eventoId=${eventoId}` : "/api/hackatones";
   const resumenes = await peticion(ruta);
-  $("lista-hackatones").replaceChildren(...(resumenes.length
-    ? resumenes.map(tarjetaHackaton)
-    : [crear("p", "text-body-md text-light-on-surface-variant", "Todavía no hay hackatones publicados.")]));
+  const ahora = Date.now();
+  const proximos = resumenes.filter(r => r.estado !== "Finalizado" && new Date(r.fechaHora).getTime() >= ahora);
+  const pasados = resumenes.filter(r => r.estado === "Finalizado" || new Date(r.fechaHora).getTime() < ahora).reverse();
+
+  $("hackatones-titulo").textContent = `Hackatones publicados (${proximos.length})`;
+  $("lista-hackatones").replaceChildren(...(proximos.length
+    ? proximos.map(tarjetaHackaton)
+    : [crear("p", "text-body-md text-light-on-surface-variant", "Todavía no hay hackatones abiertos próximamente.")]));
+  $("lista-hackatones-pasados").replaceChildren(...pasados.map(tarjetaHackaton));
+  $("hackatones-pasados-bloque").hidden = pasados.length === 0;
   $("panel-lista").hidden = false;
 }
 
@@ -195,7 +217,7 @@ function accionesEquipo(equipo) {
 
 function tarjetaEquipo(equipo) {
   const tarjeta = crear("article",
-    "rounded-md border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-3");
+    "rounded border border-warm-border bg-light-surface p-4 flex flex-col gap-3");
 
   const cabecera = crear("div", "flex items-start justify-between gap-3");
   cabecera.append(

@@ -8,8 +8,10 @@ const $ = id => document.getElementById(id);
 const formulario = $("form-evento");
 const campos = formulario.elements;
 
-const parametro = Number(new URLSearchParams(location.search).get("id"));
+const parametros = new URLSearchParams(location.search);
+const parametro = Number(parametros.get("id"));
 const eventoId = Number.isInteger(parametro) && parametro > 0 ? parametro : null;
+const premarcarHackaton = parametros.get("hackaton") === "1";
 let evento = null;
 
 function avisar(mensaje) {
@@ -126,6 +128,9 @@ function mostrarFormulario() {
     campos.hora.value = local.hora;
     campos.web.value = evento.web ?? "";
     campos.esHackaton.checked = evento.esHackaton;
+  } else if (premarcarHackaton) {
+    campos.esHackaton.checked = true;
+    $("form-titulo").textContent = "Publicar nuevo hackatón";
   }
   ajustarWeb();
   $("panel-publicar").hidden = false;
