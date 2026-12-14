@@ -91,6 +91,7 @@ function perderAcceso() {
   estadoConversacion = null;
   mensajesActuales = [];
   inputMensaje.value = "";
+  document.getElementById("acciones-solicitud").classList.add("oculto");
   estadoSesion.textContent = "Acceso al chat no disponible";
   irAlLogin.classList.remove("oculto");
   actualizarContador();
@@ -221,13 +222,78 @@ async function abrirConversacion(conversacionId) {
       renderizarSelectorConversaciones();
     }
     renderizarMensajes();
+    await renderizarAccionesSolicitud(id);
   } catch (error) {
     if (conversacionActivaId === id) {
       estadoConversacion = null;
       mensajesActuales = [];
       renderizarMensajes();
+      document.getElementById("acciones-solicitud").classList.add("oculto");
     }
     mostrarErrorChat(error);
+  }
+}
+
+// Con la cuenta de Tajamar, la solicitud se resuelve desde su chat privado.
+async function renderizarAccionesSolicitud(id) {
+  const contenedor = document.getElementById("acciones-solicitud");
+  contenedor.replaceChildren();
+  contenedor.classList.add("oculto");
+  const chat = estadoConversacion;
+  if (modoChat !== "real" || !chat?.solicitudId || !chat.solicitudTrayectoId) return;
+
+  let detalle;
+  try {
+    detalle = await solicitarChatReal(
+      `/api/trayectos/${chat.solicitudTrayectoId}/solicitudes/${chat.solicitudId}`);
+  } catch (error) {
+    mostrarErrorChat(error);
+    return;
+  }
+  if (conversacionActivaId !== id) return;
+
+  const acciones = [];
+  if (detalle.estado === "Pendiente" && chat.esConductor) {
+    acciones.push(["Aceptar solicitud", "boton boton-verde", aceptarSolicitud],
+      ["Rechazar", "boton boton-peligro", rechazarSolicitud]);
+  } else if (detalle.estado === "Pendiente") {
+    acciones.push(["Retirar mi solicitud", "boton boton-secundario", retirarSolicitud]);
+  } else if (detalle.estado === "Aceptada" && !chat.esConductor) {
+    acciones.push(["Cancelar mi reserva", "boton boton-peligro", cancelarReserva]);
+  }
+
+  contenedor.replaceChildren(crearElementoTexto("span", `Solicitud: ${detalle.estado}`, "insignia"));
+  contenedor.classList.remove("oculto");
+  for (const [texto, clase, accion] of acciones) {
+    const boton = crearElementoTexto("button", texto, clase);
+    boton.type = "button";
+    boton.addEventListener("click", async () => {
+      boton.disabled = true;
+      try {
+        const res = await accion(chat.solicitudTrayectoId, chat.solicitudId);
+        mostrarAviso(avisoGlobal, "ok", `Solicitud actualizada: ${res.estado}.`);
+        await recargarChatReal();
+      } catch (error) {
+        boton.disabled = false;
+        mostrarAviso(avisoGlobal, "error", error.message);
+      }
+    });
+    contenedor.appendChild(boton);
+  }
+}
+
+// Vuelve a pedir la lista (puede haber un chat de grupo nuevo) y el chat abierto.
+async function recargarChatReal() {
+  if (!sesionReal) return;
+  try {
+    sesionReal = await solicitarChatReal("/api/conversaciones");
+  } catch (error) {
+    mostrarErrorChat(error);
+    return;
+  }
+  renderizarSelectorConversaciones();
+  if (conversacionActivaId) {
+    await abrirConversacion(conversacionActivaId);
   }
 }
 
@@ -468,7 +534,10 @@ async function iniciarTiempoReal() {
         }
       },
       SolicitudAceptada: async evento => {
-        if (accesoReal) return;
+        if (accesoReal) {
+          await recargarChatReal();
+          return;
+        }
         mostrarAviso(
           avisoGlobal,
           "ok",
@@ -480,7 +549,10 @@ async function iniciarTiempoReal() {
         }
       },
       SolicitudCerrada: async evento => {
-        if (accesoReal) return;
+        if (accesoReal) {
+          await recargarChatReal();
+          return;
+        }
         mostrarAviso(
           avisoGlobal,
           "info",
@@ -492,7 +564,10 @@ async function iniciarTiempoReal() {
         }
       },
       TrayectoCancelado: async evento => {
-        if (accesoReal) return;
+        if (accesoReal) {
+          await recargarChatReal();
+          return;
+        }
         mostrarAviso(
           avisoGlobal,
           "info",

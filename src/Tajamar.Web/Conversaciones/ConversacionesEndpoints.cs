@@ -110,10 +110,21 @@ internal static class ConversacionesEndpoints
                 .Select(u => new { u.Id, u.Nombre })
                 .ToDictionaryAsync(u => u.Id, u => u.Nombre, cancellationToken);
 
+        var reserva = conversacion.SolicitudId is { } solicitudId
+            ? await (
+                from solicitud in db.Solicitudes
+                join trayecto in db.Trayectos on solicitud.TrayectoId equals trayecto.Id
+                where solicitud.Id == solicitudId
+                select new { solicitud.TrayectoId, EsConductor = trayecto.ConductorId == usuarioId })
+                .SingleOrDefaultAsync(cancellationToken)
+            : null;
+
         return Results.Ok(new
         {
             conversacion.Id,
             conversacion.SolicitudId,
+            SolicitudTrayectoId = reserva?.TrayectoId,
+            EsConductor = reserva?.EsConductor ?? false,
             conversacion.TrayectoId,
             conversacion.EquipoId,
             EscrituraCerrada = !puedeEnviar,

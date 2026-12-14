@@ -27,11 +27,11 @@ var pilotoLocal = !accesoReal && builder.Environment.IsDevelopment();
 if (pilotoLocal)
 {
     AccesoDesarrollo.Registrar(builder.Services);
-    RutasServicio.Registrar(builder.Services, builder.Configuration);
 }
 
 if (accesoReal || pilotoLocal)
 {
+    RutasServicio.Registrar(builder.Services, builder.Configuration);
     builder.Services.AddDataProtection();
     builder.Services.AddScoped<RegistroBloqueos>();
     builder.Services.AddSingleton<ConexionesAcceso>();
@@ -110,26 +110,7 @@ if (pilotoLocal)
     });
 
     var piloto = api.MapGroup("").RequireAuthorization(AccesoDesarrollo.PoliticaUsuarioActivo);
-    piloto.MapGet("/trayectos", TrayectosEndpoints.BuscarAsync);
-    piloto.MapGet("/trayectos/{trayectoId:int}", TrayectosEndpoints.ConsultarAsync);
-    piloto.MapPost("/trayectos", PublicacionEndpoints.CrearAsync);
-    piloto.MapPost("/trayectos/{trayectoId:int}/cancelar", PublicacionEndpoints.CancelarAsync);
-    piloto.MapPost("/trayectos/{trayectoId:int}/solicitudes", SolicitudesEndpoints.CrearAsync);
-    piloto.MapPost(
-        "/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}/paradas",
-        ParadasEndpoints.ProponerAsync);
-    piloto.MapPost(
-        "/trayectos/{trayectoId:int}/paradas/{paradaId:int}/aceptar",
-        ParadasEndpoints.AceptarAsync);
-    piloto.MapPost(
-        "/trayectos/{trayectoId:int}/paradas/{paradaId:int}/rechazar",
-        ParadasEndpoints.RechazarAsync);
-
-    var solicitud = piloto.MapGroup("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}");
-    solicitud.MapPost("/aceptar", SolicitudesEndpoints.AceptarAsync);
-    solicitud.MapPost("/rechazar", SolicitudesEndpoints.RechazarAsync);
-    solicitud.MapPost("/retirar", SolicitudesEndpoints.RetirarAsync);
-    solicitud.MapPost("/cancelar", SolicitudesEndpoints.CancelarAsync);
+    TrayectosRutas.Mapear(piloto);
 
     var conversacion = piloto.MapGroup("/conversaciones/{conversacionId:int}");
     conversacion.MapPost("/mensajes", ConversacionesEndpoints.EnviarAsync);
@@ -155,6 +136,17 @@ if (accesoReal || pilotoLocal)
         chat.MapGet("", ConversacionesEndpoints.ListarAsync);
         chat.MapPost("/{conversacionId:int}/mensajes", ConversacionesEndpoints.EnviarAsync)
             .AddEndpointFilter(AccesoEndpoints.ExigirCsrfAsync);
+
+        // Coche compartido con la cuenta de Tajamar: la cookie exige CSRF en cada cambio.
+        var trayectos = consultas.MapGroup("");
+        trayectos.AddEndpointFilter((contexto, siguiente) =>
+        {
+            contexto.HttpContext.Response.Headers.CacheControl = "no-store";
+            return HttpMethods.IsGet(contexto.HttpContext.Request.Method)
+                ? siguiente(contexto)
+                : AccesoEndpoints.ExigirCsrfAsync(contexto, siguiente);
+        });
+        TrayectosRutas.Mapear(trayectos);
     }
 
     app.MapEventos();

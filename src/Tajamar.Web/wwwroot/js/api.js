@@ -125,6 +125,18 @@ export async function solicitarApi(ruta, opciones = {}) {
     }
   }
 
+  // Con la cuenta de Tajamar los cambios necesitan CSRF; en desarrollo esa ruta no existe (404).
+  if (method !== "GET" && ruta.startsWith("/api/trayectos") && !headers.has("X-CSRF-TOKEN")) {
+    try {
+      const csrf = await fetch("/api/acceso/csrf", { cache: "no-store", headers: { Accept: "application/json" } });
+      if (csrf.ok) {
+        headers.set("X-CSRF-TOKEN", (await csrf.json()).token);
+      }
+    } catch {
+      // Sin conexión: la petición principal informará del error.
+    }
+  }
+
   let cuerpo = body;
   if (body !== undefined && typeof body !== "string" && !(body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
