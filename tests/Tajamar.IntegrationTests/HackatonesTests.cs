@@ -593,6 +593,42 @@ public sealed class HackatonesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DosAceptacionesSimultaneasEnEquiposDistintosNoSuperanElAforo()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        var otroCandidatoId = await CrearUsuarioAsync("Candidata sin plaza");
+        var equipoA = await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId);
+        var equipoB = await SembrarEquipoAsync(escenario.HackatonId, escenario.AspiranteId);
+        var solicitudA = await SembrarSolicitudAsync(equipoA, escenario.ParticipanteId);
+        var solicitudB = await SembrarSolicitudAsync(equipoB, otroCandidatoId);
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var hackaton = await db.Hackatones.SingleAsync(h => h.Id == escenario.HackatonId);
+            hackaton.AforoTotalParticipantes = 3; // Dos capitanes y una sola plaza libre.
+            await db.SaveChangesAsync();
+        }
+
+        var barrera = new BarreraDeTransacciones();
+        await using var aplicacion = CrearAplicacion(barrera);
+        using var capitanA = await ClienteConSesionAsync(aplicacion, escenario.CapitanId);
+        using var capitanB = await ClienteConSesionAsync(aplicacion, escenario.AspiranteId);
+
+        var respuestas = await Task.WhenAll(
+            capitanA.PostAsync(RutaSolicitud(escenario.HackatonId, equipoA, solicitudA, "aceptar"), null),
+            capitanB.PostAsync(RutaSolicitud(escenario.HackatonId, equipoB, solicitudB, "aceptar"), null));
+        using (respuestas[0])
+        using (respuestas[1])
+        {
+            Assert.Equal(1, respuestas.Count(r => r.StatusCode == HttpStatusCode.OK));
+            Assert.Equal(1, respuestas.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+        }
+
+        await using var lectura = baseTemporal.AbrirContexto();
+        Assert.Equal(3, await lectura.MiembrosEquipo.CountAsync(
+            m => m.HackatonId == escenario.HackatonId && m.Estado == EstadoMiembroEquipo.Activo));
+    }
+
+    [Fact]
     public async Task RechazaAceptarSolicitudCuandoElHackatonHaCubiertoSuAforo()
     {
         var escenario = await SembrarEscenarioAsync();
@@ -934,6 +970,7 @@ public sealed class HackatonesTests : IAsyncLifetime
     {
         var escenario = await SembrarEscenarioAsync();
         var candidatoId = await CrearUsuarioAsync("Candidato reservado");
+        var companeraId = await CrearUsuarioAsync("Compañera del segundo equipo");
         var equipoA = await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId, capacidad: 3);
         var equipoB = await SembrarEquipoAsync(escenario.HackatonId, escenario.ParticipanteId, capacidad: 2);
         int solicitudPendiente;
@@ -944,6 +981,12 @@ public sealed class HackatonesTests : IAsyncLifetime
                 EquipoId = equipoA,
                 HackatonId = escenario.HackatonId,
                 UsuarioId = escenario.AspiranteId
+            });
+            db.MiembrosEquipo.Add(new MiembroEquipo
+            {
+                EquipoId = equipoB,
+                HackatonId = escenario.HackatonId,
+                UsuarioId = companeraId
             });
             var solicitud = new SolicitudEquipo { EquipoId = equipoA, UsuarioId = candidatoId };
             db.SolicitudesEquipo.Add(solicitud);
@@ -1252,6 +1295,25 @@ public sealed class HackatonesTests : IAsyncLifetime
 
     private static Task<T> SiguienteAsync<T>(Channel<T> bandeja) =>
         bandeja.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+    [Fact]
+    public async Task RechazaPublicarUnEquipoQueNoLlegaAlMinimoDeMiembros()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        var equipoId = await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId);
+        await using var aplicacion = CrearAplicacion();
+        using var organizador = await ClienteConSesionAsync(aplicacion, escenario.OrganizadorId);
+
+        using var publicacion = await organizador.PostAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}/resultados",
+            new { Resultados = new[] { new { EquipoId = equipoId, Posicion = 1 } } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, publicacion.StatusCode);
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Empty(await db.ResultadosHackaton.ToListAsync());
+        Assert.Equal(EstadoHackaton.Abierto,
+            (await db.Hackatones.SingleAsync(h => h.Id == escenario.HackatonId)).Estado);
+    }
 
     private async Task<int> CrearUsuarioAsync(string nombre)
     {

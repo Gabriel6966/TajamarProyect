@@ -62,6 +62,18 @@ internal static class ResultadosEndpoints
             return Results.BadRequest(new { Mensaje = "Algún equipo no pertenece al hackatón." });
         }
 
+        // Solo se clasifican equipos que llegan al mínimo de miembros del hackatón.
+        var equiposCompletos = await db.MiembrosEquipo
+            .Where(m => m.HackatonId == hackatonId && m.Estado == EstadoMiembroEquipo.Activo)
+            .GroupBy(m => m.EquipoId)
+            .Where(g => g.Count() >= hackaton.MinMiembrosEquipo)
+            .Select(g => g.Key)
+            .ToListAsync(cancellationToken);
+        if (entradas.Any(r => !equiposCompletos.Contains(r.EquipoId)))
+        {
+            return Results.BadRequest(new { Mensaje = $"Solo se pueden publicar equipos con al menos {hackaton.MinMiembrosEquipo} miembros." });
+        }
+
         db.ResultadosHackaton.AddRange(entradas.Select(r => new ResultadoHackaton
         {
             HackatonId = hackatonId,

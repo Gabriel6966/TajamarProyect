@@ -298,7 +298,16 @@ function filaPublicarResultado(equipo, indice) {
   incluir.type = "checkbox";
   incluir.checked = true;
   incluir.name = "incluir";
-  checkLabel.append(incluir, crear("span", "font-label text-label-lg", equipo.nombre));
+  const miembros = equipo.capacidadMaxima - equipo.plazasLibres;
+  const incompleto = miembros < hackaton.minMiembrosEquipo;
+  if (incompleto) {
+    incluir.checked = false;
+    incluir.disabled = true;
+  }
+  const nombre = incompleto
+    ? `${equipo.nombre} (${miembros} de ${hackaton.minMiembrosEquipo} miembros mínimos)`
+    : equipo.nombre;
+  checkLabel.append(incluir, crear("span", "font-label text-label-lg", nombre));
 
   const posLabel = crear("label", "md:col-span-2 flex flex-col gap-1");
   const posInput = crear("input", "rounded border border-light-outline-variant px-2.5 py-1.5 text-body-md");
@@ -486,7 +495,8 @@ $("form-filtro").addEventListener("submit", async envio => {
 
 $("form-equipo").addEventListener("submit", async envio => {
   envio.preventDefault();
-  const campos = envio.currentTarget.elements;
+  const formulario = envio.currentTarget;
+  const campos = formulario.elements;
   const habilidades = campos.habilidades.value
     .split(",").map(habilidad => habilidad.trim()).filter(habilidad => habilidad.length > 0);
 
@@ -502,7 +512,7 @@ $("form-equipo").addEventListener("submit", async envio => {
       }
     });
     avisar("Equipo creado.");
-    envio.currentTarget.reset();
+    formulario.reset();
     await recargar();
   } catch (error) {
     mostrarError(error);

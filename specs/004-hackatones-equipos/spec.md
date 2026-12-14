@@ -16,7 +16,7 @@ Se observarán los estados del hackatón y de los equipos, el cumplimiento de af
 * **D-02 (Aforo mínimo y máximo por equipo, resuelta):** Cada hackatón define su propio rango `[MinMiembrosEquipo, MaxMiembrosEquipo]` y opcionalmente `AforoTotalParticipantes`.
 * **D-03 (Unicidad de participación, resuelta):** Un usuario activo pertenece como máximo a un único equipo activo por hackatón (índice único filtrado en SQL Server) y puede tener solicitudes pendientes en distintos equipos del mismo hackatón; al aceptarse una, las demás pendientes en otros equipos del hackatón se cierran automáticamente.
 * **D-04 (Catálogo de habilidades, resuelta):** Los capitanes introducen etiquetas libres normalizadas por equipo en `EquipoHabilidades` (`EquipoId`, `Habilidad`).
-* **D-05 (Quién publica resultados y formato, resuelta):** Solo el organizador del hackatón (`OrganizadorId`) publica la clasificación final (posición, puntuación y mención opcional), pasando el hackatón a `Finalizado` y bloqueando cualquier cambio posterior en equipos o solicitudes (`AC-09`).
+* **D-05 (Quién publica resultados y formato, resuelta):** Solo el organizador del hackatón (`OrganizadorId`) publica la clasificación final (posición, puntuación y mención opcional), pasando el hackatón a `Finalizado` y bloqueando cualquier cambio posterior en equipos o solicitudes (`AC-09`). Solo se clasifican equipos con al menos `MinMiembrosEquipo` miembros activos.
 
 ## Criterios de aceptación
 
