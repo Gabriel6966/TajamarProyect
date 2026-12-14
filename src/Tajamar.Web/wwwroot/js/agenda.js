@@ -237,7 +237,6 @@ async function cargarAvisosTrayecto(anteriores = false) {
 async function cargar() {
   $("acceso").hidden = true;
   try {
-<<<<<<< HEAD
     const [eventos, avisos, hackatones] = await Promise.all([
       peticion("/api/eventos"),
       peticion("/api/eventos/avisos"),
@@ -246,11 +245,7 @@ async function cargar() {
     pintar(eventos);
     pintarHackatones(hackatones);
     pintarAvisos(avisos);
-=======
-    pintar(await peticion("/api/eventos"));
-    pintarAvisos(await peticion("/api/eventos/avisos"));
     cargarAvisosTrayecto();
->>>>>>> origin/dev
     await pintarTelegram();
     avisar("");
     // Sin esperar: el service worker puede tardar o no estar.
