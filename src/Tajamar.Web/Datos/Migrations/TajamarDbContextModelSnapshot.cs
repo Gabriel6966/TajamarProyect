@@ -566,6 +566,13 @@ namespace Tajamar.Web.Datos.Migrations
                         .HasMaxLength(800)
                         .HasColumnType("nvarchar(800)");
 
+                    b.Property<string>("MaterialNavegadorProtegido")
+                        .HasMaxLength(800)
+                        .HasColumnType("nvarchar(800)");
+
+                    b.Property<Guid?>("SesionAccesoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("UsuarioId")
                         .HasColumnType("int");
 
@@ -573,6 +580,8 @@ namespace Tajamar.Web.Datos.Migrations
 
                     b.HasIndex("Direccion")
                         .IsUnique();
+
+                    b.HasIndex("SesionAccesoId");
 
                     b.HasIndex("UsuarioId");
 
@@ -1149,6 +1158,11 @@ namespace Tajamar.Web.Datos.Migrations
 
             modelBuilder.Entity("Tajamar.Web.Notificaciones.SuscripcionPush", b =>
                 {
+                    b.HasOne("Tajamar.Web.Acceso.SesionAcceso", null)
+                        .WithMany()
+                        .HasForeignKey("SesionAccesoId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")

@@ -19,8 +19,41 @@ self.addEventListener("fetch", evento => {
   evento.respondWith(fetch(evento.request).catch(() => caches.match(SIN_CONEXION)));
 });
 
-// La notificación llega sin datos; el detalle se ve en «Mi agenda», con la sesión iniciada.
+const ETIQUETA_TRAYECTO = "avisos-trayecto";
+const RUTA_AVISOS_TRAYECTO = "/agenda.html#avisos-trayecto";
+
+// El servidor confirma que el aviso sigue correspondiendo a la sesión de este navegador.
+async function mostrarAvisoTrayecto(datos) {
+  if (datos?.tipo !== "novedad-trayecto" || typeof datos.ticket !== "string" ||
+      !/^[A-Za-z0-9_-]{1,2048}$/.test(datos.ticket)) return;
+
+  try {
+    const permiso = await fetch("/api/push/trayectos/entrega", {
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "error",
+      headers: { "X-Tajamar-Push": datos.ticket }
+    });
+    if (permiso.status !== 204) return;
+    await self.registration.showNotification("Hay una novedad en tu trayecto", {
+      icon: "/img/icono-192.png",
+      tag: ETIQUETA_TRAYECTO
+    });
+  } catch {
+    // Si la sesión no se puede comprobar, el aviso sigue disponible en la bandeja.
+  }
+}
+
 self.addEventListener("push", evento => {
+  if (evento.data) {
+    try {
+      evento.waitUntil(mostrarAvisoTrayecto(evento.data.json()));
+    } catch {
+      // Un mensaje inesperado no aporta texto ni enlaces a la notificación.
+    }
+    return;
+  }
+
   evento.waitUntil(self.registration.showNotification("TajaCar", {
     body: "Tienes un aviso nuevo en Mi agenda.",
     icon: "/img/icono-192.png",
@@ -29,9 +62,27 @@ self.addEventListener("push", evento => {
 });
 
 self.addEventListener("notificationclick", evento => {
+  const deTrayecto = evento.notification.tag === ETIQUETA_TRAYECTO;
+  const destino = deTrayecto ? RUTA_AVISOS_TRAYECTO : "/agenda.html";
   evento.notification.close();
-  evento.waitUntil(self.clients.matchAll({ type: "window" }).then(ventanas => {
-    const agenda = ventanas.find(v => new URL(v.url).pathname === "/agenda.html");
-    return agenda ? agenda.focus() : self.clients.openWindow("/agenda.html");
-  }));
+
+  evento.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: "window" });
+    const agenda = ventanas.find(ventana => new URL(ventana.url).pathname === "/agenda.html");
+    if (!agenda) {
+      await self.clients.openWindow(destino);
+      return;
+    }
+    if (!deTrayecto) {
+      await agenda.focus();
+      return;
+    }
+    if (new URL(agenda.url).hash !== "#avisos-trayecto") {
+      const actual = await agenda.navigate(destino);
+      await actual?.focus();
+      return;
+    }
+    await agenda.focus();
+    agenda.postMessage({ tipo: ETIQUETA_TRAYECTO });
+  })());
 });

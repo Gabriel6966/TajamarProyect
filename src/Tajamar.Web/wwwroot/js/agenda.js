@@ -195,6 +195,9 @@ $("acceso").addEventListener("submit", async envio => {
 
 $("avisos-trayecto-anteriores").addEventListener("click", () => cargarAvisosTrayecto(true));
 
+navigator.serviceWorker?.addEventListener("message", evento => {
+  if (evento.data?.tipo === "avisos-trayecto") cargarAvisosTrayecto();
+});
 window.addEventListener("hashchange", () => {
   if (window.location.hash === "#avisos-trayecto") cargarAvisosTrayecto();
 });

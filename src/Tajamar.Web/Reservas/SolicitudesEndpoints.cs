@@ -249,6 +249,7 @@ internal static class SolicitudesEndpoints
             if (avisosIncorporacion.Count > 0)
             {
                 await actualizaciones.PublicarViajeroBloqueadoAceptadoAsync(solicitud.Id, trayectoId, avisosIncorporacion);
+                await actualizaciones.EnviarPushIncorporacionAsync(avisosIncorporacion);
             }
         }
 

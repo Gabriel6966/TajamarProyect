@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Connections;
@@ -18,7 +20,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
+using Microsoft.AspNetCore.WebUtilities;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Notificaciones;
 using Tajamar.Web.Reservas;
 using Xunit;
 using SameSiteCookie = Microsoft.Net.Http.Headers.SameSiteMode;
@@ -228,6 +232,106 @@ public sealed class AccesoRealTests : IAsyncLifetime
         await VerificarEstadoAsync(cliente.SendAsync(peticion), HttpStatusCode.BadRequest);
         Assert.Equal(0, simulador.Llamadas);
         Assert.Equal(0, await ContarSesionesAsync());
+    }
+
+    [Fact]
+    public async Task VinculaCadaDispositivoALaSesionYRevocaSoloElDispositivoQueCierra()
+    {
+        const string ruta = "/api/push";
+        const string direccionPrimero = "https://fcm.googleapis.com/fcm/send/primero-simulado";
+        const string direccionSegundo = "https://fcm.googleapis.com/fcm/send/segundo-simulado";
+        var recursos = await CrearRecursosAsync();
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, new SimuladorTajamar(IdExterno));
+        using var primero = CrearCliente(aplicacion);
+        using var segundo = CrearCliente(aplicacion);
+        using var entradaPrimero = await EntrarAsync(primero);
+        using var entradaSegundo = await EntrarAsync(segundo);
+        Assert.Equal(HttpStatusCode.NoContent, entradaPrimero.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, entradaSegundo.StatusCode);
+
+        using var navegador = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var punto = navegador.ExportParameters(false).Q;
+        byte[] publica = [4, .. punto.X!, .. punto.Y!];
+        var claves = new
+        {
+            p256dh = WebEncoders.Base64UrlEncode(publica),
+            auth = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16))
+        };
+        var cuerpoPrimero = new { direccion = direccionPrimero, claves };
+        var cuerpoSegundo = new { direccion = direccionSegundo, claves };
+        var csrfPrimero = Assert.IsType<RespuestaCsrf>(await primero.GetFromJsonAsync<RespuestaCsrf>(RutaCsrf));
+        var csrfSegundo = Assert.IsType<RespuestaCsrf>(await segundo.GetFromJsonAsync<RespuestaCsrf>(RutaCsrf));
+
+        static async Task<HttpResponseMessage> EnviarConCsrfAsync(HttpClient cliente, string csrf, string destino, object datos)
+        {
+            using var peticion = new HttpRequestMessage(HttpMethod.Post, destino) { Content = JsonContent.Create(datos) };
+            peticion.Headers.Add(CabeceraCsrf, csrf);
+            return await cliente.SendAsync(peticion);
+        }
+
+        await VerificarEstadoAsync(primero.PostAsJsonAsync(ruta, cuerpoPrimero), HttpStatusCode.BadRequest);
+        await VerificarEstadoAsync(EnviarConCsrfAsync(primero, csrfPrimero.Token, ruta, new { direccion = direccionPrimero }),
+            HttpStatusCode.BadRequest);
+        await VerificarEstadoAsync(EnviarConCsrfAsync(primero, csrfPrimero.Token, ruta, cuerpoPrimero),
+            HttpStatusCode.NoContent);
+        await VerificarEstadoAsync(EnviarConCsrfAsync(primero, csrfPrimero.Token, ruta, cuerpoPrimero),
+            HttpStatusCode.NoContent);
+        await VerificarEstadoAsync(EnviarConCsrfAsync(segundo, csrfSegundo.Token, ruta, cuerpoSegundo),
+            HttpStatusCode.NoContent);
+        await VerificarEstadoAsync(EnviarConCsrfAsync(segundo, csrfSegundo.Token, ruta, cuerpoPrimero),
+            HttpStatusCode.Conflict);
+
+        using var estadoAjeno = await segundo.PostAsJsonAsync(ruta + "/estado", new { direccion = direccionPrimero });
+        Assert.False((await estadoAjeno.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("activo").GetBoolean());
+        await VerificarEstadoAsync(EnviarConCsrfAsync(segundo, csrfSegundo.Token, ruta + "/baja", cuerpoPrimero),
+            HttpStatusCode.NoContent);
+
+        await using var db = baseTemporal.AbrirContexto();
+        var suscripciones = await db.SuscripcionesPush.AsNoTracking().ToListAsync();
+        Assert.Equal(2, suscripciones.Count);
+        var suscripcionPrimero = Assert.Single(suscripciones, s => s.Direccion == direccionPrimero);
+        var suscripcionSegundo = Assert.Single(suscripciones, s => s.Direccion == direccionSegundo);
+        Assert.All(suscripciones, suscripcion =>
+        {
+            Assert.Equal(recursos.UsuarioId, suscripcion.UsuarioId);
+            Assert.NotNull(suscripcion.SesionAccesoId);
+            var material = Assert.IsType<string>(suscripcion.MaterialNavegadorProtegido);
+            Assert.DoesNotContain(claves.auth, material, StringComparison.Ordinal);
+        });
+        Assert.NotEqual(suscripcionPrimero.SesionAccesoId, suscripcionSegundo.SesionAccesoId);
+
+        var protector = aplicacion.Services.GetRequiredService<IDataProtectionProvider>()
+            .CreateProtector("Tajamar.Push.Trayectos.Entrega.v1").ToTimeLimitedDataProtector();
+        string EmitirTicket(SuscripcionPush suscripcion, TimeSpan duracion) =>
+            protector.Protect($"{suscripcion.SesionAccesoId:D}:{suscripcion.Id}", duracion);
+
+        static async Task<HttpResponseMessage> ConsultarEntregaAsync(HttpClient cliente, string ticket)
+        {
+            using var peticion = new HttpRequestMessage(HttpMethod.Get, "/api/push/trayectos/entrega");
+            peticion.Headers.Add("X-Tajamar-Push", ticket);
+            return await cliente.SendAsync(peticion);
+        }
+
+        var ticketPrimero = EmitirTicket(suscripcionPrimero, TimeSpan.FromMinutes(2));
+        var ticketSegundo = EmitirTicket(suscripcionSegundo, TimeSpan.FromMinutes(2));
+        using var autorizada = await ConsultarEntregaAsync(primero, ticketPrimero);
+        Assert.Equal(HttpStatusCode.NoContent, autorizada.StatusCode);
+        Assert.True(autorizada.Headers.CacheControl?.NoStore);
+        await VerificarEstadoAsync(ConsultarEntregaAsync(segundo, ticketPrimero), HttpStatusCode.NotFound);
+        var caducado = EmitirTicket(suscripcionPrimero, TimeSpan.FromMinutes(-2));
+        await VerificarEstadoAsync(ConsultarEntregaAsync(primero, caducado), HttpStatusCode.NotFound);
+
+        using var logout = new HttpRequestMessage(HttpMethod.Delete, RutaSesion);
+        logout.Headers.Add(CabeceraCsrf, csrfPrimero.Token);
+        await VerificarEstadoAsync(primero.SendAsync(logout), HttpStatusCode.NoContent);
+        await VerificarEstadoAsync(ConsultarEntregaAsync(primero, ticketPrimero), HttpStatusCode.Unauthorized);
+        await VerificarEstadoAsync(ConsultarEntregaAsync(segundo, ticketSegundo), HttpStatusCode.NoContent);
+        var restante = Assert.Single(await db.SuscripcionesPush.AsNoTracking().ToListAsync());
+        Assert.Equal(direccionSegundo, restante.Direccion);
+
+        await VerificarEstadoAsync(EnviarConCsrfAsync(segundo, csrfSegundo.Token, ruta + "/baja", cuerpoSegundo),
+            HttpStatusCode.NoContent);
+        Assert.Empty(await db.SuscripcionesPush.AsNoTracking().ToListAsync());
     }
 
     [Fact]

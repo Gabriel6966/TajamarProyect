@@ -48,8 +48,10 @@ La activación exige HTTPS, una sesión activa y CSRF. Cerrar sesión o sustitui
 
 Tras el commit SQL se intenta un envío por suscripción habilitada vigente. El mensaje cifrado contiene solo el tipo y el ticket. La notificación muestra «Hay una novedad en tu trayecto» y abre `/agenda.html#avisos-trayecto` para consultar la bandeja autenticada. El fallo del proveedor deja el aviso persistido. Para evitar alertas duplicadas, esa aceptación tiene un solo intento por dispositivo y la bandeja sigue siendo la referencia en caso de timeout o entrega perdida. Se reutilizan la validación de destinos HTTPS y el bloqueo de redirecciones.
 
-### Validación pendiente del esquema
+### Verificación y configuración
 
-- Aplicar las migraciones aprobadas a LocalDB temporal y comprobar aceptación simultánea, varios destinatarios, relectura y marcado idempotente, aislamiento y rollback.
-- Con dos dispositivos y dos cuentas, comprobar CSRF, alta voluntaria, desvinculación al salir, caducidad y rechazo de un ticket emitido para la sesión anterior. Simular respuestas del servicio de notificaciones y fallos después del commit de la reserva.
-- Verificar por separado el permiso denegado y la apertura de la bandeja en un navegador de prueba. Registrar aparte cualquier entrega real con la app cerrada en un móvil autorizado.
+Las migraciones se aplicaron en LocalDB temporal desde el esquema anterior y desde una base nueva. La prueba integrada usó dos sesiones de prueba y un proveedor simulado. Comprobó un intento por dispositivo tras aceptar la plaza, el cifrado del ticket, la revocación selectiva y que la plaza y el aviso quedan guardados si falla un envío.
+
+El proveedor real aceptó con HTTP `201` un mensaje generado con el cifrado y transporte de la app para un perfil de Chrome temporal. El service worker recibió y mostró el texto genérico sin pestañas de la app abiertas. La autorización del ticket en esa prueba de navegador fue simulada. [Cifrado Web Push, RFC 8291](https://www.rfc-editor.org/rfc/rfc8291.html).
+
+Para habilitarlo en un entorno compartido, servir la app por HTTPS y configurar `Push__ClavePrivada` de forma estable como secreto del servidor. Mantener el almacén de ASP.NET Core Data Protection que protege las suscripciones y los tickets, compartido si hay varias instancias. Cada dispositivo activa el permiso desde Mi agenda. [Comprobaciones](tasks.md#ampliación-de-avisos-de-t011).

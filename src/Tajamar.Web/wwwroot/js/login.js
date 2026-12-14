@@ -1,3 +1,5 @@
+import { dejarDeRecibirPush } from "./push-dispositivo.js";
+
 const formulario = document.querySelector("#acceso-formulario");
 const campos = document.querySelector("#acceso-campos");
 const usuario = document.querySelector("#acceso-usuario");
@@ -80,6 +82,7 @@ salir.addEventListener("click", async () => {
     const respuesta = await cambiarSesion("DELETE");
     if (respuesta.status === 204) {
       cierreConfirmado = true;
+      await dejarDeRecibirPush();
       mostrarSesionIniciada(false);
     }
   } catch {

@@ -1,15 +1,18 @@
 using System.Data;
 using System.Globalization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Notificaciones;
 
 namespace Tajamar.Web.Reservas;
 
 public sealed class ReservasHub : Hub { }
 
 internal sealed class ActualizacionesReservas(
-    IHubContext<ReservasHub> hub, TajamarDbContext db, ILogger<ActualizacionesReservas> logger)
+    IHubContext<ReservasHub> hub, TajamarDbContext db, PushServicio push,
+    IDataProtectionProvider proteccion, ILogger<ActualizacionesReservas> logger)
 {
     internal Task PublicarAceptacionAsync(Solicitud solicitud, int grupoId, IReadOnlyList<AvisoCierre> cierres) =>
         PublicarAsync(async () =>
@@ -64,6 +67,20 @@ internal sealed class ActualizacionesReservas(
                 .Select(aviso => hub.Clients.User(Identificador(aviso.DestinatarioId)).SendAsync("ViajeroBloqueadoSeUne",
                     new { aviso.Id, TrayectoId = trayectoId }, plazo.Token)));
         });
+
+    internal async Task EnviarPushIncorporacionAsync(IReadOnlyList<AvisoIncorporacionTrayecto> avisos)
+    {
+        try
+        {
+            using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await push.EnviarIncorporacionesAsync(db, proteccion, avisos, plazo.Token);
+        }
+        catch (Exception error)
+        {
+            // La reserva y el aviso privado ya están guardados. El destino y las claves quedan fuera del log.
+            logger.LogWarning("No se pudo enviar un aviso de incorporación por Web Push ({Tipo}).", error.GetType().Name);
+        }
+    }
 
     internal Task PublicarTrayectoCanceladoAsync(int trayectoId, IReadOnlyCollection<int> destinatarios) =>
         PublicarAsync(async () =>

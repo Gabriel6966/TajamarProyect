@@ -216,7 +216,7 @@ internal static class AccesoReal
         contexto.ReplacePrincipal(new ClaimsPrincipal(identidad));
     }
 
-    private static Guid? ObtenerIdSesion(ClaimsPrincipal? principal) =>
+    internal static Guid? ObtenerIdSesion(ClaimsPrincipal? principal) =>
         Guid.TryParseExact(principal?.FindFirstValue(ClaimSesion), "D", out var id) ? id : null;
 
     private static Task RevocarAsync(TajamarDbContext db, ClaimsPrincipal principal, CancellationToken cancellationToken) =>

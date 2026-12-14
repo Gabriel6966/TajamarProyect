@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Hosting;
@@ -16,12 +17,13 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Notificaciones;
 using Tajamar.Web.Reservas;
 using Xunit;
 
 namespace Tajamar.IntegrationTests;
 
-public sealed class BloqueosTests : IAsyncLifetime
+public sealed partial class BloqueosTests : IAsyncLifetime
 {
     private const string UrlProveedor = "https://apicharlasalumnostajamartesting2026.azurewebsites.net";
     private const string CuentaAna = "ana-t011";
@@ -563,9 +565,9 @@ public sealed class BloqueosTests : IAsyncLifetime
 
     private bool EsPrivado(JsonElement item) => item.GetProperty("conversacionId").GetInt32() == datos.PrivadoId;
 
-    private AplicacionPruebas CrearAplicacion(bool real, IInterceptor? interceptor = null)
+    private AplicacionPruebas CrearAplicacion(bool real, IInterceptor? interceptor = null, HttpMessageHandler? enviosPush = null)
     {
-        var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, real, interceptor);
+        var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, real, interceptor, enviosPush);
         if (!real) aplicacion.UseKestrel(0);
         return aplicacion;
     }
@@ -681,7 +683,7 @@ public sealed class BloqueosTests : IAsyncLifetime
     private sealed record DatosPrueba(int AnaId, int LuisId, int OtraId, int ObservadorId, int DirectoId, int NuevoDirectoId,
         int CompartidoId, int ConsentirId, int AlternoId, int PendienteId, int PrivadoId, int CerradoId, int GrupoId, int ParadaId);
 
-    private sealed class AplicacionPruebas(string conexion, bool real, IInterceptor? interceptor)
+    private sealed class AplicacionPruebas(string conexion, bool real, IInterceptor? interceptor, HttpMessageHandler? enviosPush)
         : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -689,10 +691,16 @@ public sealed class BloqueosTests : IAsyncLifetime
             builder.UseEnvironment(real ? "Production" : "Development")
                 .UseSetting("ConnectionStrings:Tajamar", conexion)
                 .UseSetting("AccesoTajamar:UrlBase", real ? UrlProveedor : string.Empty);
+            if (enviosPush is not null)
+            {
+                using var claveVapid = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+                builder.UseSetting("Push:ClavePrivada", Convert.ToBase64String(claveVapid.ExportPkcs8PrivateKey()));
+            }
             builder.ConfigureTestServices(servicios =>
             {
                 servicios.ConfigureAll<HttpClientFactoryOptions>(opciones =>
-                    opciones.HttpMessageHandlerBuilderActions.Add(cliente => cliente.PrimaryHandler = new RespuestasTajamar()));
+                    opciones.HttpMessageHandlerBuilderActions.Add(cliente => cliente.PrimaryHandler =
+                        cliente.Name == nameof(PushServicio) && enviosPush is not null ? enviosPush : new RespuestasTajamar()));
                 if (interceptor is not null)
                 {
                     servicios.ConfigureDbContext<TajamarDbContext>(opciones => opciones.AddInterceptors(interceptor));
