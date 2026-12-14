@@ -427,6 +427,90 @@ namespace Tajamar.Web.Datos.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Moderacion.Bloqueo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BloqueadoId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BloqueadorId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BloqueadoId");
+
+                    b.HasIndex("BloqueadorId", "BloqueadoId")
+                        .IsUnique();
+
+                    b.ToTable("BloqueosUsuarios", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BloqueosUsuarios_UsuariosDistintos", "[BloqueadorId] <> [BloqueadoId]");
+                        });
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Moderacion.ConsentimientoBloqueoTrayecto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BloqueoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ConcedidoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("TrayectoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrayectoId");
+
+                    b.HasIndex("BloqueoId", "TrayectoId")
+                        .IsUnique();
+
+                    b.ToTable("ConsentimientosBloqueoTrayecto");
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Moderacion.ConversacionOculta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConversacionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreadaEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConversacionId");
+
+                    b.HasIndex("UsuarioId", "ConversacionId")
+                        .IsUnique();
+
+                    b.ToTable("ConversacionesOcultas");
+                });
+
             modelBuilder.Entity("Tajamar.Web.Moderacion.Denuncia", b =>
                 {
                     b.Property<int>("Id")
@@ -482,6 +566,13 @@ namespace Tajamar.Web.Datos.Migrations
                         .HasMaxLength(800)
                         .HasColumnType("nvarchar(800)");
 
+                    b.Property<string>("MaterialNavegadorProtegido")
+                        .HasMaxLength(800)
+                        .HasColumnType("nvarchar(800)");
+
+                    b.Property<Guid?>("SesionAccesoId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("UsuarioId")
                         .HasColumnType("int");
 
@@ -489,6 +580,8 @@ namespace Tajamar.Web.Datos.Migrations
 
                     b.HasIndex("Direccion")
                         .IsUnique();
+
+                    b.HasIndex("SesionAccesoId");
 
                     b.HasIndex("UsuarioId");
 
@@ -553,6 +646,36 @@ namespace Tajamar.Web.Datos.Migrations
                         .IsUnique();
 
                     b.ToTable("AvisosCierre");
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Reservas.AvisoIncorporacionTrayecto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DestinatarioId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("LeidoEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("SolicitudId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DestinatarioId", "Id");
+
+                    b.HasIndex("SolicitudId", "DestinatarioId")
+                        .IsUnique();
+
+                    b.ToTable("AvisosIncorporacionTrayecto");
                 });
 
             modelBuilder.Entity("Tajamar.Web.Reservas.Conversacion", b =>
@@ -973,6 +1096,51 @@ namespace Tajamar.Web.Datos.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Moderacion.Bloqueo", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("BloqueadoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("BloqueadorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Moderacion.ConsentimientoBloqueoTrayecto", b =>
+                {
+                    b.HasOne("Tajamar.Web.Moderacion.Bloqueo", null)
+                        .WithMany()
+                        .HasForeignKey("BloqueoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Tajamar.Web.Reservas.Trayecto", null)
+                        .WithMany()
+                        .HasForeignKey("TrayectoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Moderacion.ConversacionOculta", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.Conversacion", null)
+                        .WithMany()
+                        .HasForeignKey("ConversacionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Tajamar.Web.Moderacion.Denuncia", b =>
                 {
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
@@ -990,6 +1158,11 @@ namespace Tajamar.Web.Datos.Migrations
 
             modelBuilder.Entity("Tajamar.Web.Notificaciones.SuscripcionPush", b =>
                 {
+                    b.HasOne("Tajamar.Web.Acceso.SesionAcceso", null)
+                        .WithMany()
+                        .HasForeignKey("SesionAccesoId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
@@ -1017,6 +1190,21 @@ namespace Tajamar.Web.Datos.Migrations
                     b.HasOne("Tajamar.Web.Reservas.Solicitud", null)
                         .WithOne()
                         .HasForeignKey("Tajamar.Web.Reservas.AvisoCierre", "SolicitudId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Reservas.AvisoIncorporacionTrayecto", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("DestinatarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Tajamar.Web.Reservas.Solicitud", null)
+                        .WithMany()
+                        .HasForeignKey("SolicitudId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

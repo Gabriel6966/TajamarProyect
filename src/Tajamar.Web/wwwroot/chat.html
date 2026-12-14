@@ -60,7 +60,14 @@
           <button id="btn-recargar-chat" type="button" class="boton boton-secundario" disabled>
             Recargar por HTTP
           </button>
+          <button id="btn-bloquear-privado" type="button" class="boton boton-secundario oculto">Bloquear a esta persona</button>
+          <button id="btn-ocultar-privado" type="button" class="boton boton-secundario oculto">Eliminar chat</button>
         </div>
+
+        <details id="mis-bloqueos" class="oculto">
+          <summary>Mis bloqueos</summary>
+          <ul id="lista-bloqueados" class="lista-items" aria-live="polite"></ul>
+        </details>
 
         <div id="lista-mensajes" class="mensajes-caja" aria-live="polite">
           <p class="texto-suave">Selecciona una conversación para consultar su historial.</p>

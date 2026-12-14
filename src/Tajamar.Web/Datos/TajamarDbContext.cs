@@ -24,7 +24,11 @@ public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options)
     public DbSet<MiembroConversacion> MiembrosConversacion => Set<MiembroConversacion>();
     public DbSet<Mensaje> Mensajes => Set<Mensaje>();
     public DbSet<Denuncia> Denuncias => Set<Denuncia>();
+    internal DbSet<Bloqueo> BloqueosUsuarios => Set<Bloqueo>();
+    internal DbSet<ConversacionOculta> ConversacionesOcultas => Set<ConversacionOculta>();
+    internal DbSet<ConsentimientoBloqueoTrayecto> ConsentimientosBloqueoTrayecto => Set<ConsentimientoBloqueoTrayecto>();
     public DbSet<AvisoCierre> AvisosCierre => Set<AvisoCierre>();
+    internal DbSet<AvisoIncorporacionTrayecto> AvisosIncorporacionTrayecto => Set<AvisoIncorporacionTrayecto>();
     public DbSet<Hackaton> Hackatones => Set<Hackaton>();
     public DbSet<Equipo> Equipos => Set<Equipo>();
     public DbSet<MiembroEquipo> MiembrosEquipo => Set<MiembroEquipo>();

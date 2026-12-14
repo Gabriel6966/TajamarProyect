@@ -16,9 +16,12 @@ public sealed class ClavesPush(string? clavePrivada, string archivo)
     {
         get
         {
-            var punto = clave.Value.ExportParameters(false).Q;
-            byte[] bytes = [4, .. punto.X!, .. punto.Y!];
-            return Base64Url(bytes);
+            lock (clave)
+            {
+                var punto = clave.Value.ExportParameters(false).Q;
+                byte[] bytes = [4, .. punto.X!, .. punto.Y!];
+                return Base64Url(bytes);
+            }
         }
     }
 
@@ -32,7 +35,11 @@ public sealed class ClavesPush(string? clavePrivada, string archivo)
             exp = ahora.AddHours(12).ToUnixTimeSeconds(),
             sub = Contacto
         }));
-        var firma = clave.Value.SignData(Encoding.ASCII.GetBytes($"{cabecera}.{datos}"), HashAlgorithmName.SHA256);
+        byte[] firma;
+        lock (clave)
+        {
+            firma = clave.Value.SignData(Encoding.ASCII.GetBytes($"{cabecera}.{datos}"), HashAlgorithmName.SHA256);
+        }
         return $"vapid t={cabecera}.{datos}.{Base64Url(firma)}, k={Publica}";
     }
 

@@ -1,5 +1,6 @@
 // Las pantallas de eventos funcionan con el acceso de Tajamar (cookie) y con el de desarrollo.
 import { cerrarSesion, solicitarApi } from "./api.js";
+import { dejarDeRecibirPush } from "./push-dispositivo.js";
 
 // El token CSRF solo existe con el acceso real; en desarrollo la ruta no está y responde 404.
 async function consultarAcceso() {
@@ -43,16 +44,10 @@ export async function pedirSesion(aviso, formularioPrueba) {
 // "Salir" cierra la sesión de verdad; el enlace solo, sin esto, únicamente abría el login.
 document.querySelector('header a[title="Cerrar sesión"]')?.addEventListener("click", async evento => {
   evento.preventDefault();
-  // Al salir, este dispositivo deja de recibir las notificaciones de la cuenta.
-  try {
-    const registro = await navigator.serviceWorker?.getRegistration();
-    await (await registro?.pushManager?.getSubscription())?.unsubscribe();
-  } catch {
-    // Si falla, se cierra la sesión igualmente.
-  }
   const { real } = await consultarAcceso();
   if (!real) {
     cerrarSesion();
+    await dejarDeRecibirPush();
     location.reload();
     return;
   }
@@ -66,5 +61,6 @@ document.querySelector('header a[title="Cerrar sesión"]')?.addEventListener("cl
       return;
     }
   }
+  await dejarDeRecibirPush();
   location.assign("/login.html");
 });

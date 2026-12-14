@@ -85,6 +85,19 @@ public sealed class PushTests : IAsyncLifetime
     public void SoloAceptaServiciosDeNotificacionesConocidos(string? direccion, bool valida) =>
         Assert.Equal(valida, PushServicio.DireccionValida(direccion));
 
+    [Fact]
+    public async Task UnDestinoGuardadoFueraDeLosServiciosConocidosNoGeneraUnaPeticion()
+    {
+        var envios = new Envios();
+        var push = new PushServicio(new HttpClient(envios), new ClavesPush(null, archivoClave));
+
+        var estado = await push.EnviarAsync("https://example.com/notificaciones", default);
+
+        Assert.Equal(HttpStatusCode.Gone, estado);
+        Assert.Equal(0, envios.Total);
+        Assert.False(File.Exists(archivoClave));
+    }
+
     private AvisoEvento Aviso(TipoAvisoEvento tipo) =>
         new() { EventoId = eventoId, DestinatarioId = usuarioId, Tipo = tipo };
 
