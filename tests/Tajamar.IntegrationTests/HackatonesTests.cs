@@ -1437,6 +1437,193 @@ public sealed class HackatonesTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, intentoTardio.StatusCode);
     }
 
+    [Fact]
+    public async Task OrganizadorEditaFichaYReglasDelHackatonRespetandoPermisosYLimites()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId, capacidad: 4);
+
+        using var aplicacion = CrearAplicacion();
+        using var organizador = await ClienteConSesionAsync(aplicacion, escenario.OrganizadorId);
+        using var capitan = await ClienteConSesionAsync(aplicacion, escenario.CapitanId);
+
+        // Solo el organizador puede editar la ficha del hackatón.
+        using var prohibido = await capitan.PutAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}",
+            new { Descripcion = "Intento ajeno" });
+        Assert.Equal(HttpStatusCode.Forbidden, prohibido.StatusCode);
+
+        // Fecha límite posterior al evento -> 400.
+        using var fechaInvalida = await organizador.PutAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}",
+            new
+            {
+                Descripcion = "Actualizada",
+                MinMiembrosEquipo = 2,
+                MaxMiembrosEquipo = 5,
+                AforoTotalParticipantes = 40,
+                FechaLimiteInscripcion = new DateTimeOffset(2027, 3, 7, 10, 0, 0, TimeSpan.FromHours(1))
+            });
+        Assert.Equal(HttpStatusCode.BadRequest, fechaInvalida.StatusCode);
+
+        // Máximo por debajo de la capacidad de un equipo ya existente (4) -> 409.
+        using var conflictoCapacidad = await organizador.PutAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}",
+            new
+            {
+                Descripcion = "Actualizada",
+                MinMiembrosEquipo = 2,
+                MaxMiembrosEquipo = 3,
+                AforoTotalParticipantes = 40,
+                FechaLimiteInscripcion = new DateTimeOffset(2027, 3, 5, 20, 0, 0, TimeSpan.FromHours(1))
+            });
+        Assert.Equal(HttpStatusCode.Conflict, conflictoCapacidad.StatusCode);
+
+        // Edición válida completa: reglas, descripción, resumen de resultados y galería.
+        using var edicionOk = await organizador.PutAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}",
+            new
+            {
+                Descripcion = "Edición de primavera actualizada",
+                MinMiembrosEquipo = 1,
+                MaxMiembrosEquipo = 6,
+                AforoTotalParticipantes = 50,
+                FechaLimiteInscripcion = new DateTimeOffset(2027, 3, 5, 18, 0, 0, TimeSpan.FromHours(1)),
+                Resultados = "Ganadores anunciados en el salón de actos.",
+                Galeria = new[]
+                {
+                    new { Url = "https://ejemplo.tajamar.es/hackaton/foto1.jpg", Pie = "Apertura" }
+                }
+            });
+        Assert.Equal(HttpStatusCode.OK, edicionOk.StatusCode);
+
+        var detalle = await capitan.GetFromJsonAsync<DetalleHackatonEdicion>(
+            $"/api/hackatones/{escenario.HackatonId}");
+        Assert.NotNull(detalle);
+        Assert.Equal("Edición de primavera actualizada", detalle!.Descripcion);
+        Assert.Equal(1, detalle.MinMiembrosEquipo);
+        Assert.Equal(6, detalle.MaxMiembrosEquipo);
+        Assert.Equal(50, detalle.AforoTotalParticipantes);
+        Assert.Equal("Ganadores anunciados en el salón de actos.", detalle.ResumenResultados);
+        Assert.Single(detalle.Galeria);
+        Assert.Equal("https://ejemplo.tajamar.es/hackaton/foto1.jpg", detalle.Galeria[0].Url);
+
+        // Tras finalizar, se bloquean cambios de reglas pero sigue editable la descripción y el resumen.
+        await MarcarEventoAsync(escenario.HackatonId, finalizado: true);
+        using var intentoReglasFinalizado = await organizador.PutAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}",
+            new
+            {
+                Descripcion = "Cambio",
+                MinMiembrosEquipo = 2,
+                MaxMiembrosEquipo = 6,
+                AforoTotalParticipantes = 50,
+                FechaLimiteInscripcion = new DateTimeOffset(2027, 3, 5, 18, 0, 0, TimeSpan.FromHours(1))
+            });
+        Assert.Equal(HttpStatusCode.Conflict, intentoReglasFinalizado.StatusCode);
+
+        using var edicionPostFinalizado = await organizador.PutAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}",
+            new
+            {
+                Descripcion = "Edición de primavera — crónica final",
+                Resultados = "Resumen final cerrado con menciones."
+            });
+        Assert.Equal(HttpStatusCode.OK, edicionPostFinalizado.StatusCode);
+
+        var trasCierre = await capitan.GetFromJsonAsync<DetalleHackatonEdicion>(
+            $"/api/hackatones/{escenario.HackatonId}");
+        Assert.Equal("Edición de primavera — crónica final", trasCierre!.Descripcion);
+        Assert.Equal("Resumen final cerrado con menciones.", trasCierre.ResumenResultados);
+        Assert.Equal(50, trasCierre.AforoTotalParticipantes);
+    }
+
+    [Fact]
+    public async Task GaleriaDeFotosPermiteSubirUrlsYArchivosValidadosYControlaBorrado()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId, capacidad: 4);
+
+        using var aplicacion = CrearAplicacion();
+        using var organizador = await ClienteConSesionAsync(aplicacion, escenario.OrganizadorId);
+        using var capitan = await ClienteConSesionAsync(aplicacion, escenario.CapitanId);
+        using var ajeno = await ClienteConSesionAsync(aplicacion, escenario.AspiranteId);
+
+        // Usuario sin equipo ni rol de organizador no puede publicar en la galería.
+        using var ajenoSubida = await ajeno.PostAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}/galeria",
+            new { Url = "https://ejemplo.tajamar.es/ajeno.png", Pie = "No participo" });
+        Assert.Equal(HttpStatusCode.Forbidden, ajenoSubida.StatusCode);
+
+        // URL peligrosa rechazada.
+        using var urlPeligrosa = await organizador.PostAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}/galeria",
+            new { Url = "javascript:alert(1)", Pie = "Invalida" });
+        Assert.Equal(HttpStatusCode.BadRequest, urlPeligrosa.StatusCode);
+
+        // Organizador añade foto por URL.
+        using var fotoUrl = await organizador.PostAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}/galeria",
+            new { Url = "https://ejemplo.tajamar.es/escenario.jpg", Pie = "Escenario" });
+        Assert.Equal(HttpStatusCode.Created, fotoUrl.StatusCode);
+        var vistaUrl = await fotoUrl.Content.ReadFromJsonAsync<FotoGaleriaLeida>();
+        Assert.NotNull(vistaUrl);
+        Assert.Equal(escenario.OrganizadorId, vistaUrl!.AutorId);
+
+        // Subida de SVG falsificado -> 400.
+        using (var formSvg = new MultipartFormDataContent())
+        {
+            var contenidoSvg = new ByteArrayContent("<svg xmlns='http://www.w3.org/2000/svg'></svg>"u8.ToArray());
+            contenidoSvg.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
+            formSvg.Add(contenidoSvg, "archivo", "falsa.png");
+            using var rechazoSvg = await capitan.PostAsync(
+                $"/api/hackatones/{escenario.HackatonId}/galeria/archivo", formSvg);
+            Assert.Equal(HttpStatusCode.BadRequest, rechazoSvg.StatusCode);
+        }
+
+        // Subida de PNG válido por parte de un participante activo -> 201 y descarga verificable.
+        byte[] pngMinimo = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D];
+        using var formPng = new MultipartFormDataContent();
+        var contenidoPng = new ByteArrayContent(pngMinimo);
+        contenidoPng.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
+        formPng.Add(contenidoPng, "archivo", "equipo.png");
+        formPng.Add(new StringContent("Foto del equipo"), "pie");
+
+        using var fotoArchivo = await capitan.PostAsync(
+            $"/api/hackatones/{escenario.HackatonId}/galeria/archivo", formPng);
+        Assert.Equal(HttpStatusCode.Created, fotoArchivo.StatusCode);
+        var vistaArchivo = await fotoArchivo.Content.ReadFromJsonAsync<FotoGaleriaLeida>();
+        Assert.NotNull(vistaArchivo);
+        Assert.StartsWith($"/api/hackatones/{escenario.HackatonId}/galeria/{vistaArchivo!.Id}/archivo", vistaArchivo.Url);
+        Assert.Equal("Foto del equipo", vistaArchivo.Pie);
+
+        using var descarga = await ajeno.GetAsync(vistaArchivo.Url);
+        Assert.Equal(HttpStatusCode.OK, descarga.StatusCode);
+        Assert.Equal("image/png", descarga.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(pngMinimo, await descarga.Content.ReadAsByteArrayAsync());
+
+        // Otro participante que no es autor ni organizador no puede borrarla.
+        using var borradoProhibido = await ajeno.DeleteAsync(
+            $"/api/hackatones/{escenario.HackatonId}/galeria/{vistaArchivo.Id}");
+        Assert.Equal(HttpStatusCode.Forbidden, borradoProhibido.StatusCode);
+
+        // El autor borra su foto y el archivo asociado desaparece.
+        using var borradoAutor = await capitan.DeleteAsync(
+            $"/api/hackatones/{escenario.HackatonId}/galeria/{vistaArchivo.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, borradoAutor.StatusCode);
+        using var descargaEliminada = await organizador.GetAsync(vistaArchivo.Url);
+        Assert.Equal(HttpStatusCode.NotFound, descargaEliminada.StatusCode);
+
+        // El organizador borra la foto restante.
+        using var borradoOrg = await organizador.DeleteAsync(
+            $"/api/hackatones/{escenario.HackatonId}/galeria/{vistaUrl.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, borradoOrg.StatusCode);
+
+        var galeriaFinal = await organizador.GetFromJsonAsync<FotoGaleriaLeida[]>(
+            $"/api/hackatones/{escenario.HackatonId}/galeria");
+        Assert.Empty(galeriaFinal!);
+    }
+
     private async Task<int> CrearUsuarioAsync(string nombre)
     {
         await using var db = baseTemporal.AbrirContexto();
@@ -1566,6 +1753,13 @@ public sealed class HackatonesTests : IAsyncLifetime
     private sealed record DetalleHackaton(
         string Estado, int? AforoTotalParticipantes, int? PlazasLibres, FichaLeida Ficha, EquipoLeido[] Equipos,
         ResultadoLeido[] Resultados);
+
+    private sealed record FotoGaleriaLeida(
+        int Id, int HackatonId, int AutorId, string AutorNombre, string Url, string? Pie, DateTimeOffset SubidaEn);
+
+    private sealed record DetalleHackatonEdicion(
+        string? Descripcion, int MinMiembrosEquipo, int MaxMiembrosEquipo, int? AforoTotalParticipantes,
+        string Estado, string? ResumenResultados, FotoGaleriaLeida[] Galeria);
 
     private sealed record EquipoLeido(int Id, string Nombre, int CapacidadMaxima, int PlazasLibres, string[] Habilidades);
 

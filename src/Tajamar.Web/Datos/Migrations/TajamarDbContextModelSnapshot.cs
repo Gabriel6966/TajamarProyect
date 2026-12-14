@@ -255,6 +255,69 @@ namespace Tajamar.Web.Datos.Migrations
                     b.ToTable("EquipoHabilidades", (string)null);
                 });
 
+            modelBuilder.Entity("Tajamar.Web.Hackatones.FotoHackaton", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AutorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HackatonId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Pie")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("SubidaEn")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AutorId");
+
+                    b.HasIndex("HackatonId", "SubidaEn", "Id");
+
+                    b.ToTable("FotosHackaton", (string)null);
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Hackatones.FotoHackatonArchivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Datos")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<int>("FotoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FotoId")
+                        .IsUnique();
+
+                    b.ToTable("FotosHackatonArchivo", (string)null);
+                });
+
             modelBuilder.Entity("Tajamar.Web.Hackatones.Hackaton", b =>
                 {
                     b.Property<int>("Id")
@@ -1039,6 +1102,30 @@ namespace Tajamar.Web.Datos.Migrations
                         .WithMany()
                         .HasForeignKey("EquipoId")
                         .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Hackatones.FotoHackaton", b =>
+                {
+                    b.HasOne("Tajamar.Web.Reservas.UsuarioPrueba", null)
+                        .WithMany()
+                        .HasForeignKey("AutorId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("Tajamar.Web.Hackatones.Hackaton", null)
+                        .WithMany()
+                        .HasForeignKey("HackatonId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Tajamar.Web.Hackatones.FotoHackatonArchivo", b =>
+                {
+                    b.HasOne("Tajamar.Web.Hackatones.FotoHackaton", null)
+                        .WithOne()
+                        .HasForeignKey("Tajamar.Web.Hackatones.FotoHackatonArchivo", "FotoId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

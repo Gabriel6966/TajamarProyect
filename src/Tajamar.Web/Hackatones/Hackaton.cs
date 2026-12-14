@@ -33,3 +33,23 @@ public sealed class ResultadoHackaton
     public decimal? Puntuacion { get; set; }
     public string? Mencion { get; set; }
 }
+
+// Elemento de la galería del hackatón: URL (externa o de archivo alojado) y autor.
+public sealed class FotoHackaton
+{
+    public int Id { get; set; }
+    public int HackatonId { get; set; }
+    public int AutorId { get; set; }
+    public required string Url { get; set; }
+    public string? Pie { get; set; }
+    public DateTimeOffset SubidaEn { get; set; } = DateTimeOffset.UtcNow;
+}
+
+// Contenido binario opcional cuando una foto de la galería se sube desde archivo local.
+internal sealed class FotoHackatonArchivo
+{
+    public int Id { get; set; }
+    public int FotoId { get; set; }
+    public required string TipoContenido { get; set; }
+    public required byte[] Datos { get; set; }
+}
