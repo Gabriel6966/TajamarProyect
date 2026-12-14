@@ -126,7 +126,7 @@ export async function solicitarApi(ruta, opciones = {}) {
   }
 
   let cuerpo = body;
-  if (body !== undefined && typeof body !== "string") {
+  if (body !== undefined && typeof body !== "string" && !(body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
     cuerpo = JSON.stringify(body);
   }

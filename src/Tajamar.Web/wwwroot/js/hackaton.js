@@ -23,6 +23,26 @@ const formatearHora = instante =>
   new Intl.DateTimeFormat("es-ES", { timeZone: ZONA, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
     .format(new Date(instante));
 
+function enMadrid(instante) {
+  const partes = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONA, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit"
+  }).formatToParts(instante).map(p => [p.type, p.value]));
+  return { fecha: `${partes.year}-${partes.month}-${partes.day}`, hora: `${partes.hour}:${partes.minute}` };
+}
+
+function aIso(fecha, hora) {
+  const comoUtc = Date.parse(`${fecha}T${hora}:00Z`);
+  const desfase = instante => {
+    const local = enMadrid(new Date(instante));
+    return Date.parse(`${local.fecha}T${local.hora}:00Z`) - instante;
+  };
+  const minutos = desfase(comoUtc - desfase(comoUtc)) / 60000;
+  const signo = minutos < 0 ? "-" : "+";
+  const dos = n => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  return `${fecha}T${hora}:00${signo}${dos(minutos / 60)}:${dos(Math.abs(minutos) % 60)}`;
+}
+
 function crear(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
   if (clase) elemento.className = clase;
@@ -46,9 +66,10 @@ const ETIQUETAS = {
 const etiquetaEstado = estado => ETIQUETAS[estado] ?? estado;
 
 let hackaton = null;
-let participacion = { equipo: null, solicitudes: [] };
+let participacion = { equipo: null, solicitudes: [], usuarioId: 0 };
 let filtro = "";
 let conexion = null;
+let urlsTemporales = [];
 
 function avisar(mensaje) {
   $("aviso").textContent = mensaje;
@@ -151,7 +172,32 @@ function pintarFicha() {
   $("ficha-web").hidden = !web;
   if (web) $("ficha-web").href = web;
 
+  const puedeEditar = Boolean(participacion.esOrganizador) && !hackaton.ficha.cancelado;
+  $("btn-editar-hackaton").hidden = !puedeEditar;
+  if (!puedeEditar) $("panel-editar-hackaton").hidden = true;
+
   $("panel-ficha").hidden = false;
+}
+
+function abrirEdicionFicha() {
+  if (!hackaton || !participacion.esOrganizador || hackaton.ficha.cancelado) return;
+  const campos = $("form-editar-hackaton").elements;
+  const limite = enMadrid(new Date(hackaton.fechaLimiteInscripcion));
+  const bloqueadoReglas = hackaton.estado === "Finalizado" || hackaton.ficha.finalizado;
+
+  campos.descripcion.value = hackaton.descripcion ?? "";
+  campos.minMiembros.value = String(hackaton.minMiembrosEquipo);
+  campos.maxMiembros.value = String(hackaton.maxMiembrosEquipo);
+  campos.aforoTotal.value = hackaton.aforoTotalParticipantes ?? "";
+  campos.fechaLimite.value = limite.fecha;
+  campos.horaLimite.value = limite.hora;
+  campos.resultados.value = hackaton.resumenResultados ?? "";
+
+  for (const campo of [campos.minMiembros, campos.maxMiembros, campos.aforoTotal, campos.fechaLimite, campos.horaLimite]) {
+    campo.disabled = bloqueadoReglas;
+  }
+
+  $("panel-editar-hackaton").hidden = false;
 }
 
 // --- Mi participación ---
@@ -339,8 +385,100 @@ function filaResultado(resultado) {
 
 function pintarResultados() {
   const resultados = hackaton.resultados ?? [];
+  const resumen = hackaton.resumenResultados ?? "";
+  $("resultados-resumen").textContent = resumen;
+  $("resultados-resumen").hidden = !resumen;
   $("tabla-resultados").replaceChildren(...resultados.map(filaResultado));
-  $("panel-resultados").hidden = resultados.length === 0;
+  $("tabla-resultados-contenedor").hidden = resultados.length === 0;
+  $("panel-resultados").hidden = resultados.length === 0 && !resumen;
+}
+
+// --- Galería de fotos ---
+
+function limpiarUrlsTemporales() {
+  for (const url of urlsTemporales) {
+    URL.revokeObjectURL(url);
+  }
+  urlsTemporales = [];
+}
+
+async function cargarImagenPrivada(img, ruta) {
+  try {
+    const token = obtenerToken();
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const respuesta = await fetch(ruta, { headers, credentials: "same-origin" });
+    if (!respuesta.ok) return;
+    const blobUrl = URL.createObjectURL(await respuesta.blob());
+    if (!img.isConnected) {
+      URL.revokeObjectURL(blobUrl);
+      return;
+    }
+    urlsTemporales.push(blobUrl);
+    img.src = blobUrl;
+  } catch {
+    // Si falla la descarga, la tarjeta sigue mostrando el pie y el autor.
+  }
+}
+
+function tarjetaFoto(foto) {
+  const tarjeta = crear("figure",
+    "rounded border border-warm-border bg-light-surface overflow-hidden flex flex-col");
+
+  const img = crear("img", "w-full h-48 object-cover bg-warm-cream");
+  img.alt = foto.pie || `Foto de ${foto.autorNombre || "participante"}`;
+  img.loading = "lazy";
+  if (foto.url.startsWith("/api/")) {
+    cargarImagenPrivada(img, foto.url);
+  } else {
+    img.referrerPolicy = "no-referrer";
+    img.src = foto.url;
+  }
+  tarjeta.append(img);
+
+  const cuerpo = crear("figcaption", "p-3 flex flex-col gap-2 flex-1 justify-between");
+  const textos = crear("div", "flex flex-col gap-1");
+  if (foto.pie) {
+    textos.append(crear("p", "text-body-md text-light-on-surface", foto.pie));
+  }
+  const autor = foto.autorNombre || `Usuario #${foto.autorId}`;
+  textos.append(crear("span", "text-body-sm text-light-on-surface-variant",
+    `${autor} · ${formatearFechaHoraCorta(foto.subidaEn)}`));
+  cuerpo.append(textos);
+
+  const pieAcciones = crear("div", "flex flex-wrap items-center justify-between gap-2 pt-1");
+  if (!foto.url.startsWith("/api/")) {
+    const enlace = crear("a", "font-label text-label-md text-light-primary hover:underline", "Ver original ↗");
+    enlace.href = foto.url;
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
+    pieAcciones.append(enlace);
+  } else {
+    pieAcciones.append(crear("span", ""));
+  }
+
+  const puedeBorrar = participacion.esOrganizador ||
+    (participacion.usuarioId && foto.autorId === participacion.usuarioId);
+  if (puedeBorrar) {
+    pieAcciones.append(boton("Eliminar",
+      "px-3 py-1 rounded border border-light-error text-light-tertiary font-label text-label-sm",
+      () => eliminarFoto(foto)));
+  }
+
+  cuerpo.append(pieAcciones);
+  tarjeta.append(cuerpo);
+  return tarjeta;
+}
+
+function pintarGaleria() {
+  limpiarUrlsTemporales();
+  const fotos = hackaton.galeria ?? [];
+  $("galeria-titulo").textContent = fotos.length > 0 ? `Galería de fotos (${fotos.length})` : "Galería de fotos";
+  $("galeria-vacio").hidden = fotos.length > 0;
+  $("lista-galeria").replaceChildren(...fotos.map(tarjetaFoto));
+
+  const puedeSubir = !hackaton.ficha.cancelado &&
+    (Boolean(participacion.esOrganizador) || Boolean(participacion.equipo));
+  $("form-galeria").hidden = !puedeSubir;
 }
 
 function filaPublicarResultado(equipo, indice) {
@@ -450,6 +588,17 @@ async function abandonar() {
   }
 }
 
+async function eliminarFoto(foto) {
+  if (!confirm("¿Eliminar esta foto de la galería?")) return;
+  try {
+    await peticion(`/api/hackatones/${hackatonId}/galeria/${foto.id}`, { method: "DELETE" });
+    avisar("Foto eliminada de la galería.");
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
 // --- Carga ---
 
 function ajustarCrear() {
@@ -469,6 +618,7 @@ async function recargar() {
   pintarFicha();
   pintarParticipacion();
   pintarResultados();
+  pintarGaleria();
   pintarPublicarResultados();
   ajustarCrear();
   await cargarEquipos();
@@ -543,6 +693,80 @@ async function iniciar() {
 }
 
 $("btn-salir-equipo").addEventListener("click", abandonar);
+$("btn-editar-hackaton").addEventListener("click", abrirEdicionFicha);
+$("btn-cancelar-edicion").addEventListener("click", () => {
+  $("panel-editar-hackaton").hidden = true;
+});
+
+$("form-editar-hackaton").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  if (!hackaton) return;
+  const campos = envio.currentTarget.elements;
+  const fechaLimite = campos.fechaLimite.disabled
+    ? hackaton.fechaLimiteInscripcion
+    : aIso(campos.fechaLimite.value, campos.horaLimite.value);
+
+  $("form-editar-enviar").disabled = true;
+  try {
+    await peticion(`/api/hackatones/${hackatonId}`, {
+      method: "PUT",
+      body: {
+        descripcion: campos.descripcion.value || null,
+        minMiembrosEquipo: Number(campos.minMiembros.value),
+        maxMiembrosEquipo: Number(campos.maxMiembros.value),
+        aforoTotalParticipantes: campos.aforoTotal.value ? Number(campos.aforoTotal.value) : null,
+        fechaLimiteInscripcion: fechaLimite,
+        resultados: campos.resultados.value || null
+      }
+    });
+    $("panel-editar-hackaton").hidden = true;
+    avisar("Ficha del hackatón actualizada.");
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  } finally {
+    $("form-editar-enviar").disabled = false;
+  }
+});
+
+$("form-galeria").addEventListener("submit", async envio => {
+  envio.preventDefault();
+  const formulario = envio.currentTarget;
+  const campos = formulario.elements;
+  const archivo = campos.archivo.files?.[0] ?? null;
+  const url = campos.url.value.trim();
+  const pie = campos.pie.value.trim() || null;
+
+  if (!archivo && !url) {
+    avisar("Selecciona una imagen o pega una URL válida.");
+    return;
+  }
+
+  $("form-galeria-enviar").disabled = true;
+  try {
+    if (archivo) {
+      const cuerpo = new FormData();
+      cuerpo.append("archivo", archivo);
+      if (pie) cuerpo.append("pie", pie);
+      await peticion(`/api/hackatones/${hackatonId}/galeria/archivo`, {
+        method: "POST",
+        body: cuerpo
+      });
+    } else {
+      await peticion(`/api/hackatones/${hackatonId}/galeria`, {
+        method: "POST",
+        body: { url, pie }
+      });
+    }
+    formulario.reset();
+    avisar("Foto añadida a la galería.");
+    await recargar();
+  } catch (error) {
+    mostrarError(error);
+  } finally {
+    $("form-galeria-enviar").disabled = false;
+  }
+});
 
 $("form-filtro").addEventListener("submit", async envio => {
   envio.preventDefault();

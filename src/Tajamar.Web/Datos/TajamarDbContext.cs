@@ -36,6 +36,8 @@ public sealed class TajamarDbContext(DbContextOptions<TajamarDbContext> options)
     public DbSet<EquipoHabilidad> EquipoHabilidades => Set<EquipoHabilidad>();
     public DbSet<ResultadoHackaton> ResultadosHackaton => Set<ResultadoHackaton>();
     public DbSet<AvisoEquipo> AvisosEquipo => Set<AvisoEquipo>();
+    public DbSet<FotoHackaton> FotosHackaton => Set<FotoHackaton>();
+    internal DbSet<FotoHackatonArchivo> FotosHackatonArchivo => Set<FotoHackatonArchivo>();
 
     // Las operaciones que cambian solicitudes o plazas toman este bloqueo antes de leerlas.
     internal Task<Trayecto?> BloquearTrayectoAsync(int trayectoId, CancellationToken cancellationToken)
