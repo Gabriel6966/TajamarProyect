@@ -1,22 +1,32 @@
 using System.Data;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Datos;
+using Tajamar.Web.Moderacion;
 
 namespace Tajamar.Web.Reservas;
 
 internal static class SolicitudesEndpoints
 {
     internal static async Task<IResult> CrearAsync(
-        int trayectoId, ClaimsPrincipal usuario, TajamarDbContext db, CancellationToken cancellationToken)
+        int trayectoId, ClaimsPrincipal usuario, HttpContext http, TajamarDbContext db, RegistroBloqueos registro,
+        CancellationToken cancellationToken, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] AvisoSolicitud? aviso)
     {
         var viajeroId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         // Mantiene la lectura del estado del conductor hasta confirmar la solicitud.
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var trayecto = await db.BloquearTrayectoAsync(trayectoId, cancellationToken);
 
-        if (trayecto is null || !await Permisos.EstaActivoAsync(db, trayecto.ConductorId, cancellationToken))
+        if (trayecto is null)
+        {
+            return Results.NotFound();
+        }
+
+        var ocupantes = await ReglasBloqueo.BloquearCuentasDelTrayectoAsync(db, trayecto, viajeroId, cancellationToken);
+        if (!await Permisos.EstaActivoAsync(db, trayecto.ConductorId, cancellationToken))
         {
             return Results.NotFound();
         }
@@ -44,6 +54,12 @@ internal static class SolicitudesEndpoints
         if (plazasOcupadas >= trayecto.Capacidad)
         {
             return Results.Conflict(new { Mensaje = "El trayecto está lleno." });
+        }
+
+        if (!await ReglasBloqueo.ComprobarSolicitudAsync(http, registro, trayecto, viajeroId, ocupantes,
+                aviso?.Aviso, cancellationToken))
+        {
+            return ReglasBloqueo.InteraccionNoDisponible();
         }
 
         var solicitud = new Solicitud
@@ -91,9 +107,10 @@ internal static class SolicitudesEndpoints
     }
 
     internal static Task<IResult> AceptarAsync(
-        int trayectoId, int solicitudId, ClaimsPrincipal usuario, TajamarDbContext db,
+        int trayectoId, int solicitudId, ClaimsPrincipal usuario, TajamarDbContext db, RegistroBloqueos registro,
         ActualizacionesReservas actualizaciones, CancellationToken cancellationToken) =>
-        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Aceptada, usuario, db, actualizaciones, cancellationToken);
+        ResolverAsync(trayectoId, solicitudId, EstadoSolicitud.Aceptada, usuario, db, actualizaciones,
+            cancellationToken, registro);
 
     internal static Task<IResult> RechazarAsync(
         int trayectoId, int solicitudId, ClaimsPrincipal usuario, TajamarDbContext db,
@@ -112,7 +129,8 @@ internal static class SolicitudesEndpoints
 
     private static async Task<IResult> ResolverAsync(
         int trayectoId, int solicitudId, EstadoSolicitud decision, ClaimsPrincipal usuario,
-        TajamarDbContext db, ActualizacionesReservas actualizaciones, CancellationToken cancellationToken)
+        TajamarDbContext db, ActualizacionesReservas actualizaciones, CancellationToken cancellationToken,
+        RegistroBloqueos? registro = null)
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         await using var transaccion = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
@@ -132,7 +150,14 @@ internal static class SolicitudesEndpoints
         var actorAutorizado = decision is EstadoSolicitud.Retirada or EstadoSolicitud.Cancelada
             ? solicitud.ViajeroId
             : trayecto.ConductorId;
-        if (usuarioId != actorAutorizado || !await Permisos.EstaActivoAsync(db, usuarioId, cancellationToken))
+        if (usuarioId != actorAutorizado)
+        {
+            return Results.Forbid();
+        }
+
+        var ocupantes = registro is null ? [] :
+            await ReglasBloqueo.BloquearCuentasDelTrayectoAsync(db, trayecto, solicitud.ViajeroId, cancellationToken);
+        if (!await Permisos.EstaActivoAsync(db, usuarioId, cancellationToken))
         {
             return Results.Forbid();
         }
@@ -149,6 +174,7 @@ internal static class SolicitudesEndpoints
 
         Conversacion? grupo = null;
         IReadOnlyList<AvisoCierre> cierres = [];
+        IReadOnlyList<AvisoIncorporacionTrayecto> avisosIncorporacion = [];
         if (decision == EstadoSolicitud.Aceptada)
         {
             if (!AdmiteReservas(trayecto))
@@ -165,6 +191,25 @@ internal static class SolicitudesEndpoints
             if (plazasOcupadas >= trayecto.Capacidad)
             {
                 return Results.Conflict(new { Mensaje = "El trayecto está lleno." });
+            }
+
+            var destinatarios = await ReglasBloqueo.PrepararAceptacionAsync(registro!, trayecto,
+                solicitud.ViajeroId, ocupantes, cancellationToken);
+            if (destinatarios is null)
+            {
+                return ReglasBloqueo.InteraccionNoDisponible();
+            }
+            if (destinatarios.Length > 0)
+            {
+                var ahora = DateTimeOffset.UtcNow;
+                avisosIncorporacion = await db.UsuariosPrueba
+                    .Where(cuenta => cuenta.Activo && destinatarios.Contains(cuenta.Id))
+                    .Select(cuenta => new AvisoIncorporacionTrayecto
+                    {
+                        DestinatarioId = cuenta.Id, SolicitudId = solicitud.Id, CreadoEn = ahora
+                    })
+                    .ToListAsync(cancellationToken);
+                db.AvisosIncorporacionTrayecto.AddRange(avisosIncorporacion);
             }
 
             grupo = await grupos.SingleOrDefaultAsync(cancellationToken);
@@ -201,6 +246,10 @@ internal static class SolicitudesEndpoints
         if (grupo is not null)
         {
             await actualizaciones.PublicarAceptacionAsync(solicitud, grupo.Id, cierres);
+            if (avisosIncorporacion.Count > 0)
+            {
+                await actualizaciones.PublicarViajeroBloqueadoAceptadoAsync(solicitud.Id, trayectoId, avisosIncorporacion);
+            }
         }
 
         return Results.Ok(new Resolucion(solicitudId, solicitud.Estado.ToString(), grupo?.Id));
@@ -234,5 +283,6 @@ internal static class SolicitudesEndpoints
     private static bool AdmiteReservas(Trayecto trayecto) =>
         trayecto.Publicado && trayecto.Salida > DateTimeOffset.UtcNow;
 
+    internal sealed record AvisoSolicitud(string? Aviso);
     private sealed record Resolucion(int SolicitudId, string Estado, int? GrupoId);
 }

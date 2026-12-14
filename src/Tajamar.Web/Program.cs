@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
@@ -31,6 +32,8 @@ if (pilotoLocal)
 
 if (accesoReal || pilotoLocal)
 {
+    builder.Services.AddDataProtection();
+    builder.Services.AddScoped<RegistroBloqueos>();
     builder.Services.AddSingleton<ConexionesAcceso>();
     builder.Services.AddScoped<ActualizacionesReservas>();
     builder.Services.AddScoped<ActualizacionesHackatones>();
@@ -135,7 +138,9 @@ if (accesoReal || pilotoLocal)
 {
     var consultas = app.MapGroup("/api").RequireAuthorization(Permisos.UsuarioActivo);
     consultas.MapGet("/avisos/cierres", AvisosEndpoints.ConsultarCierresAsync);
+    consultas.MapearIncorporaciones(accesoReal);
     ModeracionEndpoints.MapearDenuncias(consultas, accesoReal);
+    BloqueosEndpoints.MapearBloqueos(consultas, accesoReal);
     consultas.MapGet("/trayectos/{trayectoId:int}/solicitudes/{solicitudId:int}", SolicitudesEndpoints.ConsultarAsync);
     var chat = consultas.MapGroup("/conversaciones");
     chat.MapGet("/{conversacionId:int}", ConversacionesEndpoints.ConsultarAsync);

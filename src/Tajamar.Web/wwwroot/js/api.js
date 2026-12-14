@@ -200,8 +200,18 @@ export function cancelarTrayecto(trayectoId) {
   return solicitarApi(`/api/trayectos/${Number(trayectoId)}/cancelar`, { method: "POST" });
 }
 
-export function crearSolicitud(trayectoId) {
-  return solicitarApi(`/api/trayectos/${Number(trayectoId)}/solicitudes`, { method: "POST" });
+export function crearSolicitud(trayectoId, aviso = undefined) {
+  return solicitarApi(`/api/trayectos/${Number(trayectoId)}/solicitudes`, {
+    method: "POST",
+    body: aviso ? { aviso } : undefined
+  });
+}
+
+export function consentirBloqueosEnTrayecto(trayectoId, aviso) {
+  return solicitarApi(`/api/trayectos/${Number(trayectoId)}/consentimientos-bloqueo`, {
+    method: "PUT",
+    body: { aviso }
+  });
 }
 
 export function consultarSolicitud(trayectoId, solicitudId) {

@@ -78,6 +78,13 @@
       <ul id="avisos-lista" class="flex flex-col gap-2"></ul>
     </section>
 
+    <section id="avisos-trayecto" hidden aria-labelledby="avisos-trayecto-titulo" class="flex flex-col gap-3">
+      <h2 id="avisos-trayecto-titulo" tabindex="-1" class="font-headline text-headline-md">Avisos de trayectos</h2>
+      <p id="avisos-trayecto-estado" role="status" class="text-body-md"></p>
+      <ul id="avisos-trayecto-lista" class="flex flex-col gap-2"></ul>
+      <button id="avisos-trayecto-anteriores" hidden type="button" class="self-start px-4 py-2 rounded-full border border-light-primary text-light-on-primary font-label text-label-lg">Ver avisos anteriores</button>
+    </section>
+
     <section id="telegram" hidden aria-labelledby="telegram-titulo" class="rounded-md border border-warm-border bg-warm-cream p-4 flex flex-col gap-3">
       <h2 id="telegram-titulo" class="font-headline text-title-md">Avisos por Telegram</h2>
       <p id="telegram-estado" role="status" class="text-body-md"></p>

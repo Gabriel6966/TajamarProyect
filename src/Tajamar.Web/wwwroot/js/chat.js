@@ -47,6 +47,10 @@ const campoComentarioDenuncia = document.getElementById("campo-comentario-denunc
 const comentarioDenuncia = document.getElementById("comentario-denuncia");
 const enviarDenuncia = document.getElementById("enviar-denuncia");
 const errorDenuncia = document.getElementById("error-denuncia");
+const btnBloquear = document.getElementById("btn-bloquear-privado");
+const btnOcultar = document.getElementById("btn-ocultar-privado");
+const misBloqueos = document.getElementById("mis-bloqueos");
+const listaBloqueados = document.getElementById("lista-bloqueados");
 
 let conversacionActivaId = null;
 let estadoConversacion = null;
@@ -56,6 +60,7 @@ let modoChat;
 let sesionReal;
 let cuentaDesactivada = false;
 let denunciaActiva = null;
+let ocultasDelPiloto = new Set();
 
 function sesionDelChat() {
   return modoChat === "piloto" ? obtenerSesion() : sesionReal;
@@ -80,6 +85,7 @@ function leerConversacion(conversacionId, opciones) {
 function perderAcceso() {
   if (dialogoDenuncia.open) dialogoDenuncia.close();
   sesionReal = null;
+  limpiarControlesModeracion();
   conversacionActivaId = null;
   estadoConversacion = null;
   mensajesActuales = [];
@@ -109,7 +115,9 @@ function renderizarSelectorConversaciones() {
   selectorConversacionesEl.replaceChildren();
   let conversaciones = sesionReal?.conversaciones ?? [];
   if (modoChat === "piloto") {
-    conversaciones = cargarEstadoMovilidad().conversaciones.slice(0, 8);
+    if (!obtenerSesion()) return;
+    conversaciones = cargarEstadoMovilidad().conversaciones
+      .filter(item => !ocultasDelPiloto.has(item.conversacionId)).slice(0, 8);
   }
 
   for (const item of conversaciones) {
@@ -121,6 +129,10 @@ function renderizarSelectorConversaciones() {
 }
 
 function renderizarMensajes() {
+  const privado = Boolean(estadoConversacion?.solicitudId);
+  btnBloquear.classList.toggle("oculto", !privado);
+  btnOcultar.classList.toggle("oculto", !privado);
+  misBloqueos.classList.toggle("oculto", !sesionDelChat());
   listaMensajesEl.replaceChildren();
 
   if (!estadoConversacion) {
@@ -602,6 +614,127 @@ formDenuncia.addEventListener("submit", async evento => {
   }
 });
 
+async function cambiarModeracion(ruta, method) {
+  const actor = sesionDelChat()?.usuarioId;
+  if (!actor) return false;
+  if (modoChat === "piloto") {
+    await solicitarApi(ruta, { method });
+  } else {
+    const { token } = await solicitarChatReal("/api/acceso/csrf");
+    if (sesionDelChat()?.usuarioId !== actor) return false;
+    await solicitarChatReal(ruta, { method, headers: { "X-CSRF-TOKEN": token } });
+  }
+  return sesionDelChat()?.usuarioId === actor;
+}
+
+function limpiarControlesModeracion() {
+  misBloqueos.open = false;
+  listaBloqueados.replaceChildren();
+  ocultasDelPiloto = new Set();
+}
+
+async function cargarOcultasDelPiloto() {
+  const actor = obtenerSesion()?.usuarioId;
+  if (actor) {
+    try {
+      const ids = await solicitarApi("/api/conversaciones/ocultas");
+      if (obtenerSesion()?.usuarioId === actor) ocultasDelPiloto = new Set(ids);
+    } catch (error) {
+      if (obtenerSesion()?.usuarioId === actor) mostrarAviso(avisoGlobal, "error", error.message);
+    }
+  }
+  renderizarSelectorConversaciones();
+}
+
+async function cargarBloqueosPropios() {
+  const actor = sesionDelChat()?.usuarioId;
+  if (!actor || !misBloqueos.open) return;
+  listaBloqueados.replaceChildren(crearElementoTexto("li", "Cargando tus bloqueos…", "texto-suave"));
+  try {
+    const datos = modoChat === "real"
+      ? await solicitarChatReal("/api/bloqueos")
+      : await solicitarApi("/api/bloqueos");
+    if (sesionDelChat()?.usuarioId !== actor) return;
+    listaBloqueados.replaceChildren();
+    for (const persona of datos) {
+      const item = document.createElement("li");
+      item.className = "acciones";
+      const desbloquear = crearElementoTexto("button", "Desbloquear", "boton boton-secundario");
+      desbloquear.type = "button";
+      desbloquear.setAttribute("aria-label", `Desbloquear a ${persona.nombre}`);
+      desbloquear.addEventListener("click", async () => {
+        desbloquear.disabled = true;
+        try {
+          if (!await cambiarModeracion(`/api/bloqueos/${persona.usuarioId}`, "DELETE")) return;
+          await cargarBloqueosPropios();
+          if (conversacionActivaId) await abrirConversacion(conversacionActivaId);
+          misBloqueos.querySelector("summary").focus();
+          mostrarAviso(avisoGlobal, "ok", "Has retirado tu bloqueo.");
+        } catch (error) {
+          mostrarAviso(avisoGlobal, "error", error.message);
+        } finally {
+          desbloquear.disabled = false;
+        }
+      });
+      item.append(crearElementoTexto("span", persona.nombre), desbloquear);
+      listaBloqueados.appendChild(item);
+    }
+    if (!datos.length) listaBloqueados.append(crearElementoTexto("li", "No tienes bloqueos activos.", "texto-suave"));
+  } catch (error) {
+    if (sesionDelChat()?.usuarioId === actor) {
+      listaBloqueados.replaceChildren(crearElementoTexto("li", error.message, "aviso aviso-error"));
+    }
+  }
+}
+
+misBloqueos.addEventListener("toggle", cargarBloqueosPropios);
+
+btnBloquear.addEventListener("click", async () => {
+  const id = conversacionActivaId;
+  if (!id || !estadoConversacion?.solicitudId) return;
+  btnBloquear.disabled = true;
+  try {
+    if (!await cambiarModeracion(`/api/conversaciones/${id}/bloqueo`, "PUT")) return;
+    if (conversacionActivaId === id) await abrirConversacion(id);
+    await cargarBloqueosPropios();
+    mostrarAviso(avisoGlobal, "ok", "Tu bloqueo está activo.");
+  } catch (error) {
+    mostrarAviso(avisoGlobal, "error", error.message);
+  } finally {
+    btnBloquear.disabled = false;
+  }
+});
+
+btnOcultar.addEventListener("click", async () => {
+  const id = conversacionActivaId;
+  if (!id || !estadoConversacion?.solicitudId) return;
+  btnOcultar.disabled = true;
+  try {
+    if (!await cambiarModeracion(`/api/conversaciones/${id}/oculta`, "PUT")) return;
+    if (modoChat === "piloto") {
+      ocultasDelPiloto.add(id);
+    } else {
+      sesionReal.conversaciones = sesionReal.conversaciones.filter(chat => chat.conversacionId !== id);
+    }
+    if (conversacionActivaId === id) {
+      conversacionActivaId = null;
+      estadoConversacion = null;
+      mensajesActuales = [];
+      inputConversacionId.value = "";
+      inputMensaje.value = "";
+      actualizarContador();
+      renderizarMensajes();
+      document.getElementById("titulo-conversacion").focus();
+    }
+    renderizarSelectorConversaciones();
+    mostrarAviso(avisoGlobal, "ok", "Chat ocultado de tu lista. El historial sigue disponible.");
+  } catch (error) {
+    mostrarAviso(avisoGlobal, "error", error.message);
+  } finally {
+    btnOcultar.disabled = false;
+  }
+});
+
 document.getElementById("form-enviar-mensaje").addEventListener("submit", async evento => {
   evento.preventDefault();
   const id = conversacionActivaId;
@@ -642,6 +775,7 @@ document.getElementById("form-enviar-mensaje").addEventListener("submit", async 
       await abrirConversacion(id);
     }
   } catch (error) {
+    if (error.status === 409 && conversacionActivaId === id) await abrirConversacion(id);
     mostrarErrorChat(error);
   }
 });
@@ -691,8 +825,6 @@ async function iniciarPiloto(params, paramConv) {
     });
   }
 
-  renderizarSelectorConversaciones();
-
   vincularBarraSesion({
     formulario: document.getElementById("form-sesion"),
     inputUsuarioId: document.getElementById("sesion-usuario-id"),
@@ -700,12 +832,14 @@ async function iniciarPiloto(params, paramConv) {
     estadoElemento: estadoSesion,
     avisoElemento: avisoGlobal,
     alCambiarSesion: async sesion => {
-      if (!sesion) {
-        if (dialogoDenuncia.open) dialogoDenuncia.close();
-        estadoConversacion = null;
-        mensajesActuales = [];
-        renderizarMensajes();
-      }
+      limpiarControlesModeracion();
+      if (dialogoDenuncia.open) dialogoDenuncia.close();
+      estadoConversacion = null;
+      mensajesActuales = [];
+      inputMensaje.value = "";
+      actualizarContador();
+      renderizarMensajes();
+      await cargarOcultasDelPiloto();
       await Promise.all([
         renderizarSolicitudes(),
         cargarAvisos(),
@@ -716,6 +850,7 @@ async function iniciarPiloto(params, paramConv) {
   });
 
   if (obtenerSesion()) {
+    await cargarOcultasDelPiloto();
     await Promise.all([
       renderizarSolicitudes(),
       cargarAvisos(),
