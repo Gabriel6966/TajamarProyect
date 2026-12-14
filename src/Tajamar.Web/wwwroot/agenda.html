@@ -113,10 +113,14 @@
 
       <section class="rounded-md border border-warm-border bg-warm-cream text-on-warm-cream overflow-hidden flex flex-col">
         <header class="inline-flex items-center gap-2 px-4 py-2 bg-warm-sand text-on-warm-sand border-b border-r border-warm-border rounded-br-md w-fit">
-          <h2 class="font-headline text-title-md">Hackatones y equipo</h2>
+          <h2 id="hackatones-titulo" class="font-headline text-title-md">Hackatones y equipo</h2>
         </header>
         <div class="p-5 flex flex-col gap-4">
-          <p class="text-body-md text-light-on-surface-variant">Tus equipos aparecerán aquí cuando estén disponibles.</p>
+          <div id="hackatones-proximos" class="flex flex-col gap-4"></div>
+          <details id="hackatones-pasados-bloque" hidden>
+            <summary class="font-label text-label-lg cursor-pointer">Hackatones pasados</summary>
+            <div id="hackatones-pasados" class="flex flex-col gap-4 pt-3"></div>
+          </details>
         </div>
       </section>
 
@@ -155,6 +159,6 @@
   </nav>
 
 
-  <script type="module" src="/js/agenda.js"></script>
+  <script type="module" src="/js/agenda.js?v=2"></script>
   <script type="module" src="/js/pwa.js"></script>
 </body></html>
