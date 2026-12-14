@@ -7,6 +7,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#223A5E" />
   <link rel="stylesheet" href="/css/stitch.css" />
+  <link rel="stylesheet" href="/css/tajabot.css" />
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -79,7 +80,36 @@
       <h2 id="titulo-proximos" class="font-headline text-headline-md">Próximos eventos</h2>
       <div id="proximos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
+
   </main>
+
+  <button id="tajabot-abrir" type="button" class="tajabot-lanzador" aria-expanded="false" aria-controls="tajabot-panel">
+    <span class="tajabot-avatar" aria-hidden="true">TB</span> TajaBot
+  </button>
+  <section id="tajabot-panel" aria-labelledby="titulo-asistente" class="tajabot" hidden>
+    <header class="tajabot-cabecera">
+      <span class="tajabot-avatar" aria-hidden="true">TB</span>
+      <div>
+        <h2 id="titulo-asistente">TajaBot</h2>
+        <p>Eventos y hackatones</p>
+      </div>
+      <button id="tajabot-minimizar" type="button" class="tajabot-minimizar" aria-label="Minimizar TajaBot" title="Minimizar">&minus;</button>
+    </header>
+    <div id="asistente-mensajes" class="tajabot-mensajes" role="log" aria-live="polite" aria-label="Conversación con TajaBot" tabindex="0">
+      <p class="tajabot-burbuja tajabot-bot">¡Hola! Soy TajaBot. Pregúntame por los eventos y hackatones.</p>
+    </div>
+    <div class="tajabot-sugerencias" aria-label="Preguntas de ejemplo">
+      <button type="button">¿Qué eventos hay próximamente?</button>
+      <button type="button">¿Qué hackatones hay abiertos?</button>
+      <button type="button">¿A qué eventos estoy apuntado?</button>
+    </div>
+    <form id="asistente" class="tajabot-entrada">
+      <label for="asistente-pregunta" class="tajabot-solo-lector">Tu pregunta para TajaBot</label>
+      <input id="asistente-pregunta" type="text" maxlength="500" required autocomplete="off" placeholder="Escribe tu pregunta…">
+      <button id="asistente-enviar" type="submit">Enviar</button>
+    </form>
+    <p class="tajabot-nota">TajaBot es una IA (Groq) y puede equivocarse. No recuerda las preguntas anteriores. No escribas datos personales.</p>
+  </section>
 
   <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
     <a href="/index.html" aria-current="page" class="flex flex-col items-center justify-center py-1 text-light-primary">
@@ -106,5 +136,6 @@
 
 
   <script type="module" src="/js/portada.js"></script>
+  <script type="module" src="/js/asistente.js"></script>
   <script type="module" src="/js/pwa.js"></script>
 </body></html>

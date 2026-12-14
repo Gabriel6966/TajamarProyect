@@ -1,4 +1,8 @@
-# Asistente con la API de Claude
+# Asistente con la API de Groq
+
+> Implementado como agente con dos herramientas de solo lectura (`buscar_eventos` y `consultar_hackatones`).
+> El equipo cambió Claude por Groq. Clave en la variable de entorno `Groq__ApiKey`; nunca en el repositorio.
+> Modelo por defecto `openai/gpt-oss-20b` (`Groq__Modelo` para cambiarlo).
 
 **Carpeta:** `src/Tajamar.Web/Asistente/` · **Responsable propuesto:** P3
 

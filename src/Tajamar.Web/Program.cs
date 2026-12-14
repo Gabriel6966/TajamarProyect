@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
+using Tajamar.Web.Asistente;
 using Tajamar.Web.Conversaciones;
 using Tajamar.Web.Reservas;
 using Tajamar.Web.Datos;
@@ -32,6 +33,7 @@ if (pilotoLocal)
 if (accesoReal || pilotoLocal)
 {
     RutasServicio.Registrar(builder.Services, builder.Configuration);
+    AsistenteEndpoints.Registrar(builder.Services, builder.Configuration);
     builder.Services.AddDataProtection();
     builder.Services.AddScoped<RegistroBloqueos>();
     builder.Services.AddSingleton<ConexionesAcceso>();
@@ -151,6 +153,7 @@ if (accesoReal || pilotoLocal)
 
     app.MapEventos();
     app.MapHackatones();
+    app.MapAsistente();
 
     app.MapHub<ReservasHub>(rutaHubReservas, opciones => opciones.CloseOnAuthenticationExpiration = true)
         .RequireAuthorization(Permisos.UsuarioActivo);
