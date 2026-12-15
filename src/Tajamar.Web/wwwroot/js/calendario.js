@@ -79,7 +79,7 @@ function pintarMes() {
       const color = evento.esHackaton
         ? "bg-coral-accent text-on-coral-accent"
         : "bg-navy-ink text-on-navy-ink";
-      const a = enlace(evento, `px-1.5 py-0.5 rounded ${color} text-label-sm truncate`);
+      const a = enlace(evento, `evento-mes px-1.5 py-1 rounded ${color} text-label-sm truncate`);
       a.textContent = evento.esHackaton ? `◆ ${nombre(evento)}` : nombre(evento);
       a.setAttribute("aria-label",
         `${evento.esHackaton ? "Hackatón" : "Evento"}: ${nombre(evento)}, ${lineaFecha(evento)}`);
