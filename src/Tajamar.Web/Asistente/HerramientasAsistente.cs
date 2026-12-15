@@ -24,7 +24,7 @@ internal static class HerramientasAsistente
                 "type": "object",
                 "properties": {
                   "texto": { "type": "string", "description": "Palabra del nombre o del lugar. Omitir para todos." },
-                  "incluir_pasados": { "type": "boolean", "description": "Incluir eventos ya celebrados." }
+                  "incluir_pasados": { "type": "boolean", "description": "Solo true si el usuario pide expresamente eventos pasados o ya celebrados. Por defecto false." }
                 }
               }
             }
