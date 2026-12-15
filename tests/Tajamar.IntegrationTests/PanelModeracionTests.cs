@@ -33,10 +33,13 @@ public sealed class PanelModeracionTests
         await VerificarDenegacionAsync(visitante, HttpStatusCode.Unauthorized);
         await CambiarSesionAsync(alumno, HttpMethod.Post, "alumno-t013");
         await VerificarDenegacionAsync(alumno, HttpStatusCode.Forbidden);
+        Assert.False(await EsAdministradorAsync(visitante));
+        Assert.False(await EsAdministradorAsync(alumno));
 
         await CambiarSesionAsync(administrador, HttpMethod.Post, "admin-t013");
         using var panel = await administrador.GetAsync(RutaPanel);
         Assert.Equal(HttpStatusCode.OK, panel.StatusCode);
+        Assert.True(await EsAdministradorAsync(administrador));
         Assert.Equal("text/html", panel.Content.Headers.ContentType?.MediaType);
         Assert.True(panel.Headers.CacheControl?.NoStore);
         Assert.Contains("Administración y moderación", await panel.Content.ReadAsStringAsync(), StringComparison.Ordinal);
@@ -81,6 +84,14 @@ public sealed class PanelModeracionTests
         Assert.Equal(HttpStatusCode.OK, portada.StatusCode);
         using var panel = await cliente.GetAsync(RutaPanel);
         Assert.Equal(HttpStatusCode.NotFound, panel.StatusCode);
+    }
+
+    private static async Task<bool> EsAdministradorAsync(HttpClient cliente)
+    {
+        using var respuesta = await cliente.GetAsync("/api/acceso/rol");
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var documento = await System.Text.Json.JsonDocument.ParseAsync(await respuesta.Content.ReadAsStreamAsync());
+        return documento.RootElement.GetProperty("esAdministrador").GetBoolean();
     }
 
     private static HttpClient CrearCliente(AplicacionPruebas aplicacion) =>

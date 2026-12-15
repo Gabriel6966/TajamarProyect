@@ -22,6 +22,11 @@ internal static class AccesoEndpoints
         });
         acceso.MapGet("/csrf", (HttpContext http, IAntiforgery antiforgery) =>
             Results.Ok(new { Token = antiforgery.GetAndStoreTokens(http).RequestToken }));
+        // Solo sirve para decidir si se muestra el enlace de administración. La autorización real sigue en el servidor.
+        acceso.MapGet("/rol", (HttpContext http) => Results.Ok(new
+        {
+            EsAdministrador = Usuario.DesdeSesion(http.User)?.Rol == RolUsuario.Administrador
+        }));
         acceso.MapPost("/sesion", EntrarAsync);
         acceso.MapDelete("/sesion", SalirAsync);
     }
