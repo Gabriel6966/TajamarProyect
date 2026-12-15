@@ -211,26 +211,43 @@ internal static class TrayectosEndpoints
             parada.Estado
         });
 
+        object? miSolicitud = null;
         object? avisoBloqueos = null;
-        if (!trayecto.EsConductor && trayecto.Publicado && !trayecto.Cancelado && trayecto.Salida > DateTimeOffset.UtcNow)
+        if (!trayecto.EsConductor)
         {
-            var estado = await db.Solicitudes.Where(s => s.TrayectoId == trayectoId && s.ViajeroId == usuarioId &&
+            var solicitudActiva = await db.Solicitudes
+                .Where(s => s.TrayectoId == trayectoId && s.ViajeroId == usuarioId &&
                     (s.Estado == EstadoSolicitud.Aceptada || s.Estado == EstadoSolicitud.Pendiente))
-                .Select(s => (EstadoSolicitud?)s.Estado).SingleOrDefaultAsync(cancellationToken);
-            var yaSolicito = estado == EstadoSolicitud.Pendiente;
-            if (estado != EstadoSolicitud.Aceptada && (yaSolicito || (trayecto.PlazasLibres > 0 && trayecto.ConductorActivo)))
+                .Select(s => new { s.Id, s.Estado })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (solicitudActiva is not null)
             {
-                var coincidencias = await ReglasBloqueo.CoincidenciasPropiasAsync(registro, db, usuarioId, trayectoId,
-                    yaSolicito, cancellationToken);
-                if (coincidencias.Length > 0)
+                miSolicitud = new
                 {
-                    http.Response.Headers.CacheControl = "no-store";
-                    avisoBloqueos = new
+                    solicitudActiva.Id,
+                    Estado = solicitudActiva.Estado.ToString()
+                };
+            }
+
+            if (trayecto.Publicado && !trayecto.Cancelado && trayecto.Salida > DateTimeOffset.UtcNow)
+            {
+                var yaSolicito = solicitudActiva?.Estado == EstadoSolicitud.Pendiente;
+                if (solicitudActiva?.Estado != EstadoSolicitud.Aceptada &&
+                    (yaSolicito || (trayecto.PlazasLibres > 0 && trayecto.ConductorActivo)))
+                {
+                    var coincidencias = await ReglasBloqueo.CoincidenciasPropiasAsync(registro, db, usuarioId, trayectoId,
+                        yaSolicito, cancellationToken);
+                    if (coincidencias.Length > 0)
                     {
-                        Cantidad = coincidencias.Length,
-                        ConfirmarEnDetalle = yaSolicito,
-                        Aviso = ReglasBloqueo.EmitirAviso(http, usuarioId, trayectoId, coincidencias)
-                    };
+                        http.Response.Headers.CacheControl = "no-store";
+                        avisoBloqueos = new
+                        {
+                            Cantidad = coincidencias.Length,
+                            ConfirmarEnDetalle = yaSolicito,
+                            Aviso = ReglasBloqueo.EmitirAviso(http, usuarioId, trayectoId, coincidencias)
+                        };
+                    }
                 }
             }
         }
@@ -254,7 +271,8 @@ internal static class TrayectosEndpoints
             trayecto.Cancelado,
             trayecto.GrupoId,
             Paradas = paradasPublicas,
-            AvisoBloqueos = avisoBloqueos
+            AvisoBloqueos = avisoBloqueos,
+            MiSolicitud = miSolicitud
         });
     }
 }

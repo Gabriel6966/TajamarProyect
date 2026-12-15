@@ -35,6 +35,7 @@ const modoClicSelect = document.getElementById("modo-clic-mapa");
 let mapa = null;
 let capaResultados = null;
 let capaDetalle = null;
+let marcadorParadaBorrador = null;
 let trayectoSeleccionadoId = null;
 let ultimaLista = [];
 let conexionHub = null;
@@ -119,6 +120,29 @@ function inicializarFechaPorDefecto() {
   ponerSalida(manana);
 }
 
+function limpiarMarcadorParadaBorrador() {
+  if (marcadorParadaBorrador && mapa) {
+    mapa.removeLayer(marcadorParadaBorrador);
+  }
+  marcadorParadaBorrador = null;
+}
+
+function mostrarMarcadorParadaBorrador(lat, lon) {
+  if (!mapa || typeof window.L === "undefined") {
+    return;
+  }
+
+  limpiarMarcadorParadaBorrador();
+  marcadorParadaBorrador = window.L.circleMarker([lat, lon], {
+    radius: 8,
+    color: "#8a4b00",
+    fillColor: "#f59e0b",
+    fillOpacity: 0.9
+  })
+    .bindTooltip("Parada seleccionada")
+    .addTo(mapa);
+}
+
 function inicializarMapa() {
   if (typeof window.L === "undefined") {
     const contenedor = document.getElementById("mapa");
@@ -154,9 +178,10 @@ function inicializarMapa() {
       if (latInput && lonInput) {
         latInput.value = lat;
         lonInput.value = lon;
+        mostrarMarcadorParadaBorrador(Number(lat), Number(lon));
         mostrarAviso(avisoGlobal, "info", `Parada seleccionada en mapa (${lat}, ${lon}).`);
       } else {
-        mostrarAviso(avisoGlobal, "info", "Abre un trayecto que admita paradas para rellenar su punto.");
+        mostrarAviso(avisoGlobal, "info", "Abre un trayecto en el que hayas solicitado plaza para marcar una parada.");
       }
     }
   });
@@ -291,6 +316,7 @@ function renderizarListaTrayectos(trayectos) {
 }
 
 function renderizarDetalleTrayecto(detalle) {
+  limpiarMarcadorParadaBorrador();
   detalleContenidoEl.replaceChildren();
 
   if (!detalle) {
@@ -306,6 +332,7 @@ function renderizarDetalleTrayecto(detalle) {
 
   const sesion = sesionActual();
   const esConductor = sesion ? detalle.conductorId === sesion.usuarioId : false;
+  const miSolicitud = detalle.miSolicitud ?? null;
 
   const cabecera = crearElementoTexto(
     "h3",
@@ -379,7 +406,11 @@ function renderizarDetalleTrayecto(detalle) {
     avisoViaje.appendChild(btnConsentir);
   }
 
-  if (!esConductor && !detalle.cancelado && !avisoBloqueos?.confirmarEnDetalle) {
+  if (!esConductor && !detalle.cancelado && miSolicitud) {
+    acciones.appendChild(
+      crearElementoTexto("span", `Tu solicitud está ${miSolicitud.estado}.`, "insignia")
+    );
+  } else if (!esConductor && !detalle.cancelado && !avisoBloqueos?.confirmarEnDetalle) {
     const btnSolicitar = crearElementoTexto("button", "Solicitar plaza", "boton boton-verde");
     btnSolicitar.type = "button";
     btnSolicitar.disabled = Boolean(aceptarAviso);
@@ -433,7 +464,7 @@ function renderizarDetalleTrayecto(detalle) {
   if (detalle.grupoId) {
     registrarConversacionEnSesion({
       conversacionId: detalle.grupoId,
-      etiqueta: `Grupo · Trayecto #${detalle.id}`,
+      etiqueta: `Chat grupal · Trayecto #${detalle.id}${detalle.origenZona ? ` (${detalle.origenZona})` : ""}`,
       trayectoId: detalle.id,
       solicitudId: null
     });
@@ -525,86 +556,102 @@ function renderizarDetalleTrayecto(detalle) {
   if (!esConductor && detalle.admiteParadas && !detalle.cancelado) {
     const tituloProp = crearElementoTexto("h4", "Proponer parada sobre tu solicitud");
     tituloProp.style.margin = ".5rem 0 0 0";
+    detalleContenidoEl.appendChild(tituloProp);
 
-    const formParada = document.createElement("form");
-    formParada.className = "pila";
+    if (!miSolicitud) {
+      detalleContenidoEl.appendChild(
+        crearElementoTexto(
+          "p",
+          "Para proponer una parada en ruta, primero solicita una plaza en este trayecto.",
+          "texto-suave"
+        )
+      );
+    } else {
+      modoClicSelect.value = "parada";
 
-    const fila = document.createElement("div");
-    fila.className = "fila-campos";
+      const formParada = document.createElement("form");
+      formParada.className = "pila";
+      formParada.addEventListener("focusin", () => {
+        modoClicSelect.value = "parada";
+      });
 
-    const gSol = document.createElement("div");
-    gSol.className = "grupo-campo";
-    const lSol = crearElementoTexto("label", "Solicitud ID *");
-    lSol.htmlFor = "parada-solicitud-id";
-    const iSol = document.createElement("input");
-    iSol.id = "parada-solicitud-id";
-    iSol.className = "campo";
-    iSol.type = "number";
-    iSol.min = "1";
-    iSol.required = true;
-    gSol.append(lSol, iSol);
+      const fila = document.createElement("div");
+      fila.className = "fila-campos";
 
-    const gZona = document.createElement("div");
-    gZona.className = "grupo-campo";
-    const lZona = crearElementoTexto("label", "Zona aproximada *");
-    lZona.htmlFor = "parada-zona";
-    const iZona = document.createElement("input");
-    iZona.id = "parada-zona";
-    iZona.className = "campo";
-    iZona.type = "text";
-    iZona.maxLength = 120;
-    iZona.required = true;
-    iZona.placeholder = "Ej. Méndez Álvaro";
-    gZona.append(lZona, iZona);
+      const gZona = document.createElement("div");
+      gZona.className = "grupo-campo";
+      const lZona = crearElementoTexto("label", "Zona aproximada *");
+      lZona.htmlFor = "parada-zona";
+      const iZona = document.createElement("input");
+      iZona.id = "parada-zona";
+      iZona.className = "campo";
+      iZona.type = "text";
+      iZona.maxLength = 120;
+      iZona.required = true;
+      iZona.placeholder = "Ej. Méndez Álvaro";
+      gZona.append(lZona, iZona);
 
-    const gLat = document.createElement("div");
-    gLat.className = "grupo-campo";
-    const lLat = crearElementoTexto("label", "Latitud *");
-    lLat.htmlFor = "parada-lat";
-    const iLat = document.createElement("input");
-    iLat.id = "parada-lat";
-    iLat.className = "campo";
-    iLat.type = "number";
-    iLat.step = "0.000001";
-    iLat.value = "40.395500";
-    iLat.required = true;
-    gLat.append(lLat, iLat);
+      const gLat = document.createElement("div");
+      gLat.className = "grupo-campo";
+      const lLat = crearElementoTexto("label", "Latitud *");
+      lLat.htmlFor = "parada-lat";
+      const iLat = document.createElement("input");
+      iLat.id = "parada-lat";
+      iLat.className = "campo";
+      iLat.type = "number";
+      iLat.step = "0.000001";
+      iLat.value = "40.395500";
+      iLat.required = true;
+      gLat.append(lLat, iLat);
 
-    const gLon = document.createElement("div");
-    gLon.className = "grupo-campo";
-    const lLon = crearElementoTexto("label", "Longitud *");
-    lLon.htmlFor = "parada-lon";
-    const iLon = document.createElement("input");
-    iLon.id = "parada-lon";
-    iLon.className = "campo";
-    iLon.type = "number";
-    iLon.step = "0.000001";
-    iLon.value = "-3.677500";
-    iLon.required = true;
-    gLon.append(lLon, iLon);
+      const gLon = document.createElement("div");
+      gLon.className = "grupo-campo";
+      const lLon = crearElementoTexto("label", "Longitud *");
+      lLon.htmlFor = "parada-lon";
+      const iLon = document.createElement("input");
+      iLon.id = "parada-lon";
+      iLon.className = "campo";
+      iLon.type = "number";
+      iLon.step = "0.000001";
+      iLon.value = "-3.677500";
+      iLon.required = true;
+      gLon.append(lLon, iLon);
 
-    fila.append(gSol, gZona, gLat, gLon);
+      fila.append(gZona, gLat, gLon);
 
-    const btnProponer = crearElementoTexto("button", "Proponer parada", "boton boton-verde");
-    btnProponer.type = "submit";
-    formParada.append(fila, btnProponer);
+      const accionesParada = document.createElement("div");
+      accionesParada.className = "acciones";
 
-    formParada.addEventListener("submit", async evento => {
-      evento.preventDefault();
-      try {
-        const res = await proponerParada(detalle.id, Number(iSol.value), {
-          latitud: Number(iLat.value),
-          longitud: Number(iLon.value),
-          zonaAproximada: iZona.value
-        });
-        mostrarAviso(avisoGlobal, "ok", `Parada #${res.id} propuesta (${res.estado}).`);
-        await cargarDetalleTrayecto(detalle.id);
-      } catch (error) {
-        mostrarAviso(avisoGlobal, "error", error.message);
-      }
-    });
+      const btnMarcarMapa = crearElementoTexto("button", "Elegir punto en el mapa", "boton boton-secundario");
+      btnMarcarMapa.type = "button";
+      btnMarcarMapa.addEventListener("click", () => {
+        modoClicSelect.value = "parada";
+        document.getElementById("mapa")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        mostrarAviso(avisoGlobal, "info", "Haz clic en el mapa para fijar las coordenadas de tu parada.");
+      });
 
-    detalleContenidoEl.append(tituloProp, formParada);
+      const btnProponer = crearElementoTexto("button", "Proponer parada", "boton boton-verde");
+      btnProponer.type = "submit";
+      accionesParada.append(btnMarcarMapa, btnProponer);
+      formParada.append(fila, accionesParada);
+
+      formParada.addEventListener("submit", async evento => {
+        evento.preventDefault();
+        try {
+          const res = await proponerParada(detalle.id, miSolicitud.id, {
+            latitud: Number(iLat.value),
+            longitud: Number(iLon.value),
+            zonaAproximada: iZona.value
+          });
+          mostrarAviso(avisoGlobal, "ok", `Parada #${res.id} propuesta (${res.estado}).`);
+          await cargarDetalleTrayecto(detalle.id);
+        } catch (error) {
+          mostrarAviso(avisoGlobal, "error", error.message);
+        }
+      });
+
+      detalleContenidoEl.appendChild(formParada);
+    }
   }
 
   dibujarDetalleEnMapa(detalle);
@@ -810,6 +857,18 @@ document.getElementById("form-publicar").addEventListener("submit", async evento
     mostrarAviso(avisoGlobal, "error", error.message);
   }
 });
+
+for (const id of ["pub-origen-zona", "pub-origen-lat", "pub-origen-lon"]) {
+  document.getElementById(id)?.addEventListener("focusin", () => {
+    modoClicSelect.value = "origen";
+  });
+}
+
+for (const id of ["pub-destino-lat", "pub-destino-lon"]) {
+  document.getElementById(id)?.addEventListener("focusin", () => {
+    modoClicSelect.value = "destino";
+  });
+}
 
 document.getElementById("btn-refrescar-avisos").addEventListener("click", cargarAvisos);
 

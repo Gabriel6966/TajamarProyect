@@ -30,6 +30,7 @@ const avisoGlobal = document.getElementById("aviso-global");
 const estadoSesion = document.getElementById("estado-sesion");
 const irAlLogin = document.getElementById("chat-ir-login");
 const estadoTiempoReal = document.getElementById("estado-tiempo-real");
+const tituloConversacionEl = document.getElementById("titulo-conversacion");
 const selectorConversacionesEl = document.getElementById("selector-conversaciones");
 const avisoSoloLecturaEl = document.getElementById("aviso-solo-lectura");
 const listaMensajesEl = document.getElementById("lista-mensajes");
@@ -113,6 +114,22 @@ function actualizarContador() {
   contadorMensaje.textContent = `${longitud} / ${LONGITUD_MAXIMA_MENSAJE} caracteres`;
 }
 
+function etiquetaConversacion(item) {
+  if (!item) return "Conversación";
+  if (item.etiqueta) return item.etiqueta;
+  if (item.solicitudId) {
+    const tid = item.solicitudTrayectoId ?? item.trayectoId;
+    return tid ? `Privado · Trayecto #${tid}` : `Privado · Solicitud #${item.solicitudId}`;
+  }
+  if (item.trayectoId) {
+    return `Chat grupal · Trayecto #${item.trayectoId}`;
+  }
+  if (item.equipoId) {
+    return `Chat equipo #${item.equipoId}`;
+  }
+  return `Chat #${item.conversacionId ?? item.id}`;
+}
+
 function renderizarSelectorConversaciones() {
   selectorConversacionesEl.replaceChildren();
   let conversaciones = sesionReal?.conversaciones ?? [];
@@ -123,8 +140,14 @@ function renderizarSelectorConversaciones() {
   }
 
   for (const item of conversaciones) {
-    const boton = crearElementoTexto("button", item.etiqueta ?? `Chat #${item.conversacionId}`, "boton boton-secundario");
+    const activa = item.conversacionId === conversacionActivaId;
+    const boton = crearElementoTexto(
+      "button",
+      etiquetaConversacion(item),
+      activa ? "boton" : "boton boton-secundario"
+    );
     boton.type = "button";
+    boton.setAttribute("aria-pressed", String(activa));
     boton.addEventListener("click", () => abrirConversacion(item.conversacionId));
     selectorConversacionesEl.appendChild(boton);
   }
@@ -135,6 +158,9 @@ function renderizarMensajes() {
   btnBloquear.classList.toggle("oculto", !privado);
   btnOcultar.classList.toggle("oculto", !privado);
   misBloqueos.classList.toggle("oculto", !sesionDelChat());
+  tituloConversacionEl.textContent = estadoConversacion
+    ? etiquetaConversacion(estadoConversacion)
+    : "Conversación activa";
   listaMensajesEl.replaceChildren();
 
   if (!estadoConversacion) {
@@ -169,14 +195,16 @@ function renderizarMensajes() {
   }
 
   const sesion = sesionDelChat();
+  const autores = estadoConversacion.autores ?? {};
   for (const msg of mensajesActuales) {
     const propio = sesion && msg.autorId === sesion.usuarioId;
     const burbuja = document.createElement("div");
     burbuja.className = propio ? "mensaje-burbuja propio" : "mensaje-burbuja";
 
+    const nombreAutor = autores[msg.autorId] || `Usuario #${msg.autorId}`;
     const meta = crearElementoTexto(
       "div",
-      `Usuario #${msg.autorId} · ${formatearFecha(msg.enviadoEn)}`,
+      `${nombreAutor} · ${formatearFecha(msg.enviadoEn)}`,
       "mensaje-meta"
     );
     const cuerpo = crearElementoTexto("div", msg.texto);
@@ -213,14 +241,12 @@ async function abrirConversacion(conversacionId) {
     if (modoChat === "piloto") {
       registrarConversacionEnSesion({
         conversacionId: datos.id,
-        etiqueta: datos.trayectoId
-          ? `Grupo #${datos.id} · Trayecto #${datos.trayectoId}`
-          : `Privado #${datos.id} · Solicitud #${datos.solicitudId ?? "?"}`,
-        trayectoId: datos.trayectoId ?? null,
+        etiqueta: etiquetaConversacion(datos),
+        trayectoId: datos.trayectoId ?? datos.solicitudTrayectoId ?? null,
         solicitudId: datos.solicitudId ?? null
       });
-      renderizarSelectorConversaciones();
     }
+    renderizarSelectorConversaciones();
     renderizarMensajes();
     await renderizarAccionesSolicitud(id);
   } catch (error) {
@@ -316,6 +342,7 @@ async function cargarMensajesAnteriores() {
     mensajesActuales = [...nuevosAnteriores, ...mensajesActuales];
     estadoConversacion = {
       ...datos,
+      autores: { ...(estadoConversacion.autores ?? {}), ...(datos.autores ?? {}) },
       mensajes: mensajesActuales
     };
     renderizarMensajes();
@@ -526,10 +553,15 @@ async function iniciarTiempoReal() {
         if (conversacionActivaId === evento.conversacionId) {
           await abrirConversacion(evento.conversacionId);
         } else {
+          const lista = modoChat === "piloto"
+            ? cargarEstadoMovilidad().conversaciones
+            : (sesionReal?.conversaciones ?? []);
+          const encontrada = lista.find(c => c.conversacionId === evento.conversacionId);
+          const destino = encontrada ? etiquetaConversacion(encontrada) : `la conversación #${evento.conversacionId}`;
           mostrarAviso(
             avisoGlobal,
             "info",
-            `Nuevo mensaje (#${evento.mensajeId}) en la conversación #${evento.conversacionId}.`
+            `Nuevo mensaje en ${destino}.`
           );
         }
       },

@@ -103,9 +103,13 @@ public sealed class ParadasEndpointsTests : IAsyncLifetime
         var detalleTercero = Assert.IsType<DetalleConParadas>(
             await tercero.GetFromJsonAsync<DetalleConParadas>($"/api/trayectos/{trayectoId}"));
         Assert.Empty(detalleTercero.Paradas);
+        Assert.Null(detalleTercero.MiSolicitud);
 
         var detalle = Assert.IsType<DetalleConParadas>(await solicitante.GetFromJsonAsync<DetalleConParadas>(
             $"/api/trayectos/{trayectoId}"));
+        Assert.NotNull(detalle.MiSolicitud);
+        Assert.Equal(solicitudId, detalle.MiSolicitud.Id);
+        Assert.Equal("Pendiente", detalle.MiSolicitud.Estado);
         var vistaSolicitante = Assert.Single(detalle.Paradas);
         Assert.Equal("Propuesta", vistaSolicitante.Estado);
         Assert.Equal(40.41m, vistaSolicitante.Latitud);
@@ -402,7 +406,8 @@ public sealed class ParadasEndpointsTests : IAsyncLifetime
         string EstadoRuta,
         int? DuracionEstimadaMinutos);
     private sealed record ParadaDetalle(int Id, int SolicitudId, decimal Latitud, decimal Longitud, string Estado);
-    private sealed record DetalleConParadas(ParadaDetalle[] Paradas);
+    private sealed record MiSolicitudDetalle(int Id, string Estado);
+    private sealed record DetalleConParadas(ParadaDetalle[] Paradas, MiSolicitudDetalle? MiSolicitud);
     private sealed record RutaActualizada(int TrayectoId);
 
     private sealed class ManejadorOrs(
