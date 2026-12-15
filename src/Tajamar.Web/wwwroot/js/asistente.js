@@ -6,6 +6,7 @@ const pregunta = document.getElementById("asistente-pregunta");
 const mensajes = document.getElementById("asistente-mensajes");
 const botones = document.querySelectorAll(".tajabot-sugerencias button, #asistente-enviar");
 const sugerencias = document.querySelectorAll(".tajabot-sugerencias button");
+const ESPERA_MAXIMA_MS = 30000;
 let ocupado = false;
 let borradores = 0;
 const panel = document.getElementById("tajabot-panel");
@@ -149,19 +150,46 @@ async function preguntar(texto) {
   const respuesta = burbuja("TajaBot está escribiendo…", "bot");
   pregunta.value = "";
 
+  // Botón para dejar de esperar y límite de 30 s: la aplicación sigue funcionando sin el bot.
+  const cancelar = document.createElement("button");
+  cancelar.type = "button";
+  cancelar.className = "tajabot-cancelar";
+  cancelar.textContent = "Cancelar pregunta";
+  mensajes.append(cancelar);
+  mensajes.scrollTop = mensajes.scrollHeight;
+  let terminarEspera;
+  const espera = new Promise(resolver => { terminarEspera = resolver; });
+  cancelar.addEventListener("click", () => terminarEspera("cancelada"));
+  const limite = setTimeout(() => terminarEspera("tiempo"), ESPERA_MAXIMA_MS);
+
   try {
-    const datos = await peticion("/api/asistente", { method: "POST", body: { texto } });
-    respuesta.textContent = datos.respuesta;
-    if (datos.datosOcultados) {
-      burbuja("Antes de enviar tu mensaje he ocultado datos personales (correo, teléfono, documento o IBAN).", "nota-aviso");
+    const resultado = await Promise.race([
+      peticion("/api/asistente", { method: "POST", body: { texto } }).then(datos => ({ datos }), error => ({ error })),
+      espera.then(motivo => ({ motivo }))
+    ]);
+    if (resultado.motivo) {
+      respuesta.classList.add("tajabot-error");
+      respuesta.textContent = resultado.motivo === "cancelada"
+        ? "He cancelado la pregunta. Puedes seguir usando la aplicación sin el bot."
+        : "TajaBot está tardando demasiado. Puedes seguir usando la aplicación sin el bot e intentarlo más tarde.";
+    } else if (resultado.error) {
+      respuesta.classList.add("tajabot-error");
+      respuesta.textContent = resultado.error.message;
+    } else {
+      const datos = resultado.datos;
+      respuesta.textContent = datos.respuesta;
+      if (datos.datosOcultados) {
+        burbuja("Antes de enviar tu mensaje he ocultado datos personales (correo, teléfono, documento o IBAN).", "nota-aviso");
+      }
+      if (datos.borrador) {
+        tarjetaBorrador(datos.borrador);
+      }
     }
-    if (datos.borrador) {
-      tarjetaBorrador(datos.borrador);
-    }
-  } catch (error) {
-    respuesta.classList.add("tajabot-error");
-    respuesta.textContent = error.message;
   } finally {
+    clearTimeout(limite);
+    const teniaFoco = document.activeElement === cancelar;
+    cancelar.remove();
+    if (teniaFoco) pregunta.focus();
     ocupado = false;
     botones.forEach(boton => { boton.disabled = false; });
     mensajes.scrollTop = mensajes.scrollHeight;

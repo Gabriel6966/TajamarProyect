@@ -11,6 +11,9 @@ internal static class AsistenteEndpoints
     private const int LargoMaximo = 500;
     private const int MaximoRondas = 4;
 
+    // Tiempo total para toda la respuesta (varias rondas con Groq y las consultas); cada llamada además tiene 20 s.
+    private static readonly TimeSpan PresupuestoTotal = TimeSpan.FromSeconds(25);
+
     internal static IServiceCollection Registrar(IServiceCollection servicios, IConfiguration configuracion)
     {
         var urlBase = configuracion["Groq:UrlBase"];
@@ -77,6 +80,24 @@ internal static class AsistenteEndpoints
             Mensaje("user", textoSeguro));
         var herramientas = HerramientasAsistente.Definiciones();
 
+        // Si la persona cierra la página se cancela todo; si se agota el presupuesto se avisa de que no hay respuesta a tiempo.
+        using var presupuesto = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        presupuesto.CancelAfter(PresupuestoTotal);
+        try
+        {
+            return await ResponderAsync(
+                mensajes, herramientas, groq, db, borrador, usuarioId, datosOcultados, presupuesto.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return NoDisponible("TajaBot está tardando demasiado. Puedes seguir usando la aplicación sin el bot e intentarlo más tarde.");
+        }
+    }
+
+    private static async Task<IResult> ResponderAsync(
+        JsonArray mensajes, JsonArray herramientas, ClienteGroq groq, TajamarDbContext db, BorradorPendiente borrador,
+        int usuarioId, bool datosOcultados, CancellationToken cancellationToken)
+    {
         for (var ronda = 1; ronda <= MaximoRondas; ronda++)
         {
             var (respuesta, limiteGroq) = await groq.CompletarAsync(
@@ -145,12 +166,27 @@ internal sealed class LimiteAsistente
 {
     private const int MaximoPorMinuto = 10;
     private readonly Dictionary<int, Queue<DateTimeOffset>> recientes = [];
+    private DateTimeOffset ultimaLimpieza = DateTimeOffset.UtcNow;
 
     public bool Permitir(int usuarioId)
     {
         var ahora = DateTimeOffset.UtcNow;
         lock (recientes)
         {
+            // Una vez por minuto se borran las personas que ya no tienen preguntas recientes, para que el mapa no crezca.
+            if (ahora - ultimaLimpieza > TimeSpan.FromMinutes(1))
+            {
+                foreach (var (id, preguntas) in recientes.ToArray())
+                {
+                    if (preguntas.Count == 0 || ahora - preguntas.Last() > TimeSpan.FromMinutes(1))
+                    {
+                        recientes.Remove(id);
+                    }
+                }
+
+                ultimaLimpieza = ahora;
+            }
+
             if (!recientes.TryGetValue(usuarioId, out var cola))
             {
                 recientes[usuarioId] = cola = new Queue<DateTimeOffset>();
