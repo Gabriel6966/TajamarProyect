@@ -41,7 +41,15 @@
 }
 
 .acceso-marca {
+  display: inline-flex;
+  align-items: center;
   font: 600 1.375rem/1.75rem var(--acceso-fuente-titulos);
+}
+
+.acceso-logo {
+  display: block;
+  height: 2.25rem;
+  width: auto;
 }
 
 .acceso-comunidad {
