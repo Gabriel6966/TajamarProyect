@@ -19,16 +19,63 @@ internal static class ConversacionesEndpoints
     {
         var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(usuario);
         var ocultas = await registro.OcultasAsync(usuarioId, cancellationToken);
-        var conversaciones = await DelParticipante(db, usuarioId).Where(c => !ocultas.Contains(c.Id))
-            .OrderByDescending(conversacion => conversacion.Id)
-            .Select(conversacion => new
-            {
-                ConversacionId = conversacion.Id,
-                conversacion.TrayectoId,
-                conversacion.SolicitudId,
-                conversacion.EquipoId
-            })
+        var filas = await (
+                from c in DelParticipante(db, usuarioId)
+                where !ocultas.Contains(c.Id)
+                join sol in db.Solicitudes.AsNoTracking() on c.SolicitudId equals (int?)sol.Id into sols
+                from sol in sols.DefaultIfEmpty()
+                join trayecto in db.Trayectos.AsNoTracking()
+                    on (c.TrayectoId ?? (int?)sol.TrayectoId) equals (int?)trayecto.Id into trayectos
+                from trayecto in trayectos.DefaultIfEmpty()
+                join equipo in db.Equipos.AsNoTracking() on c.EquipoId equals (int?)equipo.Id into equipos
+                from equipo in equipos.DefaultIfEmpty()
+                orderby c.Id descending
+                select new
+                {
+                    ConversacionId = c.Id,
+                    c.TrayectoId,
+                    c.SolicitudId,
+                    c.EquipoId,
+                    SolicitudTrayectoId = sol != null ? (int?)sol.TrayectoId : null,
+                    TrayectoZona = trayecto != null ? trayecto.OrigenZona : null,
+                    OtroUsuarioId = sol != null && trayecto != null
+                        ? (int?)(trayecto.ConductorId == usuarioId ? sol.ViajeroId : trayecto.ConductorId)
+                        : null,
+                    EquipoNombre = equipo != null ? equipo.Nombre : null
+                })
             .ToListAsync(cancellationToken);
+
+        var otrosIds = filas
+            .Where(f => f.OtroUsuarioId.HasValue)
+            .Select(f => f.OtroUsuarioId!.Value)
+            .Distinct()
+            .ToArray();
+        var nombresOtros = otrosIds.Length == 0
+            ? new Dictionary<int, string>()
+            : await db.UsuariosPrueba.AsNoTracking()
+                .Where(u => otrosIds.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.Nombre, cancellationToken);
+
+        var conversaciones = filas.Select(f =>
+        {
+            var otroParticipante = f.OtroUsuarioId is { } oid && nombresOtros.TryGetValue(oid, out var nombre)
+                ? nombre
+                : null;
+            return new
+            {
+                f.ConversacionId,
+                f.TrayectoId,
+                f.SolicitudId,
+                f.EquipoId,
+                f.SolicitudTrayectoId,
+                f.TrayectoZona,
+                OtroParticipante = otroParticipante,
+                f.EquipoNombre,
+                Etiqueta = FormatearEtiqueta(
+                    f.ConversacionId, f.TrayectoId, f.SolicitudId, f.SolicitudTrayectoId,
+                    f.TrayectoZona, otroParticipante, f.EquipoId, f.EquipoNombre)
+            };
+        });
 
         return Results.Ok(new { Modo = "real", UsuarioId = usuarioId, Conversaciones = conversaciones });
     }
@@ -112,12 +159,49 @@ internal static class ConversacionesEndpoints
 
         var reserva = conversacion.SolicitudId is { } solicitudId
             ? await (
-                from solicitud in db.Solicitudes
-                join trayecto in db.Trayectos on solicitud.TrayectoId equals trayecto.Id
+                from solicitud in db.Solicitudes.AsNoTracking()
+                join trayecto in db.Trayectos.AsNoTracking() on solicitud.TrayectoId equals trayecto.Id
                 where solicitud.Id == solicitudId
-                select new { solicitud.TrayectoId, EsConductor = trayecto.ConductorId == usuarioId })
+                select new
+                {
+                    solicitud.TrayectoId,
+                    EsConductor = trayecto.ConductorId == usuarioId,
+                    trayecto.OrigenZona,
+                    OtroUsuarioId = trayecto.ConductorId == usuarioId ? solicitud.ViajeroId : trayecto.ConductorId
+                })
                 .SingleOrDefaultAsync(cancellationToken)
             : null;
+
+        string? trayectoZona = reserva?.OrigenZona;
+        if (trayectoZona is null && conversacion.TrayectoId is { } grupoTrayectoId)
+        {
+            trayectoZona = await db.Trayectos.AsNoTracking()
+                .Where(t => t.Id == grupoTrayectoId)
+                .Select(t => t.OrigenZona)
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        string? otroParticipante = null;
+        if (reserva is not null)
+        {
+            otroParticipante = autores.TryGetValue(reserva.OtroUsuarioId, out var nombreAutor)
+                ? nombreAutor
+                : await db.UsuariosPrueba.AsNoTracking()
+                    .Where(u => u.Id == reserva.OtroUsuarioId)
+                    .Select(u => u.Nombre)
+                    .SingleOrDefaultAsync(cancellationToken);
+        }
+
+        string? equipoNombre = conversacion.EquipoId is { } eid
+            ? await db.Equipos.AsNoTracking()
+                .Where(e => e.Id == eid)
+                .Select(e => e.Nombre)
+                .SingleOrDefaultAsync(cancellationToken)
+            : null;
+
+        var etiqueta = FormatearEtiqueta(
+            conversacion.Id, conversacion.TrayectoId, conversacion.SolicitudId, reserva?.TrayectoId,
+            trayectoZona, otroParticipante, conversacion.EquipoId, equipoNombre);
 
         return Results.Ok(new
         {
@@ -127,6 +211,10 @@ internal static class ConversacionesEndpoints
             EsConductor = reserva?.EsConductor ?? false,
             conversacion.TrayectoId,
             conversacion.EquipoId,
+            TrayectoZona = trayectoZona,
+            OtroParticipante = otroParticipante,
+            EquipoNombre = equipoNombre,
+            Etiqueta = etiqueta,
             EscrituraCerrada = !puedeEnviar,
             HayMasAnteriores = hayMasAnteriores,
             SiguienteCursorId = siguienteCursorId,
@@ -245,6 +333,40 @@ internal static class ConversacionesEndpoints
             nuevo.Texto,
             nuevo.EnviadoEn
         });
+    }
+
+    private static string FormatearEtiqueta(
+        int conversacionId,
+        int? trayectoId,
+        int? solicitudId,
+        int? solicitudTrayectoId,
+        string? trayectoZona,
+        string? otroParticipante,
+        int? equipoId,
+        string? equipoNombre)
+    {
+        var zona = string.IsNullOrWhiteSpace(trayectoZona) ? null : $" ({trayectoZona.Trim()})";
+        if (solicitudId is not null)
+        {
+            var viaje = solicitudTrayectoId is { } tid ? $"Trayecto #{tid}{zona}" : $"Solicitud #{solicitudId}";
+            return string.IsNullOrWhiteSpace(otroParticipante)
+                ? $"Privado · {viaje}"
+                : $"Privado · {viaje} · {otroParticipante}";
+        }
+
+        if (trayectoId is { } gid)
+        {
+            return $"Chat grupal · Trayecto #{gid}{zona}";
+        }
+
+        if (equipoId is { } eid)
+        {
+            return string.IsNullOrWhiteSpace(equipoNombre)
+                ? $"Chat equipo #{eid}"
+                : $"Chat equipo · {equipoNombre}";
+        }
+
+        return $"Chat #{conversacionId}";
     }
 
     private static IResult SoloLectura() =>

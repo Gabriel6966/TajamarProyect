@@ -126,6 +126,10 @@ public sealed class ConversacionesTests : IAsyncLifetime
         Assert.True(primeraPagina.HayMasAnteriores);
         Assert.Equal(new[] { "Mensaje 4", "Mensaje 5" }, primeraPagina.Mensajes.Select(m => m.Texto));
         Assert.Equal(primeraPagina.Mensajes[0].Id, primeraPagina.SiguienteCursorId);
+        Assert.Contains("Trayecto #", primeraPagina.Etiqueta);
+        Assert.Contains("Conductor chat", primeraPagina.Etiqueta);
+        Assert.Equal("Conductor chat", primeraPagina.Autores?[conductorId]);
+        Assert.Equal("Viajero chat", primeraPagina.Autores?[viajeroId]);
 
         var segundaPagina = Assert.IsType<RespuestaConversacionPaginada>(
             await participante.GetFromJsonAsync<RespuestaConversacionPaginada>(
@@ -182,6 +186,8 @@ public sealed class ConversacionesTests : IAsyncLifetime
         int Id,
         int? SolicitudId,
         int? TrayectoId,
+        string? Etiqueta,
+        Dictionary<int, string>? Autores,
         bool EscrituraCerrada,
         bool HayMasAnteriores,
         int? SiguienteCursorId,
