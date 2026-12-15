@@ -169,6 +169,13 @@
               </div>
             </div>
             <div class="grupo-campo">
+              <label for="pub-evento">Evento (opcional)</label>
+              <select id="pub-evento" class="campo" aria-describedby="pub-evento-ayuda">
+                <option value="">Ninguno (voy a Tajamar)</option>
+              </select>
+              <p id="pub-evento-ayuda" class="texto-suave"></p>
+            </div>
+            <div class="grupo-campo">
               <label for="pub-origen-zona">Zona aproximada de origen *</label>
               <input id="pub-origen-zona" class="campo" type="text" maxlength="120" value="Centro" required />
             </div>
@@ -218,7 +225,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script type="module" src="/js/mapa.js?v=2"></script>
+  <script type="module" src="/js/mapa.js?v=3"></script>
   <script type="module" src="/js/pwa.js"></script>
 </body>
 </html>
