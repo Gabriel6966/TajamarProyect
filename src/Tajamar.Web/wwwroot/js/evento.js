@@ -66,6 +66,8 @@ function pintarFicha() {
   if (web) $("ficha-web").href = web;
 
   const cerrado = evento.cancelado || evento.finalizado;
+  $("link-coche").hidden = cerrado;
+  $("link-coche").href = `/trayectos.html?eventoId=${evento.id}`;
   $("btn-asistir").hidden = cerrado;
   $("btn-asistir").textContent = evento.asisto ? "✓ Asistiré (quitar)" : "Asistiré";
   $("ficha-propietario").hidden =
