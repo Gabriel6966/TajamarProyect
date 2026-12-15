@@ -36,4 +36,5 @@ Se observarán los estados del hackatón y de los equipos, el cumplimiento de af
 
 * En **AC-06**, cuando compiten dos operaciones sobre la última plaza de un equipo, cualquiera de los dos candidatos puede obtenerla siempre que nunca se supere el máximo de miembros del equipo ni el aforo global del hackatón.
 * Cuando el capitán abandona el equipo (**❓ D-06, resuelta el 2026-12-14**), el rol de capitán se transfiere al miembro activo más antiguo (`FechaAlta`); si no queda ningún integrante activo, el equipo pasa a estado **Disuelto**.
+* Si el evento base vinculado se cancela (`Evento.Cancelado = 1`), el hackatón se muestra como **Cancelado** en todas las vistas, pasa al bloque de finalizados/pasados en el listado y rechaza nuevas inscripciones, ediciones de ficha o publicación de resultados (`409`).
 * El chat interno de equipo reutilizará el módulo `Conversaciones` de `001-reserva-plaza` una vez cerrada esta especificación, pero su integración no bloquea las pruebas de dominio de `004-hackatones-equipos`.

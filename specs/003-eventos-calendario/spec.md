@@ -57,3 +57,4 @@ Las pantallas tienen enlace para saltar al contenido, se pueden usar con teclado
 - El plazo de 24 horas vence 24 horas después del envío de la solicitud.
 - Un evento queda **Finalizado** al acabar el día en que se celebra.
 - Telegram y las notificaciones son opcionales: solo para quien las marque.
+- Al cancelar un evento se conservan sus registros y asistencias; los hackatones vinculados pasan a mostrarse como **Cancelado** sin admitir cambios, y los trayectos vinculados dejan de aparecer en búsquedas públicas y de admitir plazas y paradas nuevas, mientras conservan reservas e historial hasta que el conductor decida cancelarlos.

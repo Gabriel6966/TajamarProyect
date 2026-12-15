@@ -341,11 +341,14 @@ function renderizarDetalleTrayecto(detalle) {
   );
   cabecera.style.margin = "0";
 
+  const bloqueoEvento = Boolean(detalle.eventoCancelado);
   const estadoTexto = detalle.cancelado
     ? "Cancelado por el conductor"
-    : detalle.plazasLibres <= 0
-      ? "Completo"
-      : "Publicado";
+    : bloqueoEvento
+      ? "Evento cancelado"
+      : detalle.plazasLibres <= 0
+        ? "Completo"
+        : "Publicado";
   const resumen = crearElementoTexto(
     "p",
     `Estado: ${estadoTexto} · Salida: ${formatearFecha(detalle.salida)} · ` +
@@ -410,7 +413,7 @@ function renderizarDetalleTrayecto(detalle) {
     acciones.appendChild(
       crearElementoTexto("span", `Tu solicitud está ${miSolicitud.estado}.`, "insignia")
     );
-  } else if (!esConductor && !detalle.cancelado && !avisoBloqueos?.confirmarEnDetalle) {
+  } else if (!esConductor && !detalle.cancelado && !bloqueoEvento && !avisoBloqueos?.confirmarEnDetalle) {
     const btnSolicitar = crearElementoTexto("button", "Solicitar plaza", "boton boton-verde");
     btnSolicitar.type = "button";
     btnSolicitar.disabled = Boolean(aceptarAviso);
@@ -478,6 +481,15 @@ function renderizarDetalleTrayecto(detalle) {
   acciones.appendChild(enlaceChat);
 
   detalleContenidoEl.append(cabecera, resumen, coords);
+  if (bloqueoEvento && !detalle.cancelado) {
+    detalleContenidoEl.appendChild(crearElementoTexto(
+      "p",
+      esConductor
+        ? "El evento vinculado ha sido cancelado. Se conservan las reservas y el historial sin admitir plazas ni paradas nuevas; puedes cancelar el trayecto si ya no lo realizas."
+        : "El evento vinculado ha sido cancelado. Se conservan las reservas y el historial sin admitir nuevas plazas hasta que el conductor decida.",
+      "aviso aviso-info"
+    ));
+  }
   if (avisoViaje) detalleContenidoEl.appendChild(avisoViaje);
   detalleContenidoEl.appendChild(acciones);
 
@@ -516,21 +528,24 @@ function renderizarDetalleTrayecto(detalle) {
         contBotones.className = "acciones";
         contBotones.style.marginTop = ".5rem";
 
-        const btnAceptar = crearElementoTexto("button", "Aceptar parada", "boton boton-verde");
-        btnAceptar.type = "button";
-        btnAceptar.addEventListener("click", async () => {
-          try {
-            const res = await aceptarParada(detalle.id, parada.id);
-            mostrarAviso(
-              avisoGlobal,
-              "ok",
-              `Parada #${res.id} aceptada (${res.estadoRuta}).`
-            );
-            await cargarDetalleTrayecto(detalle.id);
-          } catch (error) {
-            mostrarAviso(avisoGlobal, "error", error.message);
-          }
-        });
+        if (!bloqueoEvento) {
+          const btnAceptar = crearElementoTexto("button", "Aceptar parada", "boton boton-verde");
+          btnAceptar.type = "button";
+          btnAceptar.addEventListener("click", async () => {
+            try {
+              const res = await aceptarParada(detalle.id, parada.id);
+              mostrarAviso(
+                avisoGlobal,
+                "ok",
+                `Parada #${res.id} aceptada (${res.estadoRuta}).`
+              );
+              await cargarDetalleTrayecto(detalle.id);
+            } catch (error) {
+              mostrarAviso(avisoGlobal, "error", error.message);
+            }
+          });
+          contBotones.appendChild(btnAceptar);
+        }
 
         const btnRechazar = crearElementoTexto("button", "Rechazar parada", "boton boton-peligro");
         btnRechazar.type = "button";
@@ -544,7 +559,7 @@ function renderizarDetalleTrayecto(detalle) {
           }
         });
 
-        contBotones.append(btnAceptar, btnRechazar);
+        contBotones.append(btnRechazar);
         item.appendChild(contBotones);
       }
 
@@ -553,7 +568,7 @@ function renderizarDetalleTrayecto(detalle) {
   }
   detalleContenidoEl.appendChild(listaParadas);
 
-  if (!esConductor && detalle.admiteParadas && !detalle.cancelado) {
+  if (!esConductor && detalle.admiteParadas && !detalle.cancelado && !bloqueoEvento) {
     const tituloProp = crearElementoTexto("h4", "Proponer parada sobre tu solicitud");
     tituloProp.style.margin = ".5rem 0 0 0";
     detalleContenidoEl.appendChild(tituloProp);

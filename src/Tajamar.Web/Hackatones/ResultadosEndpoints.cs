@@ -53,6 +53,12 @@ internal static class ResultadosEndpoints
             return Results.Conflict(new { Mensaje = "El hackatón ya tiene resultados publicados." });
         }
 
+        if (await db.Eventos.Where(e => e.Id == hackaton.EventoId).Select(e => e.Cancelado)
+                .SingleAsync(cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "No se pueden publicar resultados de un hackatón cuyo evento está cancelado." });
+        }
+
         var equiposDelHackaton = await db.Equipos
             .Where(e => e.HackatonId == hackatonId)
             .Select(e => e.Id)

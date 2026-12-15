@@ -47,6 +47,7 @@ P4 seleccionó estas opciones y el equipo las ratificó el 8 de diciembre de 202
 
 4. **Acoplamiento con `Evento` y cambio/cancelación de eventos (`003`) — Opción B:** incluir desde el inicio `EventoId` como `int?` en `Trayecto`, sin esperar a que exista la entidad `Evento`. Añadir la clave foránea y los avisos automáticos ante cambios o cancelaciones en una migración posterior, cuando `Evento` (`T-05`) esté fusionado en `dev`. El equipo ratificó esta opción el 8 de diciembre de 2026.
 5. **Precisión geográfica pública:** redondear a dos decimales (aprox. 1 km) las coordenadas y todos los puntos de la geometría de ruta en las respuestas públicas; conservar la precisión completa solo en el servidor para validar y calcular rutas.
+6. **Cancelación del evento vinculado (`003` + `005`):** si `Evento.Cancelado = 1`, el trayecto vinculado desaparece de `GET /api/trayectos` (y responde `404` a no participantes en `GET /api/trayectos/{id}`), pero conserva las reservas existentes y su historial de chats para conductor y participantes, mostrando `EventoCancelado` (*«Evento cancelado»*). Quedan bloqueadas (`409`) nuevas solicitudes de plaza, aceptaciones y propuestas/aceptaciones de paradas nuevas; el viajero puede retirar o cancelar su reserva y el conductor decide rechazar pendientes o cancelar el trayecto completo.
 
 ## Plazo de respuesta por solicitud
 

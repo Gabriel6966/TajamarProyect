@@ -64,6 +64,11 @@ internal static class ParadasEndpoints
             return Results.Conflict(new { Mensaje = "La solicitud o el trayecto ya no están activos." });
         }
 
+        if (await TrayectosEndpoints.EventoCanceladoAsync(db, trayecto.EventoId, cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "El evento vinculado al trayecto ha sido cancelado." });
+        }
+
         if (!trayecto.AdmiteParadas)
         {
             return Results.Conflict(new { Mensaje = "Este trayecto no admite paradas." });
@@ -160,6 +165,7 @@ internal static class ParadasEndpoints
                     viaje.ConductorId,
                     viaje.Publicado,
                     viaje.Cancelado,
+                    viaje.EventoId,
                     viaje.Salida,
                     viaje.AdmiteParadas,
                     viaje.OrigenLatitud,
@@ -191,6 +197,11 @@ internal static class ParadasEndpoints
             snapshot.Salida <= DateTimeOffset.UtcNow)
         {
             return Results.Conflict(new { Mensaje = "La propuesta o el trayecto ya no están activos." });
+        }
+
+        if (await TrayectosEndpoints.EventoCanceladoAsync(db, snapshot.EventoId, cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "El evento vinculado al trayecto ha sido cancelado." });
         }
 
         if (snapshot.SolicitudEstado == EstadoSolicitud.Pendiente && registro is not null &&
@@ -254,6 +265,11 @@ internal static class ParadasEndpoints
             trayecto.Salida <= DateTimeOffset.UtcNow)
         {
             return Results.Conflict(new { Mensaje = "La propuesta o el trayecto ya no están activos." });
+        }
+
+        if (await TrayectosEndpoints.EventoCanceladoAsync(db, trayecto.EventoId, cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "El evento vinculado al trayecto ha sido cancelado." });
         }
 
         if (solicitudParada.Estado == EstadoSolicitud.Pendiente && registro is not null &&
@@ -399,6 +415,7 @@ internal static class ParadasEndpoints
         int ConductorId,
         bool Publicado,
         bool Cancelado,
+        int? EventoId,
         DateTimeOffset Salida,
         bool AdmiteParadas,
         decimal? OrigenLatitud,

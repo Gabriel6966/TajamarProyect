@@ -1624,6 +1624,49 @@ public sealed class HackatonesTests : IAsyncLifetime
         Assert.Empty(galeriaFinal!);
     }
 
+    [Fact]
+    public async Task EventoCanceladoMuestraHackatonComoCanceladoYBloqueaResultados()
+    {
+        var escenario = await SembrarEscenarioAsync();
+        var equipoId = await SembrarEquipoAsync(escenario.HackatonId, escenario.CapitanId, capacidad: 4);
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            db.MiembrosEquipo.Add(new MiembroEquipo
+            {
+                EquipoId = equipoId,
+                HackatonId = escenario.HackatonId,
+                UsuarioId = escenario.ParticipanteId,
+                Rol = RolMiembroEquipo.Miembro
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await MarcarEventoAsync(escenario.HackatonId, cancelado: true);
+
+        await using var aplicacion = CrearAplicacion();
+        using var organizador = await ClienteConSesionAsync(aplicacion, escenario.OrganizadorId);
+        using var participante = await ClienteConSesionAsync(aplicacion, escenario.ParticipanteId);
+
+        var resumen = Assert.Single(
+            (await participante.GetFromJsonAsync<ResumenHackaton[]>("/api/hackatones"))!);
+        Assert.Equal("Cancelado", resumen.Estado);
+        Assert.True(resumen.Cancelado);
+
+        var detalle = await participante.GetFromJsonAsync<DetalleHackaton>(
+            $"/api/hackatones/{escenario.HackatonId}");
+        Assert.Equal("Cancelado", detalle!.Estado);
+
+        var agenda = Assert.Single(
+            (await participante.GetFromJsonAsync<AgendaHackatonLeida[]>("/api/agenda/hackatones"))!);
+        Assert.Equal("Cancelado", agenda.HackatonEstado);
+        Assert.True(agenda.Cancelado);
+
+        using var publicar = await organizador.PostAsJsonAsync(
+            $"/api/hackatones/{escenario.HackatonId}/resultados",
+            new { Resultados = new[] { new { EquipoId = equipoId, Posicion = 1 } } });
+        Assert.Equal(HttpStatusCode.Conflict, publicar.StatusCode);
+    }
+
     private async Task<int> CrearUsuarioAsync(string nombre)
     {
         await using var db = baseTemporal.AbrirContexto();
@@ -1773,7 +1816,10 @@ public sealed class HackatonesTests : IAsyncLifetime
         int Id, string Nombre, string Estado, int CapacidadMaxima, int PlazasLibres, string[] Habilidades);
 
     private sealed record ResumenHackaton(
-        int Id, int EventoId, string Nombre, string Estado, int? PlazasLibres, int Equipos);
+        int Id, int EventoId, string Nombre, string Estado, int? PlazasLibres, int Equipos, bool Cancelado = false);
+
+    private sealed record AgendaHackatonLeida(
+        int EventoId, int? HackatonId, string? HackatonEstado, bool Cancelado);
 
     private sealed record EquipoPropioLeido(int EquipoId, string Nombre, bool EsCapitan, int? ConversacionId);
 

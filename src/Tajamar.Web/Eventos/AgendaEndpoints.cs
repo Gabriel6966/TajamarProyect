@@ -121,8 +121,9 @@ internal static class AgendaEndpoints
 
             var estadoHackaton = hackaton is null
                 ? null
-                : InscripcionesHackaton.CalcularEstadoEfectivo(
-                    hackaton.Estado, hackaton.FechaLimiteInscripcion, e.FechaHora, e.Finalizado, ahora, hoy).ToString();
+                : InscripcionesHackaton.CalcularEstadoVisible(
+                    hackaton.Estado, hackaton.FechaLimiteInscripcion, e.FechaHora, e.Finalizado, e.Cancelado,
+                    ahora, hoy);
 
             return new HackatonAgendaItem(
                 e.Id, e.Nombre, e.Direccion, e.FechaHora, e.Finalizado, e.Cancelado,

@@ -41,6 +41,11 @@ internal static class SolicitudesEndpoints
             return Results.Conflict(new { Mensaje = "El trayecto debe estar publicado y salir en el futuro." });
         }
 
+        if (await TrayectosEndpoints.EventoCanceladoAsync(db, trayecto.EventoId, cancellationToken))
+        {
+            return Results.Conflict(new { Mensaje = "El evento vinculado al trayecto ha sido cancelado y no admite nuevas plazas." });
+        }
+
         var solicitudes = db.Solicitudes.Where(s => s.TrayectoId == trayectoId);
         var yaSolicitada = await solicitudes.AnyAsync(s => s.ViajeroId == viajeroId &&
             (s.Estado == EstadoSolicitud.Pendiente || s.Estado == EstadoSolicitud.Aceptada), cancellationToken);
@@ -190,6 +195,11 @@ internal static class SolicitudesEndpoints
             if (!AdmiteReservas(trayecto))
             {
                 return Results.Conflict(new { Mensaje = "El trayecto debe estar publicado y salir en el futuro." });
+            }
+
+            if (await TrayectosEndpoints.EventoCanceladoAsync(db, trayecto.EventoId, cancellationToken))
+            {
+                return Results.Conflict(new { Mensaje = "El evento vinculado al trayecto ha sido cancelado y no admite nuevas plazas." });
             }
 
             if (!await Permisos.EstaActivoAsync(db, solicitud.ViajeroId, cancellationToken))

@@ -371,14 +371,15 @@ internal static class HackatonesEndpoints
             db, db.Equipos.Where(e => e.HackatonId == hackatonId), cancellationToken);
         var resultados = await ResultadosEndpoints.ProyectarAsync(db, hackatonId, cancellationToken);
         var galeria = await GaleriaEndpoints.ProyectarAsync(db, hackatonId, cancellationToken);
-        var estado = InscripcionesHackaton.CalcularEstadoEfectivo(
-            hackaton.Estado, hackaton.FechaLimiteInscripcion, ficha.FechaHora, ficha.Finalizado, ahora, hoy);
+        var estado = InscripcionesHackaton.CalcularEstadoVisible(
+            hackaton.Estado, hackaton.FechaLimiteInscripcion, ficha.FechaHora, ficha.Finalizado, ficha.Cancelado,
+            ahora, hoy);
 
         return new HackatonDetalle(
             hackaton.Id, hackaton.EventoId, hackaton.OrganizadorId, hackaton.Descripcion,
             hackaton.MinMiembrosEquipo, hackaton.MaxMiembrosEquipo, hackaton.AforoTotalParticipantes,
             hackaton.AforoTotalParticipantes is { } aforo ? aforo - ocupadas : null,
-            hackaton.FechaLimiteInscripcion, estado.ToString(), ficha, equipos, resultados,
+            hackaton.FechaLimiteInscripcion, estado, ficha, equipos, resultados,
             hackaton.Resultados, galeria);
     }
 
@@ -425,12 +426,14 @@ internal static class HackatonesEndpoints
         return Results.Ok(filas.Select(f =>
         {
             var ficha = fichas[f.EventoId];
-            var estado = InscripcionesHackaton.CalcularEstadoEfectivo(
-                f.Estado, f.FechaLimiteInscripcion, ficha.FechaHora, ficha.Finalizado, ahora, hoy);
+            var estado = InscripcionesHackaton.CalcularEstadoVisible(
+                f.Estado, f.FechaLimiteInscripcion, ficha.FechaHora, ficha.Finalizado, ficha.Cancelado,
+                ahora, hoy);
             return new HackatonResumen(
                 f.Id, f.EventoId, ficha.Nombre, ficha.Direccion, ficha.FechaHora, ficha.EsHackaton,
-                estado.ToString(), f.FechaLimiteInscripcion,
-                f.AforoTotalParticipantes is { } aforo ? aforo - f.Ocupadas : null, f.Equipos);
+                estado, f.FechaLimiteInscripcion,
+                f.AforoTotalParticipantes is { } aforo ? aforo - f.Ocupadas : null, f.Equipos,
+                ficha.Cancelado);
         }).ToArray());
     }
 
@@ -521,7 +524,8 @@ internal sealed record HackatonDetalle(
 // Fila del listado de hackatones: datos del evento vinculado, estado, plazas libres y equipos.
 internal sealed record HackatonResumen(
     int Id, int EventoId, string Nombre, string Direccion, DateTimeOffset FechaHora, bool EsHackaton,
-    string Estado, DateTimeOffset FechaLimiteInscripcion, int? PlazasLibres, int Equipos);
+    string Estado, DateTimeOffset FechaLimiteInscripcion, int? PlazasLibres, int Equipos,
+    bool Cancelado = false);
 
 // Equipo activo del usuario actual dentro del hackatón, si ejerce de capitán y su chat interno.
 internal sealed record EquipoPropio(
