@@ -51,4 +51,6 @@ public sealed class Solicitud
     public int TrayectoId { get; set; }
     public int ViajeroId { get; set; }
     public EstadoSolicitud Estado { get; set; }
+    // El plazo de 24 horas para responder se cuenta desde este instante.
+    public DateTimeOffset CreadaEn { get; set; }
 }

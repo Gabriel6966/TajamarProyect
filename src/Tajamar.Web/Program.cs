@@ -38,6 +38,7 @@ if (accesoReal || pilotoLocal)
     builder.Services.AddScoped<RegistroBloqueos>();
     builder.Services.AddSingleton<ConexionesAcceso>();
     builder.Services.AddScoped<ActualizacionesReservas>();
+    builder.Services.AddHostedService<CaducidadSolicitudesTrabajo>();
     builder.Services.AddScoped<ActualizacionesHackatones>();
     builder.Services.AddSignalR()
         .AddHubOptions<ReservasHub>(opciones => opciones.AddFilter<CuentaActivaHub>())

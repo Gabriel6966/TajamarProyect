@@ -10,6 +10,7 @@ internal sealed class SolicitudConfiguracion : IEntityTypeConfiguration<Solicitu
     {
         builder.ToTable("Solicitudes", tabla =>
             tabla.HasCheckConstraint("CK_Solicitudes_Estado", "[Estado] BETWEEN 0 AND 5"));
+        builder.Property(s => s.CreadaEn).HasDefaultValueSql("SYSDATETIMEOFFSET()");
         builder.HasOne<Trayecto>().WithMany().HasForeignKey(s => s.TrayectoId)
             .OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<UsuarioPrueba>().WithMany().HasForeignKey(s => s.ViajeroId)

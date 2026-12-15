@@ -13,15 +13,15 @@ Leer primero la especificación y el plan técnico. Cada tarea de código comien
 ## Estado de la implementación
 
 - [x] T003 **Identidad y permisos comunes.** Fusionada en `dev` en `85092ca`. La prueba de una operación administrativa real corresponde a T012. [PR #13](https://github.com/Gabriel6966/TajamarProyect/pull/13) · [Comprobaciones de T003](#comprobaciones-de-t003).
-- [ ] T005 **Acceso real.** Implementación local y comprobaciones automatizada y manual de AC-05 completadas. Pendiente de revisión y fusión. [Comprobaciones de T005](#comprobaciones-de-t005).
+- [x] T005 **Acceso real.** Implementación y comprobaciones automatizada y manual de AC-05 completadas. Fusionada en `dev` ([PR #15](https://github.com/Gabriel6966/TajamarProyect/pull/15)). [Comprobaciones de T005](#comprobaciones-de-t005).
 
-- [ ] T010 **Denuncias de mensajes.** Implementación y comprobaciones terminadas en la rama local, con migración aprobada por Adriana. Pendiente de revisión y fusión. [Comprobaciones de T010](#comprobaciones-de-t010).
+- [x] T010 **Denuncias de mensajes.** Implementación y comprobaciones terminadas, con migración aprobada por Adriana. Fusionada en `dev` ([PR #31](https://github.com/Gabriel6966/TajamarProyect/pull/31)). [Comprobaciones de T010](#comprobaciones-de-t010).
 
-- [ ] T011 **Bloqueo entre usuarios.** Reglas, avisos y persistencia comprobados en la rama local con el esquema aprobado por Adriana. Pendiente de revisión humana. [Comprobaciones de T011](#comprobaciones-de-t011).
+- [x] T011 **Bloqueo entre usuarios.** Reglas, avisos y persistencia comprobados con el esquema aprobado por Adriana. Fusionada en `dev` ([PR #34](https://github.com/Gabriel6966/TajamarProyect/pull/34)). [Comprobaciones de T011](#comprobaciones-de-t011).
 - [x] T012 **Administración de denuncias.** Fusionada en `dev` en `d5b34dc`. [PR #39](https://github.com/Gabriel6966/TajamarProyect/pull/39) · [Comprobaciones de T012](#comprobaciones-de-t012).
 
-- [ ] T013 **Panel de moderación.** Integrada en `dev` en `8f6f6ee`. Queda acordar el acceso desde la navegación móvil. [PR #40](https://github.com/Gabriel6966/TajamarProyect/pull/40) · [Comprobaciones de T013](#comprobaciones-de-t013).
-- [ ] T014 **Verificación del bloque 002.** Comprobación integrada de denuncias y regresiones superada sobre `220b789`. Propuesta de cierre del alcance técnico pendiente de revisión humana. [Evidencia de T014](verificacion-t014.md#verificación-integrada-tras-t013).
+- [x] T013 **Panel de moderación.** Integrada en `dev` en `8f6f6ee`. Mejora abierta, fuera del cierre de la tarea: acordar el acceso desde la navegación móvil. [PR #40](https://github.com/Gabriel6966/TajamarProyect/pull/40) · [Comprobaciones de T013](#comprobaciones-de-t013).
+- [x] T014 **Verificación del bloque 002.** Comprobación integrada de denuncias y regresiones superada sobre `220b789`. Cierre del alcance técnico revisado y fusionado en `dev` ([PR #42](https://github.com/Gabriel6966/TajamarProyect/pull/42)). [Evidencia de T014](verificacion-t014.md#verificación-integrada-tras-t013).
 
 ## Tareas y evidencias previstas
 

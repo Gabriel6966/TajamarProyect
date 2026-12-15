@@ -43,6 +43,21 @@ internal sealed class ActualizacionesReservas(
             await Task.WhenAll(envios);
         });
 
+    // Avisa al viajero de que su solicitud se ha cerrado por falta de respuesta.
+    internal Task PublicarCaducidadAsync(IReadOnlyList<AvisoCierre> avisos, IReadOnlyDictionary<int, int> trayectoPorSolicitud) =>
+        PublicarAsync(async () =>
+        {
+            var destinatarios = avisos.Select(aviso => aviso.DestinatarioId).ToArray();
+            var activos = await db.UsuariosPrueba
+                .Where(usuario => usuario.Activo && destinatarios.Contains(usuario.Id))
+                .Select(usuario => usuario.Id)
+                .ToHashSetAsync();
+
+            await Task.WhenAll(avisos.Where(aviso => activos.Contains(aviso.DestinatarioId)).Select(aviso =>
+                hub.Clients.User(Identificador(aviso.DestinatarioId)).SendAsync("SolicitudCerrada",
+                    new ConsultaCierre(aviso.Id, aviso.SolicitudId, trayectoPorSolicitud[aviso.SolicitudId], aviso.CreadoEn))));
+        });
+
     internal Task PublicarViajeroBloqueadoAceptadoAsync(int solicitudId, int trayectoId,
         IReadOnlyList<AvisoIncorporacionTrayecto> avisos) =>
         PublicarAsync(async () =>

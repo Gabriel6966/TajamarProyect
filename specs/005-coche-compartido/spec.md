@@ -48,6 +48,14 @@ P4 seleccionó estas opciones y el equipo las ratificó el 8 de diciembre de 202
 4. **Acoplamiento con `Evento` y cambio/cancelación de eventos (`003`) — Opción B:** incluir desde el inicio `EventoId` como `int?` en `Trayecto`, sin esperar a que exista la entidad `Evento`. Añadir la clave foránea y los avisos automáticos ante cambios o cancelaciones en una migración posterior, cuando `Evento` (`T-05`) esté fusionado en `dev`. El equipo ratificó esta opción el 8 de diciembre de 2026.
 5. **Precisión geográfica pública:** redondear a dos decimales (aprox. 1 km) las coordenadas y todos los puntos de la geometría de ruta en las respuestas públicas; conservar la precisión completa solo en el servidor para validar y calcular rutas.
 
-## Pendiente aparte: plazo de respuesta por solicitud
+## Plazo de respuesta por solicitud
 
-El plazo de 24 horas debe asociarse a cada solicitud pendiente. **Aceptar** o **Rechazar** desde esa solicitud cuenta como respuesta y detiene únicamente su plazo; los mensajes del grupo y las decisiones sobre otras solicitudes no lo afectan. Este flujo no forma parte de T004/T005 ni del PR actual. Antes de implementarlo, el equipo debe ratificar cuándo comienza el plazo y qué estado y aviso corresponden si vence sin respuesta.
+El plazo de 24 horas está asociado a cada solicitud pendiente. **Aceptar** o **Rechazar** desde esa solicitud cuenta como respuesta y detiene únicamente su plazo; los mensajes del grupo y las decisiones sobre otras solicitudes no lo afectan.
+
+Decisiones acordadas con Adriana el 15 de diciembre de 2026:
+
+- El plazo empieza al enviar la solicitud (`Solicitud.CreadaEn`) y vence 24 horas después.
+- Si vence sin respuesta, la solicitud pasa a `Cerrada`, su chat privado queda en solo lectura y el viajero recibe un aviso de cierre (mismo aviso que al cerrarse por una aceptación).
+- Un proceso en segundo plano (`CaducidadSolicitudesTrabajo`) revisa las solicitudes cada minuto.
+- Aceptar o rechazar una solicitud vencida devuelve 409, aunque el proceso aún no la haya cerrado.
+- Las solicitudes pendientes anteriores a la migración empiezan a contar desde el momento de aplicarla.
