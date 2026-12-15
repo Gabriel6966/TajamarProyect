@@ -42,7 +42,7 @@
           
           <span data-design-text-token="label-lg">Chat</span>
         </a>
-        <a id="nav-admin-link" href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+        <a id="nav-admin-link" data-solo-admin hidden href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
           
           <span data-design-text-token="label-lg">Admin</span>
         </a>
@@ -112,7 +112,7 @@
     <p class="tajabot-nota">TajaBot es una IA (Groq) y puede equivocarse. No recuerda las preguntas anteriores. No escribas datos personales.</p>
   </section>
 
-  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-flow-col auto-cols-fr gap-1">
     <a href="/index.html" aria-current="page" class="flex flex-col items-center justify-center py-1 text-light-primary">
       
       <span class="font-label text-label-sm">Inicio</span>
@@ -133,10 +133,14 @@
       
       <span class="font-label text-label-sm">Agenda</span>
     </a>
+    <a href="/admin.html" data-solo-admin hidden class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      <span class="font-label text-label-sm">Admin</span>
+    </a>
   </nav>
 
 
   <script type="module" src="/js/portada.js"></script>
   <script type="module" src="/js/asistente.js"></script>
   <script type="module" src="/js/pwa.js"></script>
+  <script type="module" src="/js/nav.js"></script>
 </body></html>

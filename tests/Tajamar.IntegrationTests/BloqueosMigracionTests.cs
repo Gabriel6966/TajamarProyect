@@ -36,9 +36,10 @@ public sealed class BloqueosMigracionTests
             id => id.EndsWith("_AnadirAvisosIncorporacionTrayecto", StringComparison.Ordinal));
         var viajeroId = await db.UsuariosPrueba.Where(u => u.Nombre == "Viajero previo").Select(u => u.Id).SingleAsync();
         var trayectoId = await db.Trayectos.Select(t => t.Id).SingleAsync();
-        var previa = new Solicitud { TrayectoId = trayectoId, ViajeroId = viajeroId, Estado = EstadoSolicitud.Pendiente };
-        db.Solicitudes.Add(previa);
-        await db.SaveChangesAsync();
+        // En este esquema antiguo la tabla aún no tiene todas las columnas del modelo actual: se inserta con SQL.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO [Solicitudes] ([TrayectoId], [ViajeroId], [Estado]) VALUES ({trayectoId}, {viajeroId}, {(byte)EstadoSolicitud.Pendiente})");
+        var previaId = await db.Database.SqlQuery<int>($"SELECT [Id] AS [Value] FROM [Solicitudes]").SingleAsync();
 
         await db.Database.MigrateAsync();
         Assert.Contains(avisoPendiente, await db.Database.GetAppliedMigrationsAsync());
@@ -86,7 +87,7 @@ public sealed class BloqueosMigracionTests
 
         FormattableString aviso = $"""
             INSERT INTO [AvisosIncorporacionTrayecto] ([SolicitudId], [DestinatarioId], [CreadoEn])
-            VALUES ({previa.Id}, {autora.Id}, SYSDATETIMEOFFSET())
+            VALUES ({previaId}, {autora.Id}, SYSDATETIMEOFFSET())
             """;
         await db.Database.ExecuteSqlInterpolatedAsync(aviso);
         var avisoDuplicado = await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlInterpolatedAsync(aviso));

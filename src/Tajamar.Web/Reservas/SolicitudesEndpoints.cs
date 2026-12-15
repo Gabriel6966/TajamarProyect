@@ -66,7 +66,8 @@ internal static class SolicitudesEndpoints
         {
             TrayectoId = trayectoId,
             ViajeroId = viajeroId,
-            Estado = EstadoSolicitud.Pendiente
+            Estado = EstadoSolicitud.Pendiente,
+            CreadaEn = DateTimeOffset.UtcNow
         };
         var privado = new Conversacion { Solicitud = solicitud };
         privado.Miembros.Add(new MiembroConversacion { UsuarioId = viajeroId });
@@ -170,6 +171,15 @@ internal static class SolicitudesEndpoints
                 ? await grupos.Select(c => (int?)c.Id).SingleOrDefaultAsync(cancellationToken)
                 : null;
             return Results.Conflict(new Resolucion(solicitudId, solicitud.Estado.ToString(), grupoId));
+        }
+
+        if (decision is EstadoSolicitud.Aceptada or EstadoSolicitud.Rechazada &&
+            CaducidadSolicitudes.HaCaducado(solicitud, DateTimeOffset.UtcNow))
+        {
+            return Results.Conflict(new
+            {
+                Mensaje = "La solicitud ha caducado: pasaron 24 horas sin respuesta."
+            });
         }
 
         Conversacion? grupo = null;
