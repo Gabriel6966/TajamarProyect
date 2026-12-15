@@ -1,8 +1,8 @@
 # Acuerdo: frontend
 
-## Decisión de Gabriel para revisión del equipo
+## Decisión vigente
 
-Gabriel elige Angular como framework del frontend. David (P3) debe revisar la decisión con el equipo y acordar la versión, las dependencias, la integración con la aplicación, la estructura, la herramienta de calendario y la planificación de la migración. [Reparto de trabajo](<../plan-completo-15-diciembre (2).pdf>).
+Gabriel confirmó HTML, CSS y JavaScript nativos para el frontend. David (P3) coordina la estructura compartida y la integración de las pantallas. [Reparto de trabajo](<../plan-completo-15-diciembre (2).pdf>).
 
 ## Requisitos compartidos
 
@@ -13,10 +13,12 @@ Gabriel elige Angular como framework del frontend. David (P3) debe revisar la de
 
 [Alcance del producto](../../README.md) · [Guía de estilo](../marca/guia-de-estilo.md).
 
-## Referencia del piloto estático
+## Páginas y sesión
 
-La propuesta previa de HTML, CSS y JavaScript incluía estas pautas para el piloto estático.
+- ASP.NET Core sirve las páginas públicas de `wwwroot`. Las pantallas nativas usan módulos ES en `js/` y hojas de estilos en `css/`. `/admin.html` es una ruta protegida que sirve la vista privada de Moderación. [Arranque de la aplicación](../../src/Tajamar.Web/Program.cs) · [Ruta del panel](../../src/Tajamar.Web/Moderacion/PanelModeracionEndpoints.cs).
+- El acceso real usa la cookie de sesión de la aplicación y peticiones del mismo origen. El cliente solicita CSRF al servidor para iniciar o cerrar sesión y para resolver denuncias. El token de desarrollo en `sessionStorage` pertenece al piloto local, limitado a `Development` y loopback. [Acceso real](../../specs/002-acceso-usuarios/plan.md#integración-t005) · [Cliente del piloto](../../src/Tajamar.Web/wwwroot/js/api.js).
+- Los enlaces Admin de escritorio y móviles se muestran si el servidor devuelve `esAdministrador: true` para la sesión. La vista y la API comprueban en el servidor que la cuenta sea administradora activa. El cambio de navegación llegó a `dev` mediante los PR #48 y #47. [Menú](../../src/Tajamar.Web/wwwroot/js/nav.js) · [PR #48](https://github.com/Gabriel6966/TajamarProyect/pull/48) · [PR #47](https://github.com/Gabriel6966/TajamarProyect/pull/47).
 
-- Páginas en `src/Tajamar.Web/wwwroot/`, un HTML por pantalla, módulos ES en `js/`, llamadas en `js/api.js` y estilos comunes en `css/estilos.css`.
-- Uso de `textContent` para el texto de usuarios y propuesta de guardar el token en `sessionStorage`.
-- Propuesta de arranque con `UseDefaultFiles` y `UseStaticFiles` en `Program.cs`, previa coordinación con Gabriel, y de FullCalendar para el calendario.
+## Antecedentes
+
+Angular fue una propuesta anterior a la decisión vigente. En el diseño del piloto estático se propusieron FullCalendar y el uso de `textContent` para mostrar el contenido aportado por usuarios.
