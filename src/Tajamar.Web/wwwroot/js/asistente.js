@@ -7,6 +7,7 @@ const mensajes = document.getElementById("asistente-mensajes");
 const botones = document.querySelectorAll(".tajabot-sugerencias button, #asistente-enviar");
 const sugerencias = document.querySelectorAll(".tajabot-sugerencias button");
 let ocupado = false;
+let borradores = 0;
 const panel = document.getElementById("tajabot-panel");
 const abrir = document.getElementById("tajabot-abrir");
 
@@ -32,6 +33,111 @@ function burbuja(texto, quien) {
   return elemento;
 }
 
+// Fecha y hora de Madrid a ISO con su desfase, igual que el formulario de eventos.
+function aIsoMadrid(fecha, hora) {
+  const desfase = instante => {
+    const partes = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Madrid", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    }).formatToParts(new Date(instante)).map(parte => [parte.type, parte.value]));
+    return Date.UTC(+partes.year, +partes.month - 1, +partes.day, +partes.hour, +partes.minute, +partes.second) - instante;
+  };
+  const comoUtc = Date.parse(`${fecha}T${hora}:00Z`);
+  const minutos = desfase(comoUtc - desfase(comoUtc)) / 60000;
+  const dos = n => String(Math.floor(Math.abs(n))).padStart(2, "0");
+  return `${fecha}T${hora}:00${minutos < 0 ? "-" : "+"}${dos(minutos / 60)}:${dos(minutos % 60)}`;
+}
+
+function crear(etiqueta, atributos = {}, texto = "") {
+  const elemento = document.createElement(etiqueta);
+  Object.entries(atributos).forEach(([clave, valor]) => elemento.setAttribute(clave, valor));
+  elemento.textContent = texto;
+  return elemento;
+}
+
+// Borrador de evento que propone TajaBot: se revisa y se publica aquí, con la sesión de la persona.
+// Hasta pulsar "Publicar evento" no se guarda nada.
+function tarjetaBorrador(borrador) {
+  const numero = ++borradores;
+  const tarjeta = crear("form", { class: "tajabot-borrador", "aria-labelledby": `borrador-${numero}-titulo` });
+  const titulo = crear("h3", { id: `borrador-${numero}-titulo`, tabindex: "-1" }, "Borrador de evento");
+  const ayuda = crear("p", {}, "Revisa los datos. No se publica hasta que pulses «Publicar evento».");
+
+  const entradas = {};
+  const campos = [
+    ["nombre", "Nombre", "text", borrador.nombre, { maxlength: "200" }],
+    ["direccion", "Dirección", "text", borrador.direccion, { maxlength: "300" }],
+    ["fecha", "Fecha", "date", borrador.fecha, {}],
+    ["hora", "Hora (Madrid)", "time", borrador.hora, {}],
+    ["web", "Web (http o https)", "url", borrador.web, { maxlength: "500", inputmode: "url" }]
+  ];
+  tarjeta.append(titulo, ayuda);
+  for (const [clave, etiqueta, tipo, valor, extra] of campos) {
+    const id = `borrador-${numero}-${clave}`;
+    const entrada = crear("input", { id, type: tipo, required: "", autocomplete: "off", ...extra });
+    entrada.value = valor;
+    entradas[clave] = entrada;
+    tarjeta.append(crear("label", { for: id }, etiqueta), entrada);
+  }
+
+  const error = crear("p", { class: "tajabot-borrador-error", role: "alert" });
+  const estado = crear("p", { class: "tajabot-borrador-estado", role: "status" });
+  const publicar = crear("button", { type: "submit", class: "tajabot-borrador-publicar" }, "Publicar evento");
+  const descartar = crear("button", { type: "button", class: "tajabot-borrador-descartar" }, "Descartar");
+  const acciones = crear("div", { class: "tajabot-borrador-acciones" });
+  acciones.append(publicar, descartar);
+  tarjeta.append(error, estado, acciones);
+
+  descartar.addEventListener("click", () => {
+    tarjeta.remove();
+    burbuja("Borrador descartado. No se ha publicado nada.", "bot");
+    pregunta.focus();
+  });
+
+  tarjeta.addEventListener("submit", async envio => {
+    envio.preventDefault();
+    publicar.disabled = true;
+    descartar.disabled = true;
+    tarjeta.setAttribute("aria-busy", "true");
+    error.textContent = "";
+    estado.textContent = "Publicando…";
+    try {
+      const guardado = await peticion("/api/eventos", {
+        method: "POST",
+        body: {
+          nombre: entradas.nombre.value.trim(),
+          direccion: entradas.direccion.value.trim(),
+          fechaHora: aIsoMadrid(entradas.fecha.value, entradas.hora.value),
+          web: entradas.web.value.trim(),
+          esHackaton: false,
+          latitud: null,
+          longitud: null
+        }
+      });
+      const final = crear("h3", { tabindex: "-1" }, "Evento publicado");
+      const enlace = crear("a", { href: `/evento.html?id=${encodeURIComponent(guardado.evento.id)}` },
+        `Ver el evento «${guardado.evento.nombre}»`);
+      tarjeta.replaceChildren(final, enlace);
+      if (guardado.posibleDuplicado) {
+        tarjeta.append(crear("p", {}, "Ya había un evento con la misma web ese día. Comprueba que no esté repetido."));
+      }
+      tarjeta.removeAttribute("aria-busy");
+      final.focus();
+    } catch (fallo) {
+      tarjeta.removeAttribute("aria-busy");
+      estado.textContent = "";
+      error.textContent = fallo.message;
+      publicar.disabled = false;
+      descartar.disabled = false;
+      publicar.focus();
+    }
+  });
+
+  mensajes.append(tarjeta);
+  mensajes.scrollTop = mensajes.scrollHeight;
+  titulo.focus();
+}
+
 async function preguntar(texto) {
   if (ocupado || !texto) return;
 
@@ -46,6 +152,12 @@ async function preguntar(texto) {
   try {
     const datos = await peticion("/api/asistente", { method: "POST", body: { texto } });
     respuesta.textContent = datos.respuesta;
+    if (datos.datosOcultados) {
+      burbuja("Antes de enviar tu mensaje he ocultado datos personales (correo, teléfono, documento o IBAN).", "nota-aviso");
+    }
+    if (datos.borrador) {
+      tarjetaBorrador(datos.borrador);
+    }
   } catch (error) {
     respuesta.classList.add("tajabot-error");
     respuesta.textContent = error.message;

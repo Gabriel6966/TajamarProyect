@@ -234,7 +234,7 @@ internal static class EventosEndpoints
             e.CreadorId == usuarioId));
     }
 
-    private static bool EsWebValida(string web) =>
+    internal static bool EsWebValida(string web) =>
         web.Length <= 500 && Uri.TryCreate(web, UriKind.Absolute, out var uri) &&
         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 

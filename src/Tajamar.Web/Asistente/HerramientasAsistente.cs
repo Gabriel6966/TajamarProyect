@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,9 @@ namespace Tajamar.Web.Asistente;
 internal static class HerramientasAsistente
 {
     private const int Maximo = 20;
+
+    // Sin escapar acentos ni símbolos: ocupa menos y los datos personales se detectan tal como se escriben.
+    private static readonly JsonSerializerOptions OpcionesJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     internal static JsonArray Definiciones() => (JsonArray)JsonNode.Parse("""
         [
@@ -36,20 +40,99 @@ internal static class HerramientasAsistente
               "description": "Hackatones: fecha, lugar, estado, plazo de inscripción, tamaño y número de equipos.",
               "parameters": { "type": "object", "properties": {} }
             }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "buscar_normas",
+              "description": "Busca en la documentación de TajaCar cómo funciona la aplicación y sus normas: eventos, agenda, avisos, Telegram, hackatones y equipos, coche compartido, cuenta, denuncias, bloqueos, privacidad, accesibilidad y qué puede hacer TajaBot. Úsala para preguntas de cómo funciona algo o qué reglas hay.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "consulta": { "type": "string", "description": "Palabras clave en español, por ejemplo: capitán abandona equipo, plazo solicitud coche, avisos Telegram." }
+                },
+                "required": ["consulta"]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "preparar_evento",
+              "description": "Prepara el borrador de un evento nuevo. NO lo publica: la persona lo revisa en pantalla y lo publica ella con un botón. Úsala solo si pide crear un evento y ya tienes nombre, dirección, fecha, hora y web. Si falta algún dato, pídeselo antes.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "nombre": { "type": "string" },
+                  "direccion": { "type": "string" },
+                  "fecha": { "type": "string", "description": "AAAA-MM-DD, fecha futura." },
+                  "hora": { "type": "string", "description": "HH:mm, hora de Madrid." },
+                  "web": { "type": "string", "description": "Dirección web que empiece por http o https." }
+                },
+                "required": ["nombre", "direccion", "fecha", "hora", "web"]
+              }
+            }
           }
         ]
         """)!;
 
     internal static async Task<string> EjecutarAsync(
-        string? nombre, string? argumentos, int usuarioId, TajamarDbContext db, CancellationToken cancellationToken)
+        string? nombre, string? argumentos, int usuarioId, TajamarDbContext db, BorradorPendiente borrador,
+        CancellationToken cancellationToken)
     {
         object resultado = nombre switch
         {
             "buscar_eventos" => await BuscarEventosAsync(argumentos, usuarioId, db, cancellationToken),
             "consultar_hackatones" => await ConsultarHackatonesAsync(usuarioId, db, cancellationToken),
+            "buscar_normas" => BuscarNormas(argumentos),
+            "preparar_evento" => PrepararEvento(argumentos, borrador),
             _ => new { error = "Herramienta desconocida." }
         };
-        return JsonSerializer.Serialize(resultado);
+        // Lo último antes de salir hacia la IA: se ocultan correos, teléfonos, documentos e IBAN.
+        return FiltroPrivacidad.Enmascarar(JsonSerializer.Serialize(resultado, OpcionesJson));
+    }
+
+    private static object BuscarNormas(string? argumentos)
+    {
+        string? consulta = null;
+        try
+        {
+            consulta = (JsonNode.Parse(string.IsNullOrWhiteSpace(argumentos) ? "{}" : argumentos) as JsonObject)?["consulta"]
+                is JsonValue valor && valor.TryGetValue<string>(out var texto) ? texto : null;
+        }
+        catch (JsonException)
+        {
+            // Sin consulta válida no hay fragmentos.
+        }
+
+        var fragmentos = BaseConocimiento.Buscar(consulta);
+        if (fragmentos.Count == 0)
+        {
+            return new { fragmentos = Array.Empty<object>(), aviso = "No hay nada sobre eso en la documentación. Di que no lo sabes." };
+        }
+
+        return new
+        {
+            fragmentos = fragmentos
+                .Select(f => new { documento = f.Documento, apartado = f.Apartado, texto = f.Texto })
+                .ToArray()
+        };
+    }
+
+    private static object PrepararEvento(string? argumentos, BorradorPendiente borrador)
+    {
+        var (preparado, error) = PreparadorEventos.Preparar(argumentos, DateTimeOffset.UtcNow);
+        if (preparado is null)
+        {
+            return new { error };
+        }
+
+        borrador.Evento = preparado;
+        return new
+        {
+            estado = "borrador_preparado",
+            aviso = "El borrador ya está en pantalla. La persona debe revisarlo y pulsar Publicar. Todavía NO está publicado: no digas que lo está."
+        };
     }
 
     internal static string FechaEnMadrid(DateTimeOffset instante) =>

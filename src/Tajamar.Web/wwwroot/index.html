@@ -92,24 +92,25 @@
       <span class="tajabot-avatar" aria-hidden="true">TB</span>
       <div>
         <h2 id="titulo-asistente">TajaBot</h2>
-        <p>Eventos y hackatones</p>
+        <p>Eventos, hackatones y normas</p>
       </div>
       <button id="tajabot-minimizar" type="button" class="tajabot-minimizar" aria-label="Minimizar TajaBot" title="Minimizar">&minus;</button>
     </header>
     <div id="asistente-mensajes" class="tajabot-mensajes" role="log" aria-live="polite" aria-label="Conversación con TajaBot" tabindex="0">
-      <p class="tajabot-burbuja tajabot-bot">¡Hola! Soy TajaBot. Pregúntame por los eventos y hackatones.</p>
+      <p class="tajabot-burbuja tajabot-bot">¡Hola! Soy TajaBot. Pregúntame por los eventos, los hackatones o cómo funciona la aplicación. También puedo preparar el borrador de un evento.</p>
     </div>
     <div class="tajabot-sugerencias" aria-label="Preguntas de ejemplo">
       <button type="button">¿Qué eventos hay próximamente?</button>
       <button type="button">¿Qué hackatones hay abiertos?</button>
       <button type="button">¿A qué eventos estoy apuntado?</button>
+      <button type="button">¿Qué pasa si el capitán abandona el equipo?</button>
     </div>
     <form id="asistente" class="tajabot-entrada">
       <label for="asistente-pregunta" class="tajabot-solo-lector">Tu pregunta para TajaBot</label>
-      <input id="asistente-pregunta" type="text" maxlength="500" required autocomplete="off" placeholder="Escribe tu pregunta…">
+      <input id="asistente-pregunta" type="text" maxlength="500" required autocomplete="off" aria-describedby="tajabot-nota" placeholder="Escribe tu pregunta…">
       <button id="asistente-enviar" type="submit">Enviar</button>
     </form>
-    <p class="tajabot-nota">TajaBot es una IA (Groq) y puede equivocarse. No recuerda las preguntas anteriores. No escribas datos personales.</p>
+    <p id="tajabot-nota" class="tajabot-nota">TajaBot es una IA (Groq) y puede equivocarse. No recuerda las preguntas anteriores. No escribas datos personales: los correos, teléfonos, DNI e IBAN se ocultan antes de enviarse a la IA.</p>
   </section>
 
   <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-flow-col auto-cols-fr gap-1">
