@@ -82,9 +82,14 @@ function elegirEvento() {
   ayudaEvento.textContent = "";
 
   const evento = eventos.get(Number(selectEvento.value));
-  if (!evento) return;
+  if (!evento) {
+    inicializarFechaPorDefecto();
+    return;
+  }
 
   const vuelta = document.getElementById("pub-sentido").value === "1";
+  // Se propone salir una hora antes del evento, o volver dos horas después de que empiece.
+  ponerSalida(new Date(new Date(evento.fechaHora).getTime() + (vuelta ? 2 : -1) * 60 * 60 * 1000));
   const [latitud, longitud] = vuelta ? campos.slice(0, 2) : campos.slice(2);
   const punto = vuelta ? "origen" : "destino";
   latitud.value = evento.latitud ?? "";
@@ -103,14 +108,15 @@ function sesionActual() {
   return sesionReal ?? obtenerSesion();
 }
 
+function ponerSalida(fecha) {
+  const local = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000);
+  document.getElementById("pub-salida").value = local.toISOString().slice(0, 16);
+}
+
 function inicializarFechaPorDefecto() {
-  const inputSalida = document.getElementById("pub-salida");
   const manana = new Date(Date.now() + 24 * 60 * 60 * 1000);
   manana.setMinutes(0, 0, 0);
-  const localIso = new Date(manana.getTime() - manana.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-  inputSalida.value = localIso;
+  ponerSalida(manana);
 }
 
 function inicializarMapa() {
