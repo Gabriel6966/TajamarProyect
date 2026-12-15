@@ -35,10 +35,11 @@ Funciones comunes
 - Recordatorios mediante exportación .ics, enlaces a Google Calendar y Outlook, y un bot de Telegram.
 - Notificaciones push para recordatorios, mensajes de chat y cambios de ruta.
 - Asistente de eventos y hackatones mediante la API de Claude, con información de la base de datos.
-- Moderación mediante denuncias y bloqueo de usuarios. El rol ADMINISTRADOR puede gestionar usuarios, eventos y denuncias desde su panel.
+- Moderación mediante denuncias de mensajes y bloqueo entre usuarios. El administrador activo puede consultar y resolver denuncias de mensajes desde el panel. Las acciones administrativas sobre usuarios y eventos están pendientes de acuerdo. [Alcance de moderación y administración](specs/002-acceso-usuarios/spec.md#alcance-y-estado-de-los-acuerdos).
 Tecnología
 Área	Tecnología definida
 Aplicación y base de datos	ASP.NET Core y SQL Server
+Interfaz web	HTML, CSS y JavaScript nativos
 Mapa	Leaflet y OpenStreetMap
 Cálculo y actualización de rutas	OpenRouteService
 Chat y avisos en tiempo real	SignalR
