@@ -76,6 +76,11 @@ No se ha podido comprobar con un lector de pantalla ni con personas con discapac
 | Si se usa un lector de pantalla, la caja de texto tiene etiqueta aunque no se vea | La entrada es siempre identificable | Lector de pantalla |
 | Responde en texto plano, breve y en español | No hay tablas ni listas complejas que leer | Dislexia, discapacidad cognitiva, lector de pantalla |
 | Alternativa a buscar en el calendario: se pregunta en lenguaje natural | Algunas personas encuentran más fácil preguntar que navegar | Discapacidad cognitiva, baja visión, movilidad reducida |
+| El borrador de un evento es un formulario con etiquetas visibles, foco en su título y errores anunciados | Se puede revisar y corregir con teclado o lector de pantalla antes de publicar | Teclado, lector de pantalla, discapacidad cognitiva |
+| Nada se publica sin pulsar un botón, y se puede descartar | Control sobre lo que se hace en nombre de la persona | Discapacidad cognitiva, baja visión, quien comete errores al teclear |
+| Campos y botones del borrador de al menos 44 px | Objetivos fáciles de pulsar | Movilidad reducida, temblor, pantallas táctiles |
+| Aviso en el chat cuando se ocultan datos personales | La persona sabe qué se ha enviado a la IA | Toda persona usuaria; especialmente discapacidad cognitiva |
+| Preguntar cómo funciona algo (normas) en vez de buscar en varias pantallas | Menos navegación para encontrar una regla | Discapacidad cognitiva, baja visión, movilidad reducida |
 
 ### 2.7 Coche compartido
 

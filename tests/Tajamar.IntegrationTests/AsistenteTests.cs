@@ -69,6 +69,86 @@ public sealed class AsistenteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task BuscaLasNormasEnLaDocumentacionYSeLasDaAlModelo()
+    {
+        var groq = new GroqSimulado(
+            """{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"buscar_normas","arguments":"{\"consulta\":\"capitan abandona equipo\"}"}}]}}]}""",
+            """{"choices":[{"message":{"role":"assistant","content":"El cargo pasa al miembro más antiguo."}}]}""");
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, "clave-de-prueba", groq);
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+
+        using var respuesta = await cliente.PostAsJsonAsync("/api/asistente", new { Texto = "¿Qué pasa si el capitán se va?" });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal(2, groq.Cuerpos.Count);
+        Assert.Contains("buscar_normas", groq.Cuerpos[0]);
+        Assert.Contains("Abandonar un equipo", groq.Cuerpos[1]);
+    }
+
+    [Fact]
+    public async Task OcultaLosDatosPersonalesDeLaPreguntaAntesDeEnviarlosALaIA()
+    {
+        var groq = new GroqSimulado(
+            """{"choices":[{"message":{"role":"assistant","content":"Hay una charla de agentes."}}]}""");
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, "clave-de-prueba", groq);
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+
+        using var respuesta = await cliente.PostAsJsonAsync(
+            "/api/asistente", new { Texto = "Soy ana@ejemplo.com, mi móvil es 612 345 678. ¿Qué charlas hay?" });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var datos = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(datos.GetProperty("datosOcultados").GetBoolean());
+        var enviado = Assert.Single(groq.Cuerpos);
+        Assert.DoesNotContain("ana@ejemplo.com", enviado);
+        Assert.DoesNotContain("612 345 678", enviado);
+        Assert.Contains("[correo]", enviado);
+    }
+
+    [Fact]
+    public async Task PreparaElBorradorDeUnEventoPeroNoLoPublica()
+    {
+        var groq = new GroqSimulado(
+            """{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"preparar_evento","arguments":"{\"nombre\":\"Taller de Docker\",\"direccion\":\"Aula 3\",\"fecha\":\"2099-03-10\",\"hora\":\"18:00\",\"web\":\"https://ejemplo.test/docker\"}"}}]}}]}""",
+            """{"choices":[{"message":{"role":"assistant","content":"Te he preparado el borrador."}}]}""");
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, "clave-de-prueba", groq);
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+
+        using var respuesta = await cliente.PostAsJsonAsync("/api/asistente", new { Texto = "Crea el evento Taller de Docker" });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var datos = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        var borrador = datos.GetProperty("borrador");
+        Assert.Equal("Taller de Docker", borrador.GetProperty("nombre").GetString());
+        Assert.Equal("2099-03-10", borrador.GetProperty("fecha").GetString());
+        Assert.Equal("18:00", borrador.GetProperty("hora").GetString());
+        Assert.Contains("borrador_preparado", groq.Cuerpos[1]);
+
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Equal(1, await db.Eventos.CountAsync());
+    }
+
+    [Fact]
+    public async Task NoPreparaElBorradorSiLosDatosNoSonValidos()
+    {
+        var groq = new GroqSimulado(
+            """{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[{"id":"c1","type":"function","function":{"name":"preparar_evento","arguments":"{\"nombre\":\"Taller\",\"direccion\":\"Aula 3\",\"fecha\":\"2099-03-10\",\"hora\":\"18:00\",\"web\":\"ftp://ejemplo.test\"}"}}]}}]}""",
+            """{"choices":[{"message":{"role":"assistant","content":"La web debe empezar por http o https."}}]}""");
+        await using var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion, "clave-de-prueba", groq);
+        using var cliente = await ClienteConSesionAsync(aplicacion);
+
+        using var respuesta = await cliente.PostAsJsonAsync("/api/asistente", new { Texto = "Crea un evento" });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var datos = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(!datos.TryGetProperty("borrador", out var borrador) || borrador.ValueKind == JsonValueKind.Null);
+        Assert.Contains("La web debe empezar por http o https.", groq.Cuerpos[1]);
+
+        await using var db = baseTemporal.AbrirContexto();
+        Assert.Equal(1, await db.Eventos.CountAsync());
+    }
+
+    [Fact]
     public async Task SinClaveAvisaYNoLlamaAGroq()
     {
         var groq = new GroqSimulado();

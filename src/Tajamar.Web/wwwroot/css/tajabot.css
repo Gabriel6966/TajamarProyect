@@ -16,6 +16,23 @@
 .tajabot-bot { align-self: flex-start; background: #FFFFFF; color: #191D17;
   border: 1px solid var(--warm-border); border-bottom-left-radius: 4px; }
 .tajabot-usuario { align-self: flex-end; background: var(--navy-ink); color: #FFFFFF; border-bottom-right-radius: 4px; }
+.tajabot-nota-aviso { align-self: flex-start; max-width: 85%; background: transparent; padding: 0 4px; font-size: 13px;
+  color: #43483F; }
+.tajabot-borrador { align-self: stretch; display: grid; gap: 6px; padding: 12px 14px; background: #FFFFFF;
+  border: 1px solid var(--warm-border); border-radius: 12px; color: #191D17; }
+.tajabot-borrador h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.tajabot-borrador p { margin: 0; font-size: 14px; line-height: 1.4; }
+.tajabot-borrador label { margin-top: 4px; font-size: 14px; font-weight: 600; }
+.tajabot-borrador input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #6F776D; border-radius: 8px;
+  font-size: 15px; background: #FFFFFF; color: #191D17; }
+.tajabot-borrador a { color: var(--light-primary); text-decoration: underline; }
+.tajabot-borrador-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tajabot-borrador-acciones button { min-height: 44px; padding: 8px 18px; border-radius: 999px; font-weight: 600; cursor: pointer; }
+.tajabot-borrador-publicar { border: 0; background: var(--light-primary); color: #FFFFFF; }
+.tajabot-borrador-descartar { border: 1px solid var(--light-primary); background: #FFFFFF; color: var(--light-primary); }
+.tajabot-borrador-error:not(:empty) { padding: 8px 10px; border: 1px solid var(--light-error); border-radius: 8px;
+  background: var(--light-error-container); color: var(--light-on-error-container); }
+.tajabot-borrador :focus-visible { outline: 3px solid var(--navy-ink); outline-offset: 2px; }
 .tajabot-error { border-color: var(--light-error); color: var(--light-on-error-container);
   background: var(--light-error-container); }
 .tajabot-sugerencias { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0; }
