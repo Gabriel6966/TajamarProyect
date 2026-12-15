@@ -27,7 +27,7 @@ Si un trayecto se llena, desaparece de las búsquedas y sigue visible para el co
 
 Al llenarse el trayecto se cierran también los chats privados de las solicitudes que quedan cerradas. El conductor y cada viajero pueden consultar el historial de su conversación en modo de solo lectura. El grupo del viaje sigue activo. Si vuelve a haber plaza, las solicitudes cerradas conservan su estado. Quien vuelva a solicitarla tendrá una nueva solicitud pendiente y un chat privado independiente.
 
-Si un evento cambia de hora o se cancela, se avisa en la aplicación a los asistentes y a los conductores con trayectos vinculados. La respuesta del conductor y el plazo aplicable quedan pendientes de definición.
+Si un evento cambia de hora o se cancela, se avisa en la aplicación a los asistentes y a los conductores con trayectos vinculados. Al cancelarse el evento, el hackatón vinculado muestra estado `Cancelado` y cierra inscripciones/resultados; los trayectos vinculados desaparecen de las búsquedas públicas y no admiten plazas ni paradas nuevas, conservando las reservas e historial existentes hasta que el conductor decida cancelar el viaje.
 
 También se han definido alertas para búsquedas guardadas, valoraciones después del viaje, puntos de encuentro sugeridos, avisos de llegada o retraso, coste compartido orientativo por kilómetros y un contador de ahorro de CO₂.
 Funciones comunes
@@ -55,8 +55,6 @@ Datos, acceso y reservas
 Pendientes
 - Confirmar con el responsable del sistema cómo se validan hoy las credenciales y qué representa el hash repetido. La migración a PasswordHasher de ASP.NET Identity tras el primer acceso queda como propuesta hasta aclararlo.
 - Revisar las fechas del curso 3597, cuya fecha de fin es anterior a la de inicio.
-- Definir la respuesta del conductor y el plazo aplicable a los trayectos vinculados cuando cambia o se cancela un evento.
-- Definir por separado el plazo de 24 horas de cada solicitud pendiente: Aceptar o Rechazar debe resolver solo esa solicitud; los mensajes del grupo no detienen el plazo de otras solicitudes. El estado y el aviso al vencer requieren ratificación.
 - Completar el modelo de datos en SQL, preparar el plan de implementación y recoger nuevas propuestas del equipo.
 
 ## Trabajo en equipo

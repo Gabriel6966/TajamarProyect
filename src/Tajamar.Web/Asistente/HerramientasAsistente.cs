@@ -203,9 +203,9 @@ internal static class HerramientasAsistente
                 fecha = FechaEnMadrid(h.FechaHora),
                 h.Cancelado,
                 descripcion = h.Descripcion is { Length: > 300 } larga ? larga[..300] : h.Descripcion,
-                estado = InscripcionesHackaton.CalcularEstadoEfectivo(
-                    h.Estado, h.FechaLimiteInscripcion, h.FechaHora, h.Finalizado, DateTimeOffset.UtcNow, hoy)
-                    .ToString(),
+                estado = InscripcionesHackaton.CalcularEstadoVisible(
+                    h.Estado, h.FechaLimiteInscripcion, h.FechaHora, h.Finalizado, h.Cancelado,
+                    DateTimeOffset.UtcNow, hoy),
                 limiteInscripcion = FechaEnMadrid(h.FechaLimiteInscripcion),
                 miembrosPorEquipo = $"{h.MinMiembrosEquipo}-{h.MaxMiembrosEquipo}",
                 h.Equipos

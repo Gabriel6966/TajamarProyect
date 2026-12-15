@@ -47,6 +47,7 @@ internal static class TrayectosEndpoints
         var confirmadas = db.ReservasConfirmadas;
         var consulta = db.Trayectos
             .Where(trayecto => trayecto.Publicado && !trayecto.Cancelado && trayecto.Salida > ahora &&
+                (trayecto.EventoId == null || !db.Eventos.Any(e => e.Id == trayecto.EventoId && e.Cancelado)) &&
                 db.UsuariosPrueba.Any(u => u.Id == trayecto.ConductorId && u.Activo));
 
         if (eventoId.HasValue)
@@ -152,6 +153,7 @@ internal static class TrayectosEndpoints
                 t.Cancelado,
                 Sentido = t.Sentido.ToString(),
                 t.EventoId,
+                EventoCancelado = t.EventoId != null && db.Eventos.Any(e => e.Id == t.EventoId && e.Cancelado),
                 t.AdmiteParadas,
                 t.OrigenZona,
                 t.OrigenLatitud,
@@ -176,7 +178,7 @@ internal static class TrayectosEndpoints
 
         if (trayecto is null || (!trayecto.EsParticipante &&
             (!trayecto.ConductorActivo || !trayecto.Publicado || trayecto.Cancelado ||
-             trayecto.Salida <= DateTimeOffset.UtcNow || trayecto.PlazasLibres <= 0)))
+             trayecto.EventoCancelado || trayecto.Salida <= DateTimeOffset.UtcNow || trayecto.PlazasLibres <= 0)))
         {
             return Results.NotFound();
         }
@@ -230,7 +232,8 @@ internal static class TrayectosEndpoints
                 };
             }
 
-            if (trayecto.Publicado && !trayecto.Cancelado && trayecto.Salida > DateTimeOffset.UtcNow)
+            if (trayecto.Publicado && !trayecto.Cancelado && !trayecto.EventoCancelado &&
+                trayecto.Salida > DateTimeOffset.UtcNow)
             {
                 var yaSolicito = solicitudActiva?.Estado == EstadoSolicitud.Pendiente;
                 if (solicitudActiva?.Estado != EstadoSolicitud.Aceptada &&
@@ -269,10 +272,17 @@ internal static class TrayectosEndpoints
             RutaGeoJson = DatosGeograficosPublicos.AproximarGeoJson(trayecto.RutaGeoJson),
             trayecto.DuracionEstimadaMinutos,
             trayecto.Cancelado,
+            trayecto.EventoCancelado,
             trayecto.GrupoId,
             Paradas = paradasPublicas,
             AvisoBloqueos = avisoBloqueos,
             MiSolicitud = miSolicitud
         });
     }
+
+    internal static Task<bool> EventoCanceladoAsync(
+        TajamarDbContext db, int? eventoId, CancellationToken cancellationToken) =>
+        eventoId is { } id
+            ? db.Eventos.AnyAsync(e => e.Id == id && e.Cancelado, cancellationToken)
+            : Task.FromResult(false);
 }

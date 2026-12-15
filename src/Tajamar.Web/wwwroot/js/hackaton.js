@@ -61,7 +61,8 @@ const ETIQUETAS = {
   Borrador: "Borrador",
   Abierto: "Inscripciones abiertas",
   EnCurso: "En curso",
-  Finalizado: "Finalizado"
+  Finalizado: "Finalizado",
+  Cancelado: "Cancelado"
 };
 const etiquetaEstado = estado => ETIQUETAS[estado] ?? estado;
 
@@ -105,7 +106,7 @@ const formatearFechaHoraCorta = instante =>
 
 function claseEstadoTarjeta(estado) {
   if (estado === "Abierto") return "bg-success-container text-on-success-container";
-  if (estado === "Finalizado") return "bg-warning-container text-on-warning-container";
+  if (estado === "Finalizado" || estado === "Cancelado") return "bg-warning-container text-on-warning-container";
   return "bg-light-secondary-container text-light-on-secondary-container";
 }
 
@@ -137,8 +138,9 @@ function tarjetaHackaton(resumen) {
 async function cargarListado() {
   const ruta = eventoId ? `/api/hackatones?eventoId=${eventoId}` : "/api/hackatones";
   const resumenes = await peticion(ruta);
-  const proximos = resumenes.filter(r => r.estado !== "Finalizado");
-  const pasados = resumenes.filter(r => r.estado === "Finalizado").reverse();
+  const esPasadoOCerrado = r => r.estado === "Finalizado" || r.estado === "Cancelado" || r.cancelado;
+  const proximos = resumenes.filter(r => !esPasadoOCerrado(r));
+  const pasados = resumenes.filter(esPasadoOCerrado).reverse();
 
   $("hackatones-titulo").textContent = `Hackatones publicados (${proximos.length})`;
   $("lista-hackatones").replaceChildren(...(proximos.length
@@ -532,6 +534,8 @@ function filaPublicarResultado(equipo, indice) {
 function pintarPublicarResultados() {
   const equipos = (hackaton.equipos ?? []).filter(equipo => equipo.estado !== "Disuelto");
   const visible = Boolean(participacion.esOrganizador) &&
+    !hackaton.ficha?.cancelado &&
+    hackaton.estado !== "Cancelado" &&
     (hackaton.resultados ?? []).length === 0 &&
     equipos.length > 0;
   $("panel-publicar-resultados").hidden = !visible;

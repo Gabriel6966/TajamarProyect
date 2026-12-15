@@ -51,6 +51,16 @@ internal static class InscripcionesHackaton
         return EstadoHackaton.Abierto;
     }
 
+    // Devuelve el estado visible al cliente, anteponiendo "Cancelado" si el evento vinculado lo está.
+    internal static string CalcularEstadoVisible(
+        EstadoHackaton estadoGuardado, DateTimeOffset fechaLimiteInscripcion,
+        DateTimeOffset fechaEvento, bool eventoFinalizado, bool eventoCancelado,
+        DateTimeOffset ahora, DateTimeOffset inicioDeHoy) =>
+        eventoCancelado
+            ? "Cancelado"
+            : CalcularEstadoEfectivo(
+                estadoGuardado, fechaLimiteInscripcion, fechaEvento, eventoFinalizado, ahora, inicioDeHoy).ToString();
+
     // Quedan plazas globales en el aforo del hackatón; cierto si no define aforo total.
     internal static async Task<bool> HayAforoDisponibleAsync(
         TajamarDbContext db, int hackatonId, CancellationToken cancellationToken)

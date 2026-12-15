@@ -293,6 +293,139 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task EventoCanceladoOcultaTrayectoEnBusquedaYBloqueaPlazasYParadasConservandoHistorial()
+    {
+        int eventoId;
+        int trayectoId;
+        int aceptadaId;
+        int pendienteId;
+        int paradaPropuestaId;
+        int grupoId;
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var evento = new Evento
+            {
+                CreadorId = conductorId,
+                Nombre = "Charla cancelable",
+                Direccion = "Campus Tajamar, Madrid",
+                FechaHora = DateTimeOffset.UtcNow.AddDays(3),
+                Web = "https://ejemplo.tajamar.es/charla"
+            };
+            db.Eventos.Add(evento);
+            await db.SaveChangesAsync();
+            eventoId = evento.Id;
+
+            var trayecto = new Trayecto
+            {
+                ConductorId = conductorId,
+                Capacidad = 3,
+                Salida = evento.FechaHora.AddHours(-1),
+                Publicado = true,
+                EventoId = eventoId,
+                AdmiteParadas = true,
+                OrigenZona = "Centro",
+                OrigenLatitud = 40.416775m,
+                OrigenLongitud = -3.70379m,
+                DestinoLatitud = 40.451526m,
+                DestinoLongitud = -3.688012m
+            };
+            db.Trayectos.Add(trayecto);
+            await db.SaveChangesAsync();
+            trayectoId = trayecto.Id;
+
+            var aceptada = new Solicitud
+            {
+                TrayectoId = trayectoId,
+                ViajeroId = viajeroAceptadoId,
+                Estado = EstadoSolicitud.Aceptada
+            };
+            var pendiente = new Solicitud
+            {
+                TrayectoId = trayectoId,
+                ViajeroId = viajeroPendienteId,
+                Estado = EstadoSolicitud.Pendiente
+            };
+            db.Solicitudes.AddRange(aceptada, pendiente);
+            await db.SaveChangesAsync();
+            aceptadaId = aceptada.Id;
+            pendienteId = pendiente.Id;
+
+            var parada = new Parada
+            {
+                TrayectoId = trayectoId,
+                SolicitudId = pendienteId,
+                Latitud = 40.425m,
+                Longitud = -3.695m,
+                ZonaAproximada = "Retiro"
+            };
+            var grupo = new Conversacion { TrayectoId = trayectoId };
+            grupo.Miembros.Add(new MiembroConversacion { UsuarioId = conductorId });
+            grupo.Miembros.Add(new MiembroConversacion { UsuarioId = viajeroAceptadoId });
+            db.Paradas.Add(parada);
+            db.Conversaciones.Add(grupo);
+            await db.SaveChangesAsync();
+            paradaPropuestaId = parada.Id;
+            grupoId = grupo.Id;
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var conductor = aplicacion.CreateClient();
+        using var aceptado = aplicacion.CreateClient();
+        using var pendienteCliente = aplicacion.CreateClient();
+        using var tercero = aplicacion.CreateClient();
+        await IniciarSesionAsync(conductor, conductorId);
+        await IniciarSesionAsync(aceptado, viajeroAceptadoId);
+        await IniciarSesionAsync(pendienteCliente, viajeroPendienteId);
+        await IniciarSesionAsync(tercero, terceroId);
+
+        using var cancelarEvento = await conductor.PostAsync($"/api/eventos/{eventoId}/cancelar", null);
+        Assert.Equal(HttpStatusCode.NoContent, cancelarEvento.StatusCode);
+
+        // Desaparece de la búsqueda pública (general y filtrada por evento).
+        Assert.Empty((await tercero.GetFromJsonAsync<ResumenTrayecto[]>("/api/trayectos"))!);
+        Assert.Empty((await tercero.GetFromJsonAsync<ResumenTrayecto[]>($"/api/trayectos?eventoId={eventoId}"))!);
+
+        // Terceros no participantes reciben 404 al consultar el detalle.
+        Assert.Equal(HttpStatusCode.NotFound, (await tercero.GetAsync($"/api/trayectos/{trayectoId}")).StatusCode);
+
+        // Conductor y viajeros participantes conservan el detalle, grupo e historial con EventoCancelado = true.
+        var detalleConductor = await conductor.GetFromJsonAsync<DetalleTrayecto>($"/api/trayectos/{trayectoId}");
+        Assert.False(detalleConductor!.Cancelado);
+        Assert.True(detalleConductor.EventoCancelado);
+        Assert.Equal(grupoId, detalleConductor.GrupoId);
+
+        var detalleAceptado = await aceptado.GetFromJsonAsync<DetalleTrayecto>($"/api/trayectos/{trayectoId}");
+        Assert.True(detalleAceptado!.EventoCancelado);
+        Assert.Equal(grupoId, detalleAceptado.GrupoId);
+
+        // Bloquea nuevas plazas (solicitud y aceptación) y nuevas paradas (propuesta y aceptación).
+        using var nuevaSolicitud = await tercero.PostAsync($"/api/trayectos/{trayectoId}/solicitudes", null);
+        Assert.Equal(HttpStatusCode.Conflict, nuevaSolicitud.StatusCode);
+
+        using var aceptarPendiente = await conductor.PostAsync(
+            $"/api/trayectos/{trayectoId}/solicitudes/{pendienteId}/aceptar", null);
+        Assert.Equal(HttpStatusCode.Conflict, aceptarPendiente.StatusCode);
+
+        using var proponerParada = await aceptado.PostAsJsonAsync(
+            $"/api/trayectos/{trayectoId}/solicitudes/{aceptadaId}/paradas",
+            new { Latitud = 40.43m, Longitud = -3.69m, ZonaAproximada = "Goya" });
+        Assert.Equal(HttpStatusCode.Conflict, proponerParada.StatusCode);
+
+        using var aceptarParada = await conductor.PostAsync(
+            $"/api/trayectos/{trayectoId}/paradas/{paradaPropuestaId}/aceptar", null);
+        Assert.Equal(HttpStatusCode.Conflict, aceptarParada.StatusCode);
+
+        // El viajero pendiente aún puede retirar y el conductor aún puede cancelar su trayecto.
+        using var retirar = await pendienteCliente.PostAsync(
+            $"/api/trayectos/{trayectoId}/solicitudes/{pendienteId}/retirar", null);
+        Assert.Equal(HttpStatusCode.OK, retirar.StatusCode);
+
+        using var cancelarTrayecto = await conductor.PostAsync($"/api/trayectos/{trayectoId}/cancelar", null);
+        Assert.Equal(HttpStatusCode.OK, cancelarTrayecto.StatusCode);
+    }
+
     private AplicacionPruebas CrearAplicacion()
     {
         var aplicacion = new AplicacionPruebas(baseTemporal.CadenaConexion);
@@ -415,7 +548,7 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
 
     private sealed record ResultadoCancelacion(int TrayectoId, bool Cancelado, int SolicitudesCerradas);
 
-    private sealed record DetalleTrayecto(int Id, bool Cancelado, int? GrupoId);
+    private sealed record DetalleTrayecto(int Id, bool Cancelado, int? GrupoId, bool EventoCancelado = false);
 
     private sealed record DetalleGeografico(
         decimal OrigenLatitud,
