@@ -7,6 +7,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#223A5E" />
   <link rel="stylesheet" href="/css/stitch.css" />
+  <link rel="stylesheet" href="/css/accesibilidad.css" />
 </head>
 <body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -19,7 +20,7 @@
         <a href="/index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
           <span>Inicio</span>
         </a>
-        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+        <a aria-current="true" href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
           <span>Calendario</span>
         </a>
         <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
@@ -51,7 +52,7 @@
   </header>
 
   <main id="contenido" tabindex="-1" class="flex-1 max-w-5xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-6">
-    <a href="/calendario.html" class="font-label text-label-lg text-light-primary hover:underline w-fit">← Volver al calendario</a>
+    <a href="/calendario.html" class="enlace-volver font-label text-label-lg hover:underline w-fit">← Volver al calendario</a>
 
     <!-- Avisos y acceso de prueba -->
     <p id="aviso" role="status" hidden class="rounded border border-warm-border bg-warm-cream p-3 text-body-md"></p>
@@ -185,7 +186,7 @@
 
   <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
     <a href="/index.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Inicio</span></a>
-    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="font-label text-label-sm">Calendario</span></a>
+    <a aria-current="true" href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-primary"><span class="font-label text-label-sm">Calendario</span></a>
     <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Hackatones</span></a>
     <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Coche</span></a>
     <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant"><span class="font-label text-label-sm">Agenda</span></a>
