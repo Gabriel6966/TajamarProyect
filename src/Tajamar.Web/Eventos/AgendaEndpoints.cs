@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Tajamar.Web.Acceso;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Hackatones;
+using Tajamar.Web.Reservas;
 
 namespace Tajamar.Web.Eventos;
 
@@ -12,6 +13,58 @@ internal static class AgendaEndpoints
     {
         app.MapGet("/api/agenda/hackatones", ListarHackatonesAsync)
             .RequireAuthorization(Permisos.UsuarioActivo);
+        app.MapGet("/api/agenda/viajes", ListarViajesAsync)
+            .RequireAuthorization(Permisos.UsuarioActivo);
+    }
+
+    // Devuelve los trayectos del usuario actual: los que conduce y aquellos en los que tiene una
+    // solicitud pendiente o aceptada. No incluye nombres de otras personas.
+    private static async Task<IResult> ListarViajesAsync(
+        HttpContext http, TajamarDbContext db, CancellationToken cancellationToken)
+    {
+        var usuarioId = AccesoDesarrollo.ObtenerUsuarioId(http.User);
+
+        var comoPasajero = await db.Solicitudes
+            .Where(s => s.ViajeroId == usuarioId &&
+                (s.Estado == EstadoSolicitud.Pendiente || s.Estado == EstadoSolicitud.Aceptada))
+            .Select(s => new { s.TrayectoId, s.Estado })
+            .ToListAsync(cancellationToken);
+        var estadoPorTrayecto = comoPasajero
+            .GroupBy(s => s.TrayectoId)
+            .ToDictionary(g => g.Key, g => g.Any(s => s.Estado == EstadoSolicitud.Aceptada)
+                ? EstadoSolicitud.Aceptada
+                : EstadoSolicitud.Pendiente);
+        var idsPasajero = estadoPorTrayecto.Keys.ToArray();
+
+        var confirmadas = db.ReservasConfirmadas;
+        var trayectos = await db.Trayectos
+            .Where(t => t.Publicado && (t.ConductorId == usuarioId || idsPasajero.Contains(t.Id)))
+            .OrderBy(t => t.Salida).ThenBy(t => t.Id)
+            .Take(200)
+            .Select(t => new
+            {
+                t.Id,
+                t.ConductorId,
+                t.Salida,
+                Sentido = t.Sentido.ToString(),
+                t.EventoId,
+                t.OrigenZona,
+                t.Cancelado,
+                EventoNombre = db.Eventos.Where(e => e.Id == t.EventoId).Select(e => e.Nombre).FirstOrDefault(),
+                PlazasLibres = t.Capacidad - confirmadas.Count(s => s.TrayectoId == t.Id)
+            })
+            .ToListAsync(cancellationToken);
+
+        return Results.Ok(trayectos.Select(t =>
+        {
+            var esConductor = t.ConductorId == usuarioId;
+            var estado = esConductor
+                ? null
+                : estadoPorTrayecto[t.Id] == EstadoSolicitud.Aceptada ? "Confirmado" : "Pendiente";
+            return new ViajeAgendaItem(
+                t.Id, t.Salida, t.Sentido, t.OrigenZona, t.EventoId, t.EventoNombre,
+                t.Cancelado, esConductor ? "Conductor" : "Pasajero", estado, Math.Max(0, t.PlazasLibres));
+        }).ToArray());
     }
 
     // Devuelve los hackatones en los que participa el usuario actual, ya sea por asistencia
@@ -141,3 +194,7 @@ internal sealed record HackatonAgendaItem(
 internal sealed record EquipoAgenda(int EquipoId, string Nombre, string Rol, bool EsCapitan);
 
 internal sealed record SolicitudAgenda(int Id, int EquipoId, string EquipoNombre);
+
+internal sealed record ViajeAgendaItem(
+    int TrayectoId, DateTimeOffset Salida, string Sentido, string? OrigenZona,
+    int? EventoId, string? EventoNombre, bool Cancelado, string Rol, string? Estado, int PlazasLibres);

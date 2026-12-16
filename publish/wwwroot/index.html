@@ -1,0 +1,147 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio — TajaCar</title>
+  <link rel="icon" href="/img/icono-192.png" />
+  <link rel="apple-touch-icon" href="/img/icono-180.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#223A5E" />
+  <link rel="stylesheet" href="/css/stitch.css" />
+  <link rel="stylesheet" href="/css/tajabot.css" />
+  <link rel="stylesheet" href="/css/accesibilidad.css" />
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <!-- Cabecera compartida -->
+  <header class="w-full bg-sage-header text-on-sage-header shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-4">
+      <a href="/index.html" class="inline-flex items-center shrink-0"><img src="/img/logo-tajacar.png" alt="TajaCar" width="331" height="120" class="logo-cabecera" /></a>
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a href="/index.html" aria-current="page" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+          
+          <span data-design-text-token="label-lg">Inicio</span>
+        </a>
+        <a href="/calendario.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Calendario</span>
+        </a>
+        <a href="/agenda.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Mi agenda</span>
+        </a>
+        <a href="/hackaton.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Hackatones</span>
+        </a>
+        <a href="/trayectos.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Coche compartido</span>
+        </a>
+        <a href="/chat.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Chat</span>
+        </a>
+        <a id="nav-admin-link" data-solo-admin hidden href="/admin.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-sage-header hover:bg-light-surface/40 font-label text-label-lg transition-colors">
+          
+          <span data-design-text-token="label-lg">Admin</span>
+        </a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-light-surface/70 text-on-sage-header">
+          
+          <span class="font-label text-label-md" data-design-text-token="label-md">Mi cuenta</span>
+        </div>
+        <a href="/login.html" class="inline-flex items-center gap-1 text-on-sage-header hover:underline font-label text-label-md" title="Cerrar sesión">
+          <span>Salir</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1" class="flex-1 max-w-6xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg pb-24 md:pb-section flex flex-col gap-8">
+    <section class="portada-bienvenida rounded-md p-6 md:p-8 flex flex-col gap-3 items-center text-center">
+      <h1 class="font-headline text-headline-lg">Eventos y hackatones</h1>
+      <p class="text-body-lg max-w-prose">Del centro y externos, en un solo sitio. Apúntate y organiza tu agenda.</p>
+      <div class="flex flex-wrap justify-center gap-3 mt-2">
+        <a href="/calendario.html" class="boton-marino">Ver calendario</a>
+        <a href="/agenda.html" class="boton-claro">Mi agenda</a>
+        <a href="/evento.html#publicar" class="boton-claro">+ Publicar evento</a>
+      </div>
+    </section>
+
+    <p id="aviso" role="status" class="hidden rounded border border-warm-border bg-warm-cream p-3 text-body-md"></p>
+    <form id="acceso" class="hidden flex flex-wrap items-center gap-3">
+      <label for="acceso-usuario" class="font-label text-label-lg">Usuario de prueba</label>
+      <input id="acceso-usuario" type="number" min="1" value="1" required class="rounded border border-light-outline-variant px-3 py-2 w-40">
+      <button type="submit" class="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">Entrar</button>
+    </form>
+
+    <section aria-labelledby="titulo-proximos" class="flex flex-col gap-4">
+      <h2 id="titulo-proximos" class="font-headline text-headline-md">Próximos eventos</h2>
+      <div id="proximos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+  </main>
+
+  <button id="tajabot-abrir" type="button" class="tajabot-lanzador" aria-expanded="false" aria-controls="tajabot-panel">
+    <span class="tajabot-avatar" aria-hidden="true">TB</span> TajaBot
+  </button>
+  <section id="tajabot-panel" aria-labelledby="titulo-asistente" class="tajabot" hidden>
+    <header class="tajabot-cabecera">
+      <span class="tajabot-avatar" aria-hidden="true">TB</span>
+      <div>
+        <h2 id="titulo-asistente">TajaBot</h2>
+        <p>Eventos, hackatones y normas</p>
+      </div>
+      <button id="tajabot-minimizar" type="button" class="tajabot-minimizar" aria-label="Minimizar TajaBot" title="Minimizar">&minus;</button>
+    </header>
+    <div id="asistente-mensajes" class="tajabot-mensajes" role="log" aria-live="polite" aria-label="Conversación con TajaBot" tabindex="0">
+      <p class="tajabot-burbuja tajabot-bot">¡Hola! Soy TajaBot. Pregúntame por los eventos, los hackatones o cómo funciona la aplicación. También puedo preparar el borrador de un evento.</p>
+    </div>
+    <div class="tajabot-sugerencias" aria-label="Preguntas de ejemplo">
+      <button type="button">¿Qué eventos hay próximamente?</button>
+      <button type="button">¿Qué hackatones hay abiertos?</button>
+      <button type="button">¿A qué eventos estoy apuntado?</button>
+      <button type="button">¿Qué pasa si el capitán abandona el equipo?</button>
+    </div>
+    <form id="asistente" class="tajabot-entrada">
+      <label for="asistente-pregunta" class="tajabot-solo-lector">Tu pregunta para TajaBot</label>
+      <input id="asistente-pregunta" type="text" maxlength="500" required autocomplete="off" aria-describedby="tajabot-nota" placeholder="Escribe tu pregunta…">
+      <button id="asistente-enviar" type="submit">Enviar</button>
+    </form>
+    <p id="tajabot-nota" class="tajabot-nota">TajaBot es una IA (Groq) y puede equivocarse. No recuerda las preguntas anteriores. No escribas datos personales: los correos, teléfonos, DNI e IBAN se ocultan antes de enviarse a la IA.</p>
+  </section>
+
+  <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-light-surface border-t border-light-outline-variant px-2 py-1.5 grid grid-flow-col auto-cols-fr gap-1">
+    <a href="/index.html" aria-current="page" class="flex flex-col items-center justify-center py-1 text-light-primary">
+      
+      <span class="font-label text-label-sm">Inicio</span>
+    </a>
+    <a href="/calendario.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Calendario</span>
+    </a>
+    <a href="/hackaton.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Hackatones</span>
+    </a>
+    <a href="/trayectos.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Coche</span>
+    </a>
+    <a href="/agenda.html" class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      
+      <span class="font-label text-label-sm">Agenda</span>
+    </a>
+    <a href="/admin.html" data-solo-admin hidden class="flex flex-col items-center justify-center py-1 text-light-on-surface-variant">
+      <span class="font-label text-label-sm">Admin</span>
+    </a>
+  </nav>
+
+
+  <script type="module" src="/js/portada.js"></script>
+  <script type="module" src="/js/asistente.js"></script>
+  <script type="module" src="/js/pwa.js"></script>
+  <script type="module" src="/js/nav.js"></script>
+</body></html>

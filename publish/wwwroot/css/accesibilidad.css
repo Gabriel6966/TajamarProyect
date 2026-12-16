@@ -1,0 +1,23 @@
+/* Ajustes de accesibilidad comunes a todas las páginas (WCAG 2.2 AA). */
+
+/* La cabecera fija y la barra inferior del móvil no deben tapar el elemento enfocado (2.4.11). */
+html { scroll-padding-top: 5rem; scroll-padding-bottom: 6rem; }
+
+/* Enlace "Volver": el verde de marca no llega a 4,5:1 sobre el degradado del fondo (1.4.3). */
+.enlace-volver { color: #20324e; }
+
+/* Los enlaces solo para administradores siguen ocultos aunque su clase les dé otra visualización. */
+[data-solo-admin][hidden] { display: none !important; }
+
+/* Los eventos del calendario mensual miden al menos 24 px (2.5.8). */
+.evento-mes { display: block; box-sizing: border-box; min-height: 24px; line-height: 1rem; }
+
+/* Quien pide menos movimiento no recibe animaciones ni transiciones (2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
