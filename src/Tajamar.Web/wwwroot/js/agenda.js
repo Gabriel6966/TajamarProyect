@@ -234,16 +234,65 @@ async function cargarAvisosTrayecto(anteriores = false) {
   }
 }
 
+function tarjetaViaje(viaje) {
+  const a = crear("a",
+    "rounded border border-warm-border bg-light-surface p-4 hover:border-light-primary flex flex-col gap-2", "");
+  a.href = viaje.eventoId ? `/trayectos.html?eventoId=${Number(viaje.eventoId)}` : "/trayectos.html";
+
+  const cuando = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid", weekday: "short", day: "numeric", month: "short",
+    hour: "2-digit", minute: "2-digit"
+  }).format(new Date(viaje.salida));
+  const estado = viaje.cancelado ? "Cancelado"
+    : viaje.rol === "Conductor" ? "Conductor"
+    : viaje.estado === "Confirmado" ? "Plaza confirmada" : "Solicitud pendiente";
+  const clase = viaje.cancelado || viaje.estado === "Pendiente"
+    ? "bg-warning-container text-on-warning-container"
+    : "bg-success-container text-on-success-container";
+
+  const cabecera = crear("div", "flex items-center justify-between gap-2", "");
+  cabecera.append(
+    crear("span", "font-label text-label-sm text-navy-ink", cuando),
+    crear("span", `px-2 py-0.5 rounded-full font-label text-label-sm ${clase}`, estado)
+  );
+  const destino = viaje.eventoNombre ? `Hacia ${viaje.eventoNombre}` : "Trayecto a Tajamar";
+  a.append(
+    cabecera,
+    crear("h3", "font-headline text-title-md text-light-on-surface", destino),
+    crear("span", "text-body-sm text-light-on-surface-variant",
+      [viaje.origenZona ? `Sale de ${viaje.origenZona}` : "", viaje.rol === "Conductor"
+        ? `Plazas libres: ${Number(viaje.plazasLibres)}` : ""].filter(Boolean).join(" · ")
+      || "Consulta los detalles en Trayectos")
+  );
+  return a;
+}
+
+function pintarViajes(viajes) {
+  const ahora = new Date();
+  const proximos = viajes.filter(v => new Date(v.salida) >= ahora);
+  const pasados = viajes.filter(v => new Date(v.salida) < ahora).reverse();
+
+  $("viajes-titulo").textContent = `Mis viajes (${proximos.filter(v => !v.cancelado).length})`;
+  $("viajes-proximos").replaceChildren(...(proximos.length
+    ? proximos.map(tarjetaViaje)
+    : [crear("p", "text-body-md text-light-on-surface-variant",
+      "No tienes viajes próximos. Busca o publica uno en Trayectos.")]));
+  $("viajes-pasados").replaceChildren(...pasados.map(tarjetaViaje));
+  $("viajes-pasados-bloque").hidden = pasados.length === 0;
+}
+
 async function cargar() {
   $("acceso").hidden = true;
   try {
-    const [eventos, avisos, hackatones] = await Promise.all([
+    const [eventos, avisos, hackatones, viajes] = await Promise.all([
       peticion("/api/eventos"),
       peticion("/api/eventos/avisos"),
-      peticion("/api/agenda/hackatones")
+      peticion("/api/agenda/hackatones"),
+      peticion("/api/agenda/viajes")
     ]);
     pintar(eventos);
     pintarHackatones(hackatones);
+    pintarViajes(viajes);
     pintarAvisos(avisos);
     cargarAvisosTrayecto();
     await pintarTelegram();
