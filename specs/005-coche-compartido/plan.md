@@ -69,7 +69,7 @@ El módulo sigue viviendo en el monolito modular ASP.NET Core (.NET 10) con `Taj
   - `OrigenZona` (`nvarchar(120)?`): etiqueta pública aproximada (ej. municipio/barrio), nunca dirección exacta; nullable para no inventar datos en trayectos heredados.
   - `OrigenLatitud`, `OrigenLongitud`, `DestinoLatitud`, `DestinoLongitud` (`decimal(9,6)?`): coordenadas aproximadas acotadas a la Comunidad de Madrid; nullable para conservar trayectos existentes sin coordenadas.
   - `RutaGeoJson` (`nvarchar(max)?`) y `DuracionEstimadaMinutos` (`int?`) para mostrar la ruta aproximada sin consultar OpenRouteService en cada lectura.
-  - La base de datos conserva la precisión recibida para validación y cálculo; las respuestas públicas redondean coordenadas y todos los puntos GeoJSON a dos decimales (aprox. 1 km).
+  - La base de datos conserva la precisión recibida para validación y cálculo; las respuestas públicas redondean las coordenadas de marcadores a dos decimales (aprox. 1 km) y recortan los primeros y últimos 500 m del GeoJSON manteniendo precisión de calle (5 decimales) en el tramo central.
   - Los trayectos existentes reciben `Sentido = Ida`, `AdmiteParadas = false` y `Cancelado = false`; los datos geográficos ausentes permanecen `null`.
 - **Nueva entidad `Parada` (`src/Tajamar.Web/Reservas/Parada.cs`):**
   - `Id` (`int IDENTITY`), `TrayectoId` (`int`), `SolicitudId` (`int`), `Latitud` (`decimal(9,6)`), `Longitud` (`decimal(9,6)`), `ZonaAproximada` (`nvarchar(120)`), `Orden` (`int?`), `Estado` (`byte` enum: `Propuesta`, `Aceptada`, `Rechazada`), `CreadaEn` (`DateTimeOffset`).

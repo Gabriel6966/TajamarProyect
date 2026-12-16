@@ -314,7 +314,7 @@ public sealed class RutasServicio(
         var baseUrl = configuracion["OpenRouteService:BaseUrl"];
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
-            baseUrl = "https://api.openrouteservice.org/";
+            baseUrl = "https://api.heigit.org/openrouteservice/";
         }
         else if (!baseUrl.EndsWith('/'))
         {
