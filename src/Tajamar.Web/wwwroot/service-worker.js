@@ -1,5 +1,5 @@
 // App instalable. Solo guarda la página de «sin conexión»: nada con datos personales.
-const CACHE = "tajacar-v2";
+const CACHE = "tajacar-v3";
 const SIN_CONEXION = "/sin-conexion.html";
 
 self.addEventListener("install", evento => {
@@ -13,10 +13,14 @@ self.addEventListener("activate", evento => {
     .then(() => self.clients.claim()));
 });
 
-// Las páginas se piden siempre a la red; si no hay, se muestra el aviso.
+// Las páginas se piden siempre a la red revalidando caché; si no hay conexión, se muestra el aviso.
 self.addEventListener("fetch", evento => {
-  if (evento.request.mode !== "navigate") return;
-  evento.respondWith(fetch(evento.request).catch(() => caches.match(SIN_CONEXION)));
+  if (evento.request.mode !== "navigate" || evento.request.method !== "GET") return;
+  if (new URL(evento.request.url).origin !== self.location.origin) return;
+  evento.respondWith(
+    fetch(evento.request.url, { credentials: "same-origin", cache: "no-cache", redirect: "manual" })
+      .catch(() => caches.match(SIN_CONEXION))
+  );
 });
 
 const ETIQUETA_TRAYECTO = "avisos-trayecto";

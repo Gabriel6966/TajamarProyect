@@ -360,7 +360,7 @@ button { border: 0; background-color: transparent; cursor: pointer; }
 }
 body.bg-light-surface { background: linear-gradient(0deg, rgba(122, 168, 128, 0.5), #FDFAFA 60%) fixed; }
 header.bg-sage-header { background: radial-gradient(circle, #A8D1AC, #7CA982); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
-.logo-cabecera { display: block; height: 2.25rem; width: auto; }
+.logo-cabecera { display: block; height: 1.75rem; max-height: 1.75rem; width: auto; object-fit: contain; }
 button, .font-label, .boton-marino, .boton-claro { font-family: "Poppins", system-ui, sans-serif; }
 header nav a, header .font-label { font-family: "Montserrat", system-ui, sans-serif; }
 
