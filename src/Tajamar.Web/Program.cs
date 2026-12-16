@@ -47,7 +47,19 @@ if (accesoReal || pilotoLocal)
 
 var app = builder.Build();
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = contexto =>
+    {
+        var extension = Path.GetExtension(contexto.File.Name);
+        if (extension.Equals(".html", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".css", StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(".js", StringComparison.OrdinalIgnoreCase))
+        {
+            contexto.Context.Response.Headers.CacheControl = "no-cache, must-revalidate";
+        }
+    }
+});
 
 if (pilotoLocal)
 {

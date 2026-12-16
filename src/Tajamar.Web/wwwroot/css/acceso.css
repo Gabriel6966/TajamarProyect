@@ -48,8 +48,10 @@
 
 .acceso-logo {
   display: block;
-  height: 2.25rem;
+  height: 1.75rem;
+  max-height: 1.75rem;
   width: auto;
+  object-fit: contain;
 }
 
 .acceso-comunidad {
