@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Tajamar.Web.Datos;
 using Tajamar.Web.Eventos;
@@ -141,7 +142,7 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
                 OrigenLongitud = -3.70379m,
                 DestinoLatitud = 40.451526m,
                 DestinoLongitud = -3.688012m,
-                RutaGeoJson = """{"type":"LineString","coordinates":[[-3.70379,40.416775],[-3.688012,40.451526]]}"""
+                RutaGeoJson = """{"type":"LineString","coordinates":[[-3.70379,40.416775],[-3.695432,40.432198],[-3.688012,40.451526]]}"""
             };
             db.Trayectos.Add(trayecto);
             await db.SaveChangesAsync();
@@ -545,10 +546,20 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
         Assert.NotNull(rutaGeoJson);
         using var ruta = JsonDocument.Parse(rutaGeoJson);
         var coordenadas = ruta.RootElement.GetProperty("coordinates");
-        Assert.Equal(-3.70m, coordenadas[0][0].GetDecimal());
-        Assert.Equal(40.42m, coordenadas[0][1].GetDecimal());
-        Assert.Equal(-3.69m, coordenadas[1][0].GetDecimal());
-        Assert.Equal(40.45m, coordenadas[1][1].GetDecimal());
+        Assert.Equal(3, coordenadas.GetArrayLength());
+
+        // Los extremos recortan 500 m respecto al origen (-3.70379, 40.416775) y destino (-3.688012, 40.451526).
+        Assert.NotEqual(-3.70379m, coordenadas[0][0].GetDecimal());
+        Assert.NotEqual(40.41678m, coordenadas[0][1].GetDecimal());
+        Assert.True(coordenadas[0][1].GetDecimal() > 40.420m);
+
+        // El vértice intermedio de calle conserva precisión de 5 decimales.
+        Assert.Equal(-3.69543m, coordenadas[1][0].GetDecimal());
+        Assert.Equal(40.43220m, coordenadas[1][1].GetDecimal());
+
+        Assert.NotEqual(-3.68801m, coordenadas[2][0].GetDecimal());
+        Assert.NotEqual(40.45153m, coordenadas[2][1].GetDecimal());
+        Assert.True(coordenadas[2][1].GetDecimal() < 40.448m);
     }
 
     private static SolicitudPublicacion SolicitudValida(DateTimeOffset salida) =>
@@ -670,7 +681,13 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            builder.UseEnvironment("Development").UseSetting("ConnectionStrings:Tajamar", cadenaConexion);
+            builder.UseEnvironment("Development")
+                .UseSetting("ConnectionStrings:Tajamar", cadenaConexion)
+                .ConfigureAppConfiguration((_, config) =>
+                    config.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["OpenRouteService:ApiKey"] = ""
+                    }));
         }
     }
 }
