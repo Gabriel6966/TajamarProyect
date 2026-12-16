@@ -64,11 +64,14 @@ internal static class TrayectosEndpoints
             consulta = consulta.Where(trayecto => trayecto.Sentido == sentido.Value);
         }
 
-        if (fecha.HasValue)
+        if (fecha is { } dia)
         {
-            var inicio = new DateTimeOffset(fecha.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-            var fin = inicio.AddDays(1);
-            consulta = consulta.Where(trayecto => trayecto.Salida >= inicio && trayecto.Salida < fin);
+            var madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
+            var inicioLocal = dia.ToDateTime(TimeOnly.MinValue);
+            var finLocal = dia.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            var inicioUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(inicioLocal, madrid));
+            var finUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(finLocal, madrid));
+            consulta = consulta.Where(trayecto => trayecto.Salida >= inicioUtc && trayecto.Salida < finUtc);
         }
 
         if (!string.IsNullOrEmpty(zonaNormalizada))
