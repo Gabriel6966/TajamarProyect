@@ -498,6 +498,61 @@ public sealed class EventosTests : IAsyncLifetime
         Assert.Equal("Equipo Beta", pendiente.EquipoNombre);
     }
 
+    [Fact]
+    public async Task AgendaListaSoloLosViajesDelUsuario()
+    {
+        int pasajeroId, ajenoId, propioId;
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            var pasajero = new UsuarioPrueba { Nombre = "Pasajera", Activo = true };
+            var ajeno = new UsuarioPrueba { Nombre = "Ajeno", Activo = true };
+            db.UsuariosPrueba.AddRange(pasajero, ajeno);
+            await db.SaveChangesAsync();
+            pasajeroId = pasajero.Id;
+            ajenoId = ajeno.Id;
+
+            var propio = new Trayecto
+            {
+                ConductorId = creadorId, Capacidad = 3, Publicado = true,
+                Salida = DateTimeOffset.UtcNow.AddDays(2), OrigenZona = "Alcalá"
+            };
+            var otro = new Trayecto
+            {
+                ConductorId = ajeno.Id, Capacidad = 3, Publicado = true,
+                Salida = DateTimeOffset.UtcNow.AddDays(3)
+            };
+            db.Trayectos.AddRange(propio, otro);
+            await db.SaveChangesAsync();
+            propioId = propio.Id;
+
+            db.Solicitudes.Add(new Solicitud
+            {
+                TrayectoId = propio.Id, ViajeroId = pasajero.Id, Estado = EstadoSolicitud.Aceptada,
+                CreadaEn = DateTimeOffset.UtcNow
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var conductor = await ClienteConSesionAsync(aplicacion);
+        using var pasajeroCliente = await ClienteConSesionAsync(aplicacion, pasajeroId);
+        using var tercero = await ClienteConSesionAsync(aplicacion, ajenoId);
+
+        var deConductor = Assert.Single((await conductor.GetFromJsonAsync<ViajeLeido[]>("/api/agenda/viajes"))!);
+        Assert.Equal(propioId, deConductor.TrayectoId);
+        Assert.Equal("Conductor", deConductor.Rol);
+        Assert.Equal(2, deConductor.PlazasLibres);
+
+        var dePasajero = Assert.Single((await pasajeroCliente.GetFromJsonAsync<ViajeLeido[]>("/api/agenda/viajes"))!);
+        Assert.Equal(propioId, dePasajero.TrayectoId);
+        Assert.Equal("Pasajero", dePasajero.Rol);
+        Assert.Equal("Confirmado", dePasajero.Estado);
+
+        var deTercero = Assert.Single((await tercero.GetFromJsonAsync<ViajeLeido[]>("/api/agenda/viajes"))!);
+        Assert.NotEqual(propioId, deTercero.TrayectoId);
+        Assert.Equal("Conductor", deTercero.Rol);
+    }
+
     private async Task<HttpClient> ClienteConSesionAsync(AplicacionPruebas aplicacion, int? usuarioId = null)
     {
         var cliente = aplicacion.CreateClient();
@@ -520,6 +575,8 @@ public sealed class EventosTests : IAsyncLifetime
     }
 
     private sealed record Sesion(string AccessToken);
+
+    private sealed record ViajeLeido(int TrayectoId, string Rol, string? Estado, int PlazasLibres);
 
     private sealed record Propiedad(bool EsMio);
 
