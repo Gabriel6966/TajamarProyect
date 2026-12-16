@@ -69,10 +69,12 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
         Assert.Equal("Centro", publicado.OrigenZona);
         Assert.DoesNotContain("direccion", await respuesta.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
 
-        var fecha = DateOnly.FromDateTime(salida.UtcDateTime).ToString("yyyy-MM-dd");
+        var madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
+        var salidaMadrid = TimeZoneInfo.ConvertTime(salida, madrid);
+        var fecha = DateOnly.FromDateTime(salidaMadrid.DateTime);
         var resultados = Assert.IsType<ResumenTrayecto[]>(
             await cliente.GetFromJsonAsync<ResumenTrayecto[]>(
-                $"/api/trayectos?soloTajamar=true&sentido=Ida&fecha={fecha}&zona=Centro"));
+                $"/api/trayectos?soloTajamar=true&sentido=Ida&fecha={fecha:O}&zona=Centro"));
         var trayecto = Assert.Single(resultados);
         Assert.Equal(publicado.Id, trayecto.Id);
         Assert.Equal(3, trayecto.PlazasLibres);
@@ -82,6 +84,44 @@ public sealed class PublicacionTrayectosTests : IAsyncLifetime
         Assert.Equal(40.42m, trayecto.OrigenLatitud);
         Assert.Equal(-3.70m, trayecto.OrigenLongitud);
         Assert.Null(trayecto.RutaGeoJson);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 1)]
+    [InlineData(7, 2, 2)]
+    [InlineData(3, 1, 2)]
+    [InlineData(10, 2, 1)]
+    public async Task BuscaTrayectosPorDiaDeMadridConInicioIncluidoYFinExcluido(
+        int mes, int desfaseInicio, int desfaseFin)
+    {
+        var anio = DateTime.UtcNow.Year + 1;
+        var ultimoDia = new DateOnly(anio, mes, DateTime.DaysInMonth(anio, mes));
+        // Los cambios de hora en Madrid son el último domingo de marzo y octubre.
+        var fecha = ultimoDia.AddDays(-(int)ultimoDia.DayOfWeek);
+        var inicio = new DateTimeOffset(fecha.ToDateTime(TimeOnly.MinValue),
+            TimeSpan.FromHours(desfaseInicio)).ToUniversalTime();
+        var fin = new DateTimeOffset(fecha.AddDays(1).ToDateTime(TimeOnly.MinValue),
+            TimeSpan.FromHours(desfaseFin)).ToUniversalTime();
+        var salidas = new[] { inicio.AddTicks(-1), inicio, fin.AddTicks(-1), fin };
+
+        await using (var db = baseTemporal.AbrirContexto())
+        {
+            db.Trayectos.AddRange(salidas.Select(salida => new Trayecto
+            {
+                ConductorId = conductorId,
+                Capacidad = 3,
+                Salida = salida,
+                Publicado = true
+            }));
+            await db.SaveChangesAsync();
+        }
+
+        await using var aplicacion = CrearAplicacion();
+        using var cliente = await ClienteConSesionAsync(aplicacion, terceroId);
+        var resultados = Assert.IsType<ResumenTrayecto[]>(
+            await cliente.GetFromJsonAsync<ResumenTrayecto[]>($"/api/trayectos?fecha={fecha:O}"));
+
+        Assert.Equal(new[] { inicio, fin.AddTicks(-1) }, resultados.Select(trayecto => trayecto.Salida));
     }
 
     [Fact]
