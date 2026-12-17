@@ -96,6 +96,11 @@ function elegirEvento() {
   latitud.value = evento.latitud ?? "";
   longitud.value = evento.longitud ?? "";
   modoClicSelect.value = punto;
+  if (evento.latitud != null) {
+    const zonaEvento = document.getElementById(`pub-${punto}-zona`);
+    zonaEvento.value = (evento.direccion ?? "").slice(0, 120);
+    zonasSucias[punto] = false;
+  }
   ayudaEvento.textContent = evento.latitud == null
     ? `${evento.direccion}. Marca el ${punto} haciendo clic en el mapa.`
     : `${evento.direccion}. El ${punto} es la ubicación del evento.`;
@@ -167,11 +172,13 @@ function inicializarMapa() {
     if (modo === "origen") {
       document.getElementById("pub-origen-lat").value = lat;
       document.getElementById("pub-origen-lon").value = lon;
-      mostrarAviso(avisoGlobal, "info", `Origen seleccionado en mapa (${lat}, ${lon}).`);
+      mostrarAviso(avisoGlobal, "info", "Origen seleccionado en el mapa.");
+      void rellenarZonaDesdeMapa("origen", lat, lon);
     } else if (modo === "destino") {
       document.getElementById("pub-destino-lat").value = lat;
       document.getElementById("pub-destino-lon").value = lon;
-      mostrarAviso(avisoGlobal, "info", `Destino seleccionado en mapa (${lat}, ${lon}).`);
+      mostrarAviso(avisoGlobal, "info", "Destino seleccionado en el mapa.");
+      void rellenarZonaDesdeMapa("destino", lat, lon);
     } else if (modo === "parada") {
       const latInput = document.getElementById("parada-lat");
       const lonInput = document.getElementById("parada-lon");
@@ -842,6 +849,82 @@ document.getElementById("form-abrir-trayecto").addEventListener("submit", async 
   }
 });
 
+// Las coordenadas son internas: la persona escribe un lugar y aquí se convierte en coordenadas.
+const zonasSucias = { origen: false, destino: false };
+const estadoGeo = document.getElementById("pub-geo-estado");
+const VISTA_MADRID = "-4.6,41.2,-3.0,39.8";
+
+for (const punto of ["origen", "destino"]) {
+  const campoZona = document.getElementById(`pub-${punto}-zona`);
+  campoZona.addEventListener("input", () => { zonasSucias[punto] = true; });
+  campoZona.addEventListener("change", () => {
+    void situarZona(punto).catch(error => mostrarAviso(avisoGlobal, "error", error.message));
+  });
+}
+
+async function situarZona(punto) {
+  const campoZona = document.getElementById(`pub-${punto}-zona`);
+  const texto = campoZona.value.trim();
+  if (!zonasSucias[punto] || texto === "") {
+    return;
+  }
+
+  estadoGeo.textContent = `Buscando «${texto}»…`;
+  const parametros = new URLSearchParams({
+    format: "jsonv2",
+    limit: "1",
+    countrycodes: "es",
+    viewbox: VISTA_MADRID,
+    bounded: "1",
+    "accept-language": "es",
+    q: texto
+  });
+  let resultados;
+  try {
+    const respuesta = await fetch(`https://nominatim.openstreetmap.org/search?${parametros}`);
+    if (!respuesta.ok) {
+      throw new Error("falló");
+    }
+    resultados = await respuesta.json();
+  } catch {
+    estadoGeo.textContent = "";
+    throw new Error("No se ha podido buscar el lugar ahora. Inténtalo de nuevo o haz clic en el mapa.");
+  }
+
+  if (!Array.isArray(resultados) || resultados.length === 0) {
+    estadoGeo.textContent = "";
+    throw new Error(`No encuentro «${texto}» en la Comunidad de Madrid. Prueba con otro nombre o haz clic en el mapa.`);
+  }
+
+  const lat = Number(resultados[0].lat).toFixed(6);
+  const lon = Number(resultados[0].lon).toFixed(6);
+  document.getElementById(`pub-${punto}-lat`).value = lat;
+  document.getElementById(`pub-${punto}-lon`).value = lon;
+  zonasSucias[punto] = false;
+  estadoGeo.textContent = `${punto === "origen" ? "Origen" : "Destino"} situado en el mapa.`;
+  mapa?.setView([Number(lat), Number(lon)], 13);
+}
+
+async function rellenarZonaDesdeMapa(punto, lat, lon) {
+  const campoZona = document.getElementById(`pub-${punto}-zona`);
+  zonasSucias[punto] = false;
+  try {
+    const parametros = new URLSearchParams({
+      format: "jsonv2", zoom: "14", lat, lon, "accept-language": "es"
+    });
+    const respuesta = await fetch(`https://nominatim.openstreetmap.org/reverse?${parametros}`);
+    const datos = respuesta.ok ? await respuesta.json() : null;
+    const a = datos?.address ?? {};
+    // Solo zona (barrio, distrito o municipio), nunca calle ni número.
+    const zona = a.suburb ?? a.city_district ?? a.neighbourhood ?? a.village ?? a.town ?? a.city ?? "";
+    if (zona) {
+      campoZona.value = zona.slice(0, 120);
+    }
+  } catch {
+    // Si no hay nombre, se mantiene lo escrito: las coordenadas ya están puestas.
+  }
+}
+
 document.getElementById("form-publicar").addEventListener("submit", async evento => {
   evento.preventDefault();
   mostrarAviso(avisoGlobal, "info", "");
@@ -849,6 +932,8 @@ document.getElementById("form-publicar").addEventListener("submit", async evento
   const salidaIso = salidaBruta ? new Date(salidaBruta).toISOString() : "";
 
   try {
+    await situarZona("origen");
+    await situarZona("destino");
     const creado = await publicarTrayecto({
       capacidad: Number(document.getElementById("pub-capacidad").value),
       salida: salidaIso,
@@ -879,7 +964,7 @@ for (const id of ["pub-origen-zona", "pub-origen-lat", "pub-origen-lon"]) {
   });
 }
 
-for (const id of ["pub-destino-lat", "pub-destino-lon"]) {
+for (const id of ["pub-destino-zona"]) {
   document.getElementById(id)?.addEventListener("focusin", () => {
     modoClicSelect.value = "destino";
   });

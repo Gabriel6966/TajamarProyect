@@ -6,3 +6,5 @@
 *.mdf
 *.ldf
 publish/
+tajacar-local.ps1
+*.zip
