@@ -176,28 +176,19 @@
               </select>
               <p id="pub-evento-ayuda" class="texto-suave"></p>
             </div>
-            <div class="grupo-campo">
-              <label for="pub-origen-zona">Zona aproximada de origen *</label>
+            <div class="grupo-campo" id="grupo-origen-zona">
+              <label for="pub-origen-zona">Zona o lugar de origen *</label>
               <input id="pub-origen-zona" class="campo" type="text" maxlength="120" value="Centro" required />
             </div>
-            <div class="fila-campos">
-              <div class="grupo-campo">
-                <label for="pub-origen-lat">Origen latitud *</label>
-                <input id="pub-origen-lat" class="campo" type="number" step="0.000001" value="40.416775" required />
-              </div>
-              <div class="grupo-campo">
-                <label for="pub-origen-lon">Origen longitud *</label>
-                <input id="pub-origen-lon" class="campo" type="number" step="0.000001" value="-3.703790" required />
-              </div>
-              <div class="grupo-campo">
-                <label for="pub-destino-lat">Destino latitud *</label>
-                <input id="pub-destino-lat" class="campo" type="number" step="0.000001" value="40.391100" required />
-              </div>
-              <div class="grupo-campo">
-                <label for="pub-destino-lon">Destino longitud *</label>
-                <input id="pub-destino-lon" class="campo" type="number" step="0.000001" value="-3.658400" required />
-              </div>
+            <div class="grupo-campo" id="grupo-destino-zona">
+              <label for="pub-destino-zona">Zona o lugar de destino</label>
+              <input id="pub-destino-zona" class="campo" type="text" maxlength="120" placeholder="Ej. Alcalá de Henares, Vallecas" />
             </div>
+            <p id="pub-geo-estado" class="texto-suave" role="status">Escribe el lugar y pulsa fuera del cuadro: el mapa se sitúa solo. También puedes hacer clic en el mapa.</p>
+            <input id="pub-origen-lat" type="hidden" value="40.416775" />
+            <input id="pub-origen-lon" type="hidden" value="-3.703790" />
+            <input id="pub-destino-lat" type="hidden" value="40.391100" />
+            <input id="pub-destino-lon" type="hidden" value="-3.658400" />
             <label><input id="pub-admite-paradas" type="checkbox" checked /> Admito paradas en ruta</label>
             <button type="submit" class="boton boton-verde">Publicar trayecto</button>
           </form>
