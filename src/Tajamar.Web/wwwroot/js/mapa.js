@@ -85,6 +85,20 @@ function elegirEvento() {
   const evento = eventos.get(Number(selectEvento.value));
   if (!evento) {
     inicializarFechaPorDefecto();
+    // Sin evento, un extremo del trayecto es siempre Tajamar: no hace falta pedirlo.
+    const vueltaSinEvento = document.getElementById("pub-sentido").value === "1";
+    document.getElementById("pub-origen-zona").value = vueltaSinEvento ? "Tajamar" : "Centro";
+    document.getElementById("pub-destino-zona").value = vueltaSinEvento ? "Centro" : "";
+    zonasSucias.origen = false;
+    zonasSucias.destino = false;
+    if (vueltaSinEvento) {
+      campos[0].value = campos[2].defaultValue;
+      campos[1].value = campos[3].defaultValue;
+      campos[2].value = campos[0].defaultValue;
+      campos[3].value = campos[1].defaultValue;
+    }
+    mostrarCamposLugar(vueltaSinEvento ? "origen" : "destino");
+    ayudaEvento.textContent = vueltaSinEvento ? "El origen es Tajamar." : "El destino es Tajamar.";
     return;
   }
 
@@ -101,9 +115,17 @@ function elegirEvento() {
     zonaEvento.value = (evento.direccion ?? "").slice(0, 120);
     zonasSucias[punto] = false;
   }
+  mostrarCamposLugar(evento.latitud == null ? null : punto);
   ayudaEvento.textContent = evento.latitud == null
     ? `${evento.direccion}. Marca el ${punto} haciendo clic en el mapa.`
     : `${evento.direccion}. El ${punto} es la ubicación del evento.`;
+}
+
+// Oculta el lugar que ya está fijado (Tajamar o el evento) y deja solo el que hay que escribir.
+function mostrarCamposLugar(fijo) {
+  for (const punto of ["origen", "destino"]) {
+    document.getElementById(`grupo-${punto}-zona`).style.display = punto === fijo ? "none" : "";
+  }
 }
 
 selectEvento.addEventListener("change", elegirEvento);
@@ -973,6 +995,7 @@ for (const id of ["pub-destino-zona"]) {
 document.getElementById("btn-refrescar-avisos").addEventListener("click", cargarAvisos);
 
 inicializarFechaPorDefecto();
+mostrarCamposLugar("destino");
 inicializarMapa();
 
 async function iniciarPagina() {
